@@ -1,0 +1,147 @@
+#!/bin/sh
+# Runs the raylib-km checks that need no window system or GPU.
+#
+# Rendering is verified with raylib's software renderer and memory
+# framebuffer platform (the raylib_memory build tag). Set RAYLIB_KM_FRAME to
+# a PNG path to keep the frame rendered by the Pong verification. Set
+# RAYLIB_KM_SKIP_ASAN=1 to skip the AddressSanitizer run. Go supports
+# AddressSanitizer only on Linux, so the run is skipped on other systems.
+#
+# On Windows, run the script from a POSIX shell such as Git Bash.
+set -eu
+
+# Go on Windows takes native paths, not the shell's /c/... form, and its
+# executables end in .exe.
+case $(uname -s) in
+  MINGW* | MSYS* | CYGWIN*)
+    native_path() { cygpath -m "$1"; }
+    exe=.exe
+    ;;
+  *)
+    native_path() { printf '%s\n' "$1"; }
+    exe=
+    ;;
+esac
+
+project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+test_dir=$(mktemp -d)
+trap 'rm -rf "$test_dir"' EXIT HUP INT TERM
+
+keika_command=${KEIKA:-keika}
+export GOCACHE="${GOCACHE:-$(native_path "$test_dir/go-cache")}"
+export GOFLAGS=-buildvcs=false
+
+if [ "$(go env GOOS)" != linux ]; then
+  RAYLIB_KM_SKIP_ASAN=1
+fi
+
+# Runs a command, hiding raylib's INFO and WARNING log lines, and fails with
+# the command's status.
+run_quiet() {
+  log="$test_dir/run.log"
+  if "$@" > "$log" 2>&1; then
+    grep -v -e '^INFO:' -e '^WARNING:' "$log" || true
+  else
+    status=$?
+    grep -v -e '^INFO:' -e '^WARNING:' "$log" >&2 || true
+    return "$status"
+  fi
+}
+
+cd "$project_dir"
+
+echo "== Generated files match the generator"
+generator_dir="$test_dir/generator-project"
+mkdir -p "$generator_dir/ffi/raylib/src" "$generator_dir/docs" "$generator_dir/tests/pong"
+cp ffi/raylib/src/raylib.h "$generator_dir/ffi/raylib/src/"
+cp -r generator "$generator_dir/generator"
+cp tests/verified.txt tests/verified_desktop.txt "$generator_dir/tests/"
+cp tests/pong/main.km "$generator_dir/tests/pong/"
+cp -r tests/api "$generator_dir/tests/api"
+cp -r tests/spy "$generator_dir/tests/spy"
+cp ffi/shim_test.go "$generator_dir/ffi/"
+"$keika_command" build -o "$test_dir/generator$exe" generator/main.km
+"$test_dir/generator$exe" "$generator_dir" > /dev/null
+for file in raylib.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md; do
+  if ! cmp -s "$generator_dir/$file" "$file"; then
+    echo "$file is out of date; run the generator (see generator/main.km)" >&2
+    exit 1
+  fi
+done
+for file in "$generator_dir"/docs/api/*.md; do
+  if [ ! -f "docs/api/$(basename "$file")" ]; then
+    echo "docs/api/$(basename "$file") is missing; run the generator (see generator/main.km)" >&2
+    exit 1
+  fi
+done
+
+echo "== Kinmokusei sources"
+"$keika_command" check raylib.km
+"$keika_command" check examples/pong/main.km
+"$keika_command" check examples/basic_window/main.km
+"$keika_command" check tests/pong/main.km
+"$keika_command" check tests/api/main.km
+"$keika_command" check tests/spy/main.km
+
+echo "== Generated FFI matches the manifest"
+mkdir "$test_dir/ffi"
+cp ffi/manifest.json ffi/rkm_shim.h "$test_dir/ffi/"
+(cd "$test_dir/ffi" && "$keika_command" ffi generate --manifest manifest.json -o .)
+if ! cmp -s "$test_dir/ffi/generated_ffi.go" ffi/generated_ffi.go; then
+  echo "ffi/generated_ffi.go is out of date; run: (cd ffi && keika ffi generate --manifest manifest.json -o .)" >&2
+  exit 1
+fi
+
+echo "== FFI module: desktop, memory and call-recording builds"
+(cd ffi && go vet ./... && go vet -tags raylib_memory ./... && go vet -tags "raylib_memory raylib_spy" ./...)
+
+echo "== FFI module: shim and boundary-value checks"
+(cd ffi && run_quiet go test -count=1 -tags raylib_memory ./...)
+
+if [ "${RAYLIB_KM_SKIP_ASAN:-}" != 1 ]; then
+  echo "== FFI module: shim and boundary-value checks with AddressSanitizer"
+  (cd ffi && run_quiet go test -count=1 -asan -tags raylib_memory ./...)
+fi
+
+echo "== Pong example: desktop build"
+"$keika_command" build -o "$test_dir/pong$exe" examples/pong/main.km
+
+# Converts a Kinmokusei program to Go, builds it with the memory framebuffer
+# platform and software renderer, and any further build tags given, and runs
+# it. A fourth argument adds go build flags, such as -asan.
+run_memory_program() {
+  name=$1
+  source=$2
+  tags="raylib_memory${3:+ $3}"
+  build_flags=${4:-}
+  program_dir="$test_dir/$name"
+  mkdir "$program_dir"
+  "$keika_command" emit-go -o "$program_dir/main.go" "$source"
+  {
+    echo "module example.com/raylib-km-$name"
+    echo
+    echo "go 1.23"
+    echo
+    echo "require github.com/puffball1567/raylib-km/ffi v0.1.0"
+    echo
+    echo "replace github.com/puffball1567/raylib-km/ffi => $(native_path "$project_dir/ffi")"
+  } > "$program_dir/go.mod"
+  (cd "$program_dir" && go build $build_flags -tags "$tags" -o "$name$exe" .)
+  run_quiet "$program_dir/$name$exe"
+}
+
+echo "== Pong example: rules and rendered frame"
+run_memory_program pong-test tests/pong/main.km
+
+echo "== Public API: behavior checks"
+run_memory_program api-test tests/api/main.km
+
+if [ "${RAYLIB_KM_SKIP_ASAN:-}" != 1 ]; then
+  echo "== Public API: behavior checks with AddressSanitizer"
+  run_memory_program api-asan-test tests/api/main.km "" -asan
+fi
+
+echo "== Public API: arguments passed to raylib"
+run_memory_program spy-test tests/spy/main.km raylib_spy
+
+echo "all checks passed"

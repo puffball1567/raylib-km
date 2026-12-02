@@ -1,0 +1,404 @@
+// Audio effects and the capture of the final mix, which the binding runs on
+// the audio thread. A constant signal makes the results independent of the
+// timing: a low-pass filter keeps it, a high-pass filter removes it, and a
+// delay adds its delayed copy.
+
+import {
+  AudioEffects,
+  AudioCallback,
+  AudioStream,
+  attachAudioMixedProcessor,
+  attachAudioStreamProcessor,
+  attachMusicStreamProcessor,
+  attachSoundStreamProcessor,
+  detachAudioMixedProcessor,
+  detachAudioStreamProcessor,
+  setAudioStreamCallback,
+  setAudioStreamCallbackInt16,
+  setAudioStreamCallbackUint8,
+  stopAudioStream,
+  stopMusicStream,
+  Music,
+  clearMasterEffects,
+  isAudioStreamProcessed,
+  isMusicStreamPlaying,
+  isSoundPlaying,
+  loadAudioStream,
+  playAudioStream,
+  setAudioStreamBufferSizeDefault,
+  setAudioStreamPan,
+  setAudioStreamPitch,
+  setAudioStreamVolume,
+  setMusicPan,
+  setMusicPitch,
+  setMusicVolume,
+  setSoundPan,
+  setSoundPitch,
+  setSoundVolume,
+  updateAudioStream,
+  updateSound,
+  clearMusicEffects,
+  loadMusicStreamFromMemory,
+  loadSoundAlias,
+  loadSoundFromWave,
+  loadWaveFromMemory,
+  playMusicStream,
+  playSound,
+  readAudioCapture,
+  setMasterEffects,
+  setMusicEffects,
+  startAudioCapture,
+  stopAudioCapture,
+  stopSound,
+  updateMusicStream,
+} from "../../raylib";
+import { expect, expectNear, throwsRaylibError } from "./check";
+import { makeWAV } from "./waves";
+import go time from "time";
+
+const OFF = AudioEffects { lowPass: 0, highPass: 0, delay: 0, feedback: 0, delayMix: 0 };
+
+// Three seconds of 16-bit samples of 16384, half of the full scale.
+function constantWAV(): byte[] {
+  return constantWAVFrames(66150);
+}
+
+// The given number of 22050 Hz frames of 16-bit samples of 16384.
+function constantWAVFrames(frames: int): byte[] {
+  let data = makeWAV(frames);
+  for (let i = 44; i < len(data); i += 2) {
+    data[i] = 0x00;
+    data[i + 1] = 0x40;
+  }
+  return data;
+}
+
+// Waits for the audio thread to play the given time, updating the music
+// stream if there is one, and returns the mean of the captured left channel.
+function captureMean(music: Music | null, seconds: float64): float64 {
+  const deadline = time.Now().Add(time.Duration(seconds * float64(time.Second)));
+  while (time.Now().Before(deadline)) {
+    if (music != null) {
+      updateMusicStream(music);
+    }
+    time.Sleep(5 * time.Millisecond);
+  }
+  const samples = readAudioCapture();
+  let sum = 0.0;
+  for (let i = 0; i < len(samples); i += 2) {
+    sum += float64(samples[i]);
+  }
+  if (len(samples) == 0) {
+    return 0;
+  }
+  return sum / float64(len(samples) / 2);
+}
+
+export function checkAudioEffects(): Result<void> {
+  expect(throwsRaylibError(() => { const _ = readAudioCapture(); }), "ReadAudioCapture needs a started capture");
+  expect(throwsRaylibError(() => { startAudioCapture(0); }), "StartAudioCapture rejects zero frames");
+  // 2048 frames are about 43 ms at 48000 Hz, shorter than each wait.
+  startAudioCapture(2048);
+
+  let wave = loadWaveFromMemory(".wav", constantWAV())?;
+  let sound = loadSoundFromWave(wave)?;
+  wave.close();
+  playSound(sound);
+  const plain = captureMean(null, 0.2);
+  expect(plain > 0.3 && plain < 0.7, "the capture records the playing sound");
+  setMasterEffects(AudioEffects { lowPass: 200, highPass: 0, delay: 0, feedback: 0, delayMix: 0 });
+  expectNear(captureMean(null, 0.2), plain, 0.05, "a master low-pass filter keeps a constant signal");
+  setMasterEffects(AudioEffects { lowPass: 0, highPass: 100, delay: 0, feedback: 0, delayMix: 0 });
+  expectNear(captureMean(null, 0.2), 0, 0.05, "a master high-pass filter removes a constant signal");
+  // With feedback 0.5 and mix 1, the delayed copy settles at twice the input.
+  setMasterEffects(AudioEffects { lowPass: 0, highPass: 0, delay: 0.05, feedback: 0.5, delayMix: 1 });
+  expectNear(captureMean(null, 0.4), 3 * plain, 0.1 * plain, "a master delay adds the delayed signal");
+  clearMasterEffects();
+  expectNear(captureMean(null, 0.2), plain, 0.05, "ClearMasterEffects restores the signal");
+  expect(throwsRaylibError(() => { setMasterEffects(AudioEffects { lowPass: 5, highPass: 0, delay: 0, feedback: 0, delayMix: 0 }); }), "SetMasterEffects rejects a cutoff below 10 Hz");
+  expect(throwsRaylibError(() => { setMasterEffects(AudioEffects { lowPass: 0, highPass: 0, delay: 2, feedback: 0, delayMix: 0 }); }), "SetMasterEffects rejects a delay over one second");
+  stopSound(sound);
+
+  // Aliases share the sample data of their source and play on their own.
+  const alias = loadSoundAlias(sound);
+  sound.close();
+  playSound(alias);
+  expectNear(captureMean(null, 0.2), plain, 0.05, "an alias plays after its source is closed");
+  const second = loadSoundAlias(alias);
+  playSound(second);
+  expectNear(captureMean(null, 0.2), 2 * plain, 0.1, "two aliases of one sound play at the same time");
+  stopSound(alias);
+  stopSound(second);
+  alias.close();
+  expect(throwsRaylibError(() => { const _ = loadSoundAlias(alias); }), "LoadSoundAlias rejects a closed sound");
+  second.close();
+
+  let music = loadMusicStreamFromMemory(".wav", constantWAV())?;
+  playMusicStream(music);
+  expectNear(captureMean(music, 0.2), plain, 0.05, "the capture records the playing music");
+  setMusicEffects(music, AudioEffects { lowPass: 0, highPass: 100, delay: 0, feedback: 0, delayMix: 0 });
+  expectNear(captureMean(music, 0.2), 0, 0.05, "a music high-pass filter removes a constant signal");
+  clearMusicEffects(music);
+  expectNear(captureMean(music, 0.2), plain, 0.05, "ClearMusicEffects restores the signal");
+  expect(throwsRaylibError(() => { setMusicEffects(music, AudioEffects { lowPass: 0, highPass: 0, delay: 0.1, feedback: 0.99, delayMix: 1 }); }), "SetMusicEffects rejects a feedback over 0.95");
+  setMusicEffects(music, OFF);
+  music.close();
+  expect(throwsRaylibError(() => { setMusicEffects(music, OFF); }), "SetMusicEffects rejects a closed stream");
+
+  checkAudioLevels(plain)?;
+  checkAudioCallbacks(plain)?;
+
+  stopAudioCapture();
+  expect(throwsRaylibError(() => { const _ = readAudioCapture(); }), "ReadAudioCapture after StopAudioCapture");
+  return ok();
+}
+
+// Volume, pan and pitch. plain is the captured left channel of the constant
+// signal at volume 1 and center pan. raylib's pan law weights the left
+// channel by 0.5*l*(3 - l*l) with l = (1 - pan)/2: 0.6875 at the center, 1
+// fully left and 0 fully right.
+function checkAudioLevels(plain: float64): Result<void> {
+  const left = plain / 0.6875;
+  let wave = loadWaveFromMemory(".wav", constantWAV())?;
+  let sound = loadSoundFromWave(wave)?;
+  wave.close();
+  playSound(sound);
+  setSoundVolume(sound, 0.5);
+  expectNear(captureMean(null, 0.2), plain * 0.5, 0.05 * plain, "SetSoundVolume scales the sound");
+  setSoundVolume(sound, 1);
+  setSoundPan(sound, -1);
+  expectNear(captureMean(null, 0.2), left, 0.05 * plain, "SetSoundPan fully left");
+  setSoundPan(sound, 1);
+  expectNear(captureMean(null, 0.2), 0, 0.05 * plain, "SetSoundPan fully right");
+  setSoundPan(sound, 0);
+
+  // updateSound replaces the samples, in the device format: 32-bit float
+  // stereo frames.
+  let quarter: float32[] = [];
+  for (let i = 0; i < int(sound.frameCount()) * 2; i++) {
+    quarter = append(quarter, 0.25);
+  }
+  stopSound(sound);
+  updateSound(sound, quarter);
+  playSound(sound);
+  expectNear(captureMean(null, 0.2), plain / 2, 0.05 * plain, "UpdateSound replaces the samples");
+  stopSound(sound);
+  sound.close();
+
+  // A pitch of 2 plays a quarter second of sound in an eighth of a second.
+  const shortWave = loadWaveFromMemory(".wav", constantWAVFrames(5512))?;
+  const short = loadSoundFromWave(shortWave)?;
+  shortWave.close();
+  playSound(short);
+  time.Sleep(150 * time.Millisecond);
+  expect(isSoundPlaying(short), "a quarter second of sound plays longer than 150 ms at pitch 1");
+  stopSound(short);
+  setSoundPitch(short, 2);
+  playSound(short);
+  time.Sleep(200 * time.Millisecond);
+  expect(!isSoundPlaying(short), "SetSoundPitch 2 plays the sound in half the time");
+  short.close();
+
+  let music = loadMusicStreamFromMemory(".wav", constantWAV())?;
+  playMusicStream(music);
+  setMusicVolume(music, 0.5);
+  expectNear(captureMean(music, 0.2), plain * 0.5, 0.05 * plain, "SetMusicVolume scales the music");
+  setMusicVolume(music, 1);
+  setMusicPan(music, -1);
+  expectNear(captureMean(music, 0.2), left, 0.05 * plain, "SetMusicPan fully left");
+  setMusicPan(music, 1);
+  expectNear(captureMean(music, 0.2), 0, 0.05 * plain, "SetMusicPan fully right");
+  music.close();
+
+  // Half a second of music without looping ends within 0.4 seconds at
+  // pitch 2.
+  let shortMusic = loadMusicStreamFromMemory(".wav", constantWAVFrames(11025))?;
+  shortMusic.setLooping(false);
+  setMusicPitch(shortMusic, 2);
+  playMusicStream(shortMusic);
+  const _ = captureMean(shortMusic, 0.2);
+  expect(isMusicStreamPlaying(shortMusic), "music at pitch 2 still plays after 0.2 seconds");
+  const _ = captureMean(shortMusic, 0.2);
+  expect(!isMusicStreamPlaying(shortMusic), "SetMusicPitch 2 plays half a second of music in a quarter second");
+  shortMusic.close();
+
+  // A stream fed with a constant signal of 0.5 on both channels. raylib fills
+  // the rest of a sub-buffer that an update leaves short with silence, so
+  // each update writes one whole sub-buffer of 4096 frames.
+  setAudioStreamBufferSizeDefault(4096);
+  const stream = loadAudioStream(44100, 32, 2)?;
+  setAudioStreamBufferSizeDefault(0);
+  let block: float32[] = [];
+  for (let i = 0; i < 4096 * 2; i++) {
+    block = append(block, 0.5);
+  }
+  const feed = (): void => {
+    while (isAudioStreamProcessed(stream)) {
+      updateAudioStream(stream, block);
+    }
+  };
+  feed();
+  playAudioStream(stream);
+  expectNear(streamMean(feed), plain, 0.05 * plain, "the capture records the audio stream");
+  setAudioStreamVolume(stream, 0.5);
+  expectNear(streamMean(feed), plain * 0.5, 0.05 * plain, "SetAudioStreamVolume scales the stream");
+  setAudioStreamVolume(stream, 1);
+  setAudioStreamPan(stream, -1);
+  expectNear(streamMean(feed), left, 0.05 * plain, "SetAudioStreamPan fully left");
+  setAudioStreamPan(stream, 1);
+  expectNear(streamMean(feed), 0, 0.05 * plain, "SetAudioStreamPan fully right");
+  setAudioStreamPan(stream, 0);
+  // At pitch 2 the stream consumes its blocks twice as fast.
+  const normal = blocksConsumed(stream, block, 0.5);
+  setAudioStreamPitch(stream, 2);
+  const fast = blocksConsumed(stream, block, 0.5);
+  expect(normal >= 3 && float64(fast) >= 1.6 * float64(normal), "SetAudioStreamPitch 2 consumes the stream faster");
+  stream.close();
+  return ok();
+}
+
+// Feeds the stream for the given time and returns the number of blocks it
+// consumed.
+function blocksConsumed(stream: AudioStream, block: float32[], seconds: float64): int {
+  let count = 0;
+  const deadline = time.Now().Add(time.Duration(seconds * float64(time.Second)));
+  while (time.Now().Before(deadline)) {
+    while (isAudioStreamProcessed(stream)) {
+      updateAudioStream(stream, block);
+      count++;
+    }
+    time.Sleep(2 * time.Millisecond);
+  }
+  return count;
+}
+
+// Waits 0.2 seconds, calling feed to keep the stream filled, and returns the
+// mean of the captured left channel.
+function streamMean(feed: () => void): float64 {
+  const deadline = time.Now().Add(200 * time.Millisecond);
+  while (time.Now().Before(deadline)) {
+    feed();
+    time.Sleep(5 * time.Millisecond);
+  }
+  const samples = readAudioCapture();
+  let sum = 0.0;
+  for (let i = 0; i < len(samples); i += 2) {
+    sum += float64(samples[i]);
+  }
+  if (len(samples) == 0) {
+    return 0;
+  }
+  return sum / float64(len(samples) / 2);
+}
+
+// Stream callbacks fill a stream with a constant, processors halve a
+// constant signal, and a mixed processor sees the final mix. plain is the
+// captured left channel of the constant signal; a full-scale stream at the
+// center pan gives plain / 0.5 * 0.6875 on the left (the pan law of
+// checkAudioLevels).
+function checkAudioCallbacks(plain: float64): Result<void> {
+  const quarter = 0.25 * 0.6875;
+  let stream = loadAudioStream(48000, 32, 2)?;
+  const fill = setAudioStreamCallback(stream, (samples: float32[]) => {
+    for (let i = 0; i < len(samples); i++) {
+      samples[i] = 0.25;
+    }
+  });
+  expect(throwsRaylibError(() => { const _ = setAudioStreamCallback(stream, (samples: float32[]) => {}); }), "SetAudioStreamCallback accepts one callback per stream");
+  expect(throwsRaylibError(() => { const _ = setAudioStreamCallbackInt16(stream, (samples: int16[]) => {}); }), "SetAudioStreamCallback rejects another sample type");
+  playAudioStream(stream);
+  expectNear(captureMean(null, 0.2), quarter, 0.03, "SetAudioStreamCallback fills a float stream");
+
+  // A processor halves the samples of the stream.
+  const half = attachAudioStreamProcessor(stream, (samples: float32[]) => {
+    for (let i = 0; i < len(samples); i++) {
+      samples[i] = samples[i] * 0.5;
+    }
+  });
+  expectNear(captureMean(null, 0.2), quarter / 2, 0.03, "AttachAudioStreamProcessor changes the samples of the stream");
+  detachAudioStreamProcessor(half);
+  expectNear(captureMean(null, 0.2), quarter, 0.03, "DetachAudioStreamProcessor removes the processor");
+
+  // Unloading the stream detaches its callback; the registration closes
+  // afterwards.
+  stopAudioStream(stream);
+  stream.close();
+  fill.close();
+  expect(fill.callbackError() == null, "the stream callback did not fail");
+
+  let stream16 = loadAudioStream(48000, 16, 2)?;
+  const fill16 = setAudioStreamCallbackInt16(stream16, (samples: int16[]) => {
+    for (let i = 0; i < len(samples); i++) {
+      samples[i] = 8192;
+    }
+  });
+  playAudioStream(stream16);
+  expectNear(captureMean(null, 0.2), quarter, 0.03, "SetAudioStreamCallbackInt16 fills a 16-bit stream");
+  fill16.close();
+  stopAudioStream(stream16);
+  stream16.close();
+
+  let stream8 = loadAudioStream(48000, 8, 2)?;
+  const fill8 = setAudioStreamCallbackUint8(stream8, (samples: byte[]) => {
+    for (let i = 0; i < len(samples); i++) {
+      samples[i] = 160;
+    }
+  });
+  playAudioStream(stream8);
+  expectNear(captureMean(null, 0.2), quarter, 0.03, "SetAudioStreamCallbackUint8 fills an 8-bit stream");
+  fill8.close();
+  stopAudioStream(stream8);
+  stream8.close();
+
+  // Processors on the stream of a sound and of a music stream.
+  let wave = loadWaveFromMemory(".wav", constantWAV())?;
+  let sound = loadSoundFromWave(wave)?;
+  wave.close();
+  const halveSound = attachSoundStreamProcessor(sound, (samples: float32[]) => {
+    for (let i = 0; i < len(samples); i++) {
+      samples[i] = samples[i] * 0.5;
+    }
+  });
+  playSound(sound);
+  expectNear(captureMean(null, 0.2), plain / 2, 0.05, "attachSoundStreamProcessor changes the samples of a sound");
+  stopSound(sound);
+  sound.close();
+  halveSound.close();
+
+  let music = loadMusicStreamFromMemory(".wav", constantWAV())?;
+  const halveMusic = attachMusicStreamProcessor(music, (samples: float32[]) => {
+    for (let i = 0; i < len(samples); i++) {
+      samples[i] = samples[i] * 0.5;
+    }
+  });
+  playMusicStream(music);
+  expectNear(captureMean(music, 0.2), plain / 2, 0.05, "attachMusicStreamProcessor changes the samples of a music stream");
+
+  // Mixed processors run after the capture, which is attached first; the
+  // second one records the output of the first.
+  let sum = 0.0;
+  let count = 0;
+  const scale = attachAudioMixedProcessor((samples: float32[]) => {
+    for (let i = 0; i < len(samples); i++) {
+      samples[i] = samples[i] * 2;
+    }
+  });
+  const record = attachAudioMixedProcessor((samples: float32[]) => {
+    for (let i = 0; i < len(samples); i += 2) {
+      sum += float64(samples[i]);
+      count++;
+    }
+  });
+  const _ = captureMean(music, 0.2);
+  detachAudioMixedProcessor(record);
+  detachAudioMixedProcessor(scale);
+  expect(count > 0, "AttachAudioMixedProcessor runs the processor");
+  if (count > 0) {
+    expectNear(sum / float64(count), plain, 0.1, "mixed processors run in order on the final mix");
+  }
+  stopMusicStream(music);
+  music.close();
+  halveMusic.close();
+  expect(throwsRaylibError(() => { const _ = attachMusicStreamProcessor(music, (samples: float32[]) => {}); }), "attachMusicStreamProcessor rejects a closed music stream");
+  return ok();
+}

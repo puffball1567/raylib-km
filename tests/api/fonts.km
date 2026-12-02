@@ -1,0 +1,478 @@
+// Fonts: loading, measuring and drawing text. The test builds a minimal
+// TrueType font so that no font file is needed.
+
+import {
+  BLACK,
+  Color,
+  MAGENTA,
+  RED,
+  FontType,
+  GlyphInfo,
+  Image,
+  PixelFormat,
+  Rectangle,
+  WHITE,
+  beginDrawing,
+  clearBackground,
+  drawTextCodepoint,
+  drawTextCodepoints,
+  drawTextEx,
+  drawTextPro,
+  endDrawing,
+  exportFontAsCode,
+  exportImage,
+  genImageFontAtlas,
+  fileExists,
+  genImageColor,
+  getFontDefault,
+  getGlyphAtlasRec,
+  getGlyphInfo,
+  getGlyphIndex,
+  getImageColor,
+  imageDrawRectangle,
+  imageDrawTextEx,
+  imageTextEx,
+  isFontValid,
+  loadFileText,
+  loadFont,
+  loadFontEx,
+  loadFontData,
+  loadFontFromImage,
+  loadFontFromMemory,
+  loadImageFromScreen,
+  measureTextCodepoints,
+  measureTextEx,
+  saveFileData,
+  unloadFont,
+  textFormat,
+} from "../../raylib";
+import { expect, expectInt, expectNear, expectText, throwsRaylibError, v2 } from "./check";
+import go filepath from "path/filepath";
+import go strings from "strings";
+
+// Appends value as a big-endian integer of the given size in bytes.
+function appendBE(data: byte[], value: int, size: int): byte[] {
+  let result = data;
+  for (let i = size - 1; i >= 0; i--) {
+    result = append(result, byte((value >> (8 * i)) & 0xff));
+  }
+  return result;
+}
+
+function appendTag(data: byte[], tag: bstring): byte[] {
+  let result = data;
+  for (let i = 0; i < len(tag); i++) {
+    result = append(result, tag[i]);
+  }
+  return result;
+}
+
+// A TrueType font with 1024 units per em, an ascent of 768 and a descent of
+// 256. ' ' is an empty glyph 512 units wide. 'A' and '?' share a filled
+// square from (128, 0) to (896, 640) that advances 1024 units, so at a font
+// size of 20 pixels the square advances exactly 20 pixels.
+export function makeTTF(): byte[] {
+  return makeTTFWithMap([32, 63, 65, 0xFFFF], [2, 1, 1, 0]);
+}
+
+// The same font with another character map: starts[i] maps to glyphs[i],
+// where glyph 1 is the square and glyph 2 the empty glyph. The last start
+// must be 0xFFFF.
+function makeTTFWithMap(starts: int[], glyphs: int[]): byte[] {
+  let head: byte[] = [];
+  head = appendBE(head, 0x00010000, 4);
+  head = appendBE(head, 0x00010000, 4);
+  head = appendBE(head, 0, 4);
+  head = appendBE(head, 0x5F0F3CF5, 4);
+  head = appendBE(head, 0, 2);
+  head = appendBE(head, 1024, 2);
+  head = appendBE(head, 0, 16);
+  head = appendBE(head, 0, 2);
+  head = appendBE(head, 0, 2);
+  head = appendBE(head, 1024, 2);
+  head = appendBE(head, 768, 2);
+  head = appendBE(head, 0, 2);
+  head = appendBE(head, 8, 2);
+  head = appendBE(head, 2, 2);
+  head = appendBE(head, 0, 2);
+  head = appendBE(head, 0, 2);
+
+  let hhea: byte[] = [];
+  hhea = appendBE(hhea, 0x00010000, 4);
+  hhea = appendBE(hhea, 768, 2);
+  hhea = appendBE(hhea, -256, 2);
+  hhea = appendBE(hhea, 0, 2);
+  hhea = appendBE(hhea, 1024, 2);
+  hhea = appendBE(hhea, 0, 2);
+  hhea = appendBE(hhea, 0, 2);
+  hhea = appendBE(hhea, 896, 2);
+  hhea = appendBE(hhea, 1, 2);
+  hhea = appendBE(hhea, 0, 2);
+  hhea = appendBE(hhea, 0, 2);
+  hhea = appendBE(hhea, 0, 8);
+  hhea = appendBE(hhea, 0, 2);
+  hhea = appendBE(hhea, 3, 2);
+
+  let maxp: byte[] = [];
+  maxp = appendBE(maxp, 0x00005000, 4);
+  maxp = appendBE(maxp, 3, 2);
+
+  // Glyph 0 (.notdef) and glyph 2 (space) have no outline.
+  let hmtx: byte[] = [];
+  hmtx = appendBE(hmtx, 512, 2);
+  hmtx = appendBE(hmtx, 0, 2);
+  hmtx = appendBE(hmtx, 1024, 2);
+  hmtx = appendBE(hmtx, 128, 2);
+  hmtx = appendBE(hmtx, 512, 2);
+  hmtx = appendBE(hmtx, 0, 2);
+
+  let glyf: byte[] = [];
+  glyf = appendBE(glyf, 1, 2);
+  glyf = appendBE(glyf, 128, 2);
+  glyf = appendBE(glyf, 0, 2);
+  glyf = appendBE(glyf, 896, 2);
+  glyf = appendBE(glyf, 640, 2);
+  glyf = appendBE(glyf, 3, 2);
+  glyf = appendBE(glyf, 0, 2);
+  for (let i = 0; i < 4; i++) {
+    glyf = append(glyf, 0x01);
+  }
+  for (const dx of [128, 0, 768, 0]) {
+    glyf = appendBE(glyf, dx, 2);
+  }
+  for (const dy of [0, 640, 0, -640]) {
+    glyf = appendBE(glyf, dy, 2);
+  }
+
+  // Short offsets, stored divided by 2.
+  let loca: byte[] = [];
+  for (const offset of [0, 0, len(glyf) / 2, len(glyf) / 2]) {
+    loca = appendBE(loca, offset, 2);
+  }
+
+  // A format 4 subtable for the Windows Unicode BMP encoding.
+  let cmap: byte[] = [];
+  cmap = appendBE(cmap, 0, 2);
+  cmap = appendBE(cmap, 1, 2);
+  cmap = appendBE(cmap, 3, 2);
+  cmap = appendBE(cmap, 1, 2);
+  cmap = appendBE(cmap, 12, 4);
+  cmap = appendBE(cmap, 4, 2);
+  cmap = appendBE(cmap, 16 + 8 * len(starts), 2);
+  cmap = appendBE(cmap, 0, 2);
+  cmap = appendBE(cmap, 2 * len(starts), 2);
+  cmap = appendBE(cmap, 8, 2);
+  cmap = appendBE(cmap, 2, 2);
+  cmap = appendBE(cmap, 0, 2);
+  for (const code of starts) {
+    cmap = appendBE(cmap, code, 2);
+  }
+  cmap = appendBE(cmap, 0, 2);
+  for (const code of starts) {
+    cmap = appendBE(cmap, code, 2);
+  }
+  for (let i = 0; i < len(starts); i++) {
+    if (starts[i] == 0xFFFF) {
+      cmap = appendBE(cmap, 1, 2);
+    } else {
+      cmap = appendBE(cmap, (glyphs[i] - starts[i]) & 0xFFFF, 2);
+    }
+  }
+  for (let i = 0; i < len(starts); i++) {
+    cmap = appendBE(cmap, 0, 2);
+  }
+
+  const tags = ["cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp"];
+  const tables = [cmap, glyf, head, hhea, hmtx, loca, maxp];
+  let font: byte[] = [];
+  font = appendBE(font, 0x00010000, 4);
+  font = appendBE(font, len(tables), 2);
+  font = appendBE(font, 64, 2);
+  font = appendBE(font, 2, 2);
+  font = appendBE(font, 16 * len(tables) - 64, 2);
+  let offset = 12 + 16 * len(tables);
+  for (let i = 0; i < len(tables); i++) {
+    font = appendTag(font, tags[i]);
+    font = appendBE(font, 0, 4);
+    font = appendBE(font, offset, 4);
+    font = appendBE(font, len(tables[i]), 4);
+    offset += (len(tables[i]) + 3) / 4 * 4;
+  }
+  for (const table of tables) {
+    for (const value of table) {
+      font = append(font, value);
+    }
+    while (len(font) % 4 != 0) {
+      font = append(font, 0);
+    }
+  }
+  return font;
+}
+
+function isWhite(color: Color): boolean {
+  return color.r > 200 && color.g > 200 && color.b > 200;
+}
+
+// Reports whether the pixel at (x, y) of an image is close to white.
+function whiteAt(image: Image, x: int32, y: int32): boolean {
+  return isWhite(getImageColor(image, x, y));
+}
+
+export function checkFonts(directory: bstring): Result<void> {
+  const ttf = makeTTF();
+
+  // The default font is loaded by InitWindow and owned by raylib.
+  let defaultFont = getFontDefault();
+  expect(isFontValid(defaultFont), "GetFontDefault returns a valid font");
+  expectInt(int64(defaultFont.baseSize()), 10, "the default font is 10 pixels high");
+  expect(defaultFont.glyphCount() > 95, "the default font has the ASCII glyphs");
+  expectNear(float64(measureTextEx(defaultFont, "", 10, 1).x), 0, 0, "MeasureTextEx of an empty text");
+  defaultFont.close();
+  expect(isFontValid(getFontDefault()), "closing the default font leaves it loaded");
+
+  // Loading from memory. Without codepoints raylib requests the ASCII range,
+  // of which the font has ' ', '?' and 'A'.
+  let font = loadFontFromMemory(".ttf", ttf, 20, [])?;
+  expect(isFontValid(font), "IsFontValid for a loaded font");
+  expectInt(int64(font.baseSize()), 20, "LoadFontFromMemory base size");
+  expectInt(int64(font.glyphCount()), 3, "LoadFontFromMemory keeps the glyphs of the font");
+  expectInt(int64(font.glyphPadding()), 4, "LoadFontFromMemory glyph padding");
+  expectInt(int64(getGlyphIndex(font, 65)), 2, "GetGlyphIndex for 'A'");
+  expectInt(int64(getGlyphIndex(font, 90)), 1, "GetGlyphIndex falls back to '?'");
+  const atlasRec = getGlyphAtlasRec(font, 65);
+  expect(atlasRec.width >= 14 && atlasRec.width <= 17 && atlasRec.height >= 12 && atlasRec.height <= 15, "GetGlyphAtlasRec returns the size of the square");
+  let notFont: byte[] = [];
+  for (let i = 0; i < 64; i++) {
+    notFont = append(notFont, 0);
+  }
+  const [_, invalid] = loadFontFromMemory(".ttf", notFont, 20, []);
+  expect(invalid != nil, "LoadFontFromMemory fails for data that is not a font");
+  expect(throwsRaylibError(() => { const _ = loadFontFromMemory(".ttf", ttf, 0, []); }), "LoadFontFromMemory rejects a font size of 0");
+  let manyCodepoints: int32[] = [];
+  for (let i = 0; i < 200; i++) {
+    manyCodepoints = append(manyCodepoints, int32(32 + i));
+  }
+  expect(throwsRaylibError(() => { const _ = loadFontFromMemory(".ttf", ttf, 1024, manyCodepoints); }), "LoadFontFromMemory rejects an atlas that is too large");
+
+  // Measuring. Each 'A' advances 20 pixels, followed by the spacing.
+  const size = measureTextEx(font, "AA", 20, 2);
+  expectNear(float64(size.x), 42, 1e-3, "MeasureTextEx width");
+  expectNear(float64(size.y), 20, 1e-3, "MeasureTextEx height");
+  const codepointSize = measureTextCodepoints(font, [65, 65], 20, 2);
+  expectNear(float64(codepointSize.x), 42, 1e-3, "MeasureTextCodepoints width");
+  expectNear(float64(measureTextEx(font, "AA", 40, 0).x), 80, 1e-3, "MeasureTextEx scales with the font size");
+
+  // Drawing. The square of 'A' covers about x 2..18 and y 3..15 of each
+  // 20-pixel cell.
+  beginDrawing();
+  clearBackground(BLACK);
+  drawTextEx(font, "A A", v2(0, 0), 20, 0, WHITE);
+  drawTextPro(font, "A", v2(140, 40), v2(10, 10), 180, 20, 0, WHITE);
+  drawTextCodepoint(font, 65, v2(0, 60), 20, WHITE);
+  drawTextCodepoints(font, [65, 32, 65], v2(0, 90), 20, 0, WHITE);
+  drawTextEx(font, "A", v2(0, 120), 40, 0, WHITE);
+  endDrawing();
+  const screen = loadImageFromScreen();
+  expect(whiteAt(screen, 10, 9) && !whiteAt(screen, 25, 9) && whiteAt(screen, 40, 9), "DrawTextEx draws the glyphs and advances over the space");
+  expect(whiteAt(screen, 140, 40) && !whiteAt(screen, 155, 40), "DrawTextPro rotates the text around its origin");
+  expect(whiteAt(screen, 10, 69), "DrawTextCodepoint draws one glyph");
+  expect(whiteAt(screen, 10, 99) && !whiteAt(screen, 25, 99) && whiteAt(screen, 40, 99), "DrawTextCodepoints draws the codepoints");
+  expect(whiteAt(screen, 20, 138) && !whiteAt(screen, 45, 138), "DrawTextEx scales the glyphs to the font size");
+  screen.close();
+
+  // CPU images.
+  let image = imageTextEx(font, "AA", 20, 0, WHITE);
+  expectInt(int64(image.width()), 40, "ImageTextEx width");
+  expectInt(int64(image.height()), 20, "ImageTextEx height");
+  expect(whiteAt(image, 10, 9), "ImageTextEx draws the glyphs");
+  expect(getImageColor(image, 19, 1).a == 0, "ImageTextEx leaves the background transparent");
+  image.close();
+  let canvas = genImageColor(64, 32, BLACK);
+  imageDrawTextEx(canvas, font, "A", v2(20, 10), 20, 0, WHITE);
+  expect(whiteAt(canvas, 30, 19) && getImageColor(canvas, 10, 19) == BLACK, "ImageDrawTextEx draws at the position");
+  expect(throwsRaylibError(() => { imageDrawTextEx(canvas, font, "", v2(0, 0), 20, 0, WHITE); }), "ImageDrawTextEx rejects text that creates an empty image");
+  expect(throwsRaylibError(() => { const _ = imageTextEx(font, "AA", 0.5, 0, WHITE); }), "ImageTextEx rejects a size that resizes the image to nothing");
+  canvas.close();
+  expect(throwsRaylibError(() => { const _ = imageTextEx(font, "", 20, 0, WHITE); }), "ImageTextEx rejects text that creates an empty image");
+
+  // Export.
+  const codePath = filepath.Join(directory, "font_data.h");
+  expect(exportFontAsCode(font, codePath), "ExportFontAsCode writes a header");
+  const code = loadFileText(codePath)?;
+  expect(strings.Contains(code, "static Rectangle fontRecs_FontData[3]"), "ExportFontAsCode writes the glyph rectangles");
+
+  unloadFont(font);
+  expect(throwsRaylibError(() => { const _ = measureTextEx(font, "A", 20, 0); }), "an unloaded font is rejected");
+  expect(throwsRaylibError(() => { font.close(); }), "closing a font twice is rejected");
+
+  // Loading from files.
+  const path = filepath.Join(directory, "square.ttf");
+  expect(saveFileData(path, ttf), "SaveFileData for the font file");
+  let fileFont = loadFont(path)?;
+  expectInt(int64(fileFont.baseSize()), 32, "LoadFont renders 32-pixel glyphs");
+  expectInt(int64(fileFont.glyphCount()), 3, "LoadFont glyph count");
+  fileFont.close();
+  let sized = loadFontEx(path, 16, [65, 66])?;
+  expectInt(int64(sized.baseSize()), 16, "LoadFontEx base size");
+  expectInt(int64(sized.glyphCount()), 1, "LoadFontEx keeps the requested glyphs of the font");
+  expectText(textFormat("%v", sized), textFormat("Font{baseSize: 16, glyphCount: 1, glyphPadding: %d}", sized.glyphPadding()), "Font as text");
+  sized.close();
+  expectText(textFormat("%v", sized), "Font(closed)", "a closed Font as text");
+  const [_, missing] = loadFont(filepath.Join(directory, "missing.ttf"));
+  expect(missing != nil, "LoadFont fails for a missing file");
+  const [_, missingEx] = loadFontEx(filepath.Join(directory, "missing.ttf"), 16, []);
+  expect(missingEx != nil, "LoadFontEx fails for a missing file");
+  expect(fileExists(path), "the font file remains after close");
+  checkImageFonts(directory)?;
+  return checkGlyphs(ttf);
+}
+
+// Image fonts: white glyphs 'A' (3 pixels wide) and 'B' (2 pixels wide), 5
+// pixels high, separated by one magenta pixel.
+function checkImageFonts(directory: bstring): Result<void> {
+  let image = genImageColor(8, 7, MAGENTA);
+  imageDrawRectangle(image, 1, 1, 3, 5, WHITE);
+  imageDrawRectangle(image, 5, 1, 2, 5, WHITE);
+  let font = loadFontFromImage(image, MAGENTA, 65)?;
+  expectInt(int64(font.glyphCount()), 2, "LoadFontFromImage finds the glyphs");
+  expectInt(int64(font.baseSize()), 5, "LoadFontFromImage takes the glyph height as the base size");
+  expectInt(int64(getGlyphIndex(font, 66)), 1, "LoadFontFromImage numbers the glyphs from the first character");
+  expectNear(float64(measureTextEx(font, "AB", 5, 1).x), 6, 1e-3, "an image font advances by the glyph width");
+
+  // The key color becomes transparent, so only the glyphs are drawn.
+  beginDrawing();
+  clearBackground(BLACK);
+  drawTextEx(font, "AB", v2(10, 10), 5, 1, RED);
+  endDrawing();
+  const screen = loadImageFromScreen();
+  expect(getImageColor(screen, 11, 12) == RED && getImageColor(screen, 12, 12) == RED, "DrawTextEx draws the first image glyph");
+  expect(getImageColor(screen, 13, 12) == BLACK, "DrawTextEx leaves the spacing between image glyphs empty");
+  expect(getImageColor(screen, 14, 12) == RED && getImageColor(screen, 16, 12) == BLACK, "DrawTextEx draws the second image glyph");
+  expect(getImageColor(screen, 9, 12) == BLACK, "the key color of an image font is not drawn");
+  screen.close();
+  font.close();
+
+  // LoadFont reads other files than TrueType and BMFont as image fonts with
+  // the key color MAGENTA, starting at ' '.
+  const path = filepath.Join(directory, "font.png");
+  expect(exportImage(image, path), "ExportImage for the image font");
+  let fileFont = loadFont(path)?;
+  expectInt(int64(fileFont.glyphCount()), 2, "LoadFont reads an image font");
+  expectInt(int64(getGlyphIndex(fileFont, 33)), 1, "LoadFont numbers image glyphs from ' '");
+  fileFont.close();
+  image.close();
+
+  // Layouts that raylib cannot read fail to load.
+  image = genImageColor(8, 7, MAGENTA);
+  const [_, keyOnly] = loadFontFromImage(image, MAGENTA, 65);
+  expect(keyOnly != nil, "LoadFontFromImage fails for an image of the key color only");
+  expect(exportImage(image, path), "ExportImage for the key color only");
+  const [_, keyOnlyFile] = loadFont(path);
+  expect(keyOnlyFile != nil, "LoadFont fails for an image font without glyphs");
+  imageDrawRectangle(image, 0, 0, 8, 7, WHITE);
+  const [_, noSpacing] = loadFontFromImage(image, MAGENTA, 65);
+  expect(noSpacing != nil, "LoadFontFromImage fails without spacing around the glyphs");
+  expect(throwsRaylibError(() => { const _ = loadFontFromImage(image, MAGENTA, -1); }), "LoadFontFromImage rejects a negative first character");
+  image.close();
+  let wide = genImageColor(1 + 257 * 2, 3, MAGENTA);
+  for (let i = 0; i < 257; i++) {
+    imageDrawRectangle(wide, int32(1 + 2 * i), 1, 1, 1, WHITE);
+  }
+  const [_, tooMany] = loadFontFromImage(wide, MAGENTA, 32);
+  expect(tooMany != nil, "LoadFontFromImage fails for more than 256 glyphs");
+  wide.close();
+  return ok();
+}
+
+// Glyph data. At 20 pixels the square of 'A' covers 16x13 pixels, drawn 2
+// pixels right of and below the glyph origin. Its left and right columns are
+// half covered.
+function checkGlyphs(ttf: byte[]): Result<void> {
+  const glyphs = loadFontData(ttf, 20, [], FontType.Default)?;
+  expectInt(int64(len(glyphs)), 3, "LoadFontData returns the glyphs of the font");
+  expect(glyphs[0].value == 32 && glyphs[1].value == 63 && glyphs[2].value == 65, "LoadFontData glyph codepoints");
+  const a = glyphs[2];
+  expect(a.offsetX == 2 && a.offsetY == 2 && a.advanceX == 20, "LoadFontData glyph metrics");
+  const aImage = a.image;
+  if (aImage == null) {
+    expect(false, "LoadFontData gives the square an image");
+    return ok();
+  }
+  expect(aImage.width() == 16 && aImage.height() == 13 && aImage.format() == PixelFormat.UncompressedGrayscale, "LoadFontData glyph image");
+  expect(getImageColor(aImage, 8, 6).r == 255 && getImageColor(aImage, 0, 6).r > 100 && getImageColor(aImage, 0, 6).r < 155, "LoadFontData renders the square anti-aliased");
+  const space = glyphs[0].image;
+  expect(glyphs[0].advanceX == 10 && space != null && space.width() == 10 && space.height() == 20, "LoadFontData gives the space an empty image");
+
+  const bitmap = loadFontData(ttf, 20, [65], FontType.Bitmap)?;
+  const bitmapImage = bitmap[0].image;
+  expect(len(bitmap) == 1 && bitmapImage != null && getImageColor(bitmapImage, 0, 6).r == 255, "LoadFontData bitmap glyphs have no anti-aliasing");
+  closeGlyphs(bitmap);
+  const sdf = loadFontData(ttf, 20, [65], FontType.Sdf)?;
+  const sdfImage = sdf[0].image;
+  expect(len(sdf) == 1 && sdfImage != null && sdfImage.width() > 16, "LoadFontData SDF glyphs are padded");
+  closeGlyphs(sdf);
+
+  // 'B' mapped to the glyph without an outline.
+  const empty = loadFontData(makeTTFWithMap([32, 63, 65, 66, 0xFFFF], [2, 1, 1, 2, 0]), 20, [66], FontType.Default)?;
+  // raylib 6.2 reads the advance only for glyphs with pixels and space
+  // characters.
+  expect(len(empty) == 1 && empty[0].value == 66 && empty[0].image == null && empty[0].advanceX == 0, "a glyph without pixels has no image");
+
+  expect(throwsRaylibError(() => { const _ = loadFontData(ttf, 0, [], FontType.Default); }), "LoadFontData rejects a font size of 0");
+  expect(throwsRaylibError(() => { const _ = loadFontData(ttf, 20, [-1], FontType.Default); }), "LoadFontData rejects a negative codepoint");
+  expect(throwsRaylibError(() => { const _ = loadFontData(ttf, 20, [], FontType(3)); }), "LoadFontData rejects an unknown font type");
+  expect(throwsRaylibError(() => { const _ = loadFontFromMemory(".ttf", ttf, 20, [-1]); }), "LoadFontFromMemory rejects a negative codepoint");
+  const [_, notFont] = loadFontData([0, 0, 0, 0], 20, [], FontType.Default);
+  expect(notFont != nil, "LoadFontData fails for data that is not a font");
+
+  // The basic packing places the glyphs in rows inside the padding.
+  const atlas = genImageFontAtlas(glyphs, 20, 4, 0);
+  expect(atlas.image.width() == 64 && atlas.image.height() == 64 && atlas.image.format() == PixelFormat.UncompressedGrayAlpha, "GenImageFontAtlas image");
+  const recs = atlas.recs;
+  expect(len(recs) == 3 && recs[0] == Rectangle { x: 4, y: 4, width: 10, height: 20 } &&
+    recs[1] == Rectangle { x: 22, y: 4, width: 16, height: 13 } && recs[2] == Rectangle { x: 4, y: 32, width: 16, height: 13 }, "GenImageFontAtlas rectangles");
+  expect(getImageColor(atlas.image, 12, 38).a == 255 && getImageColor(atlas.image, 2, 2).a == 0, "GenImageFontAtlas copies the glyph pixels");
+  atlas.image.close();
+  const skyline = genImageFontAtlas(glyphs, 20, 1, 1);
+  const square = skyline.recs[2];
+  expect(square.width == 16 && getImageColor(skyline.image, int32(square.x) + 8, int32(square.y) + 6).a == 255, "GenImageFontAtlas skyline packing");
+  skyline.image.close();
+  const withEmpty = genImageFontAtlas([empty[0], a], 20, 0, 0);
+  expect(len(withEmpty.recs) == 2 && withEmpty.recs[0].width == 0, "GenImageFontAtlas accepts a glyph without pixels");
+  withEmpty.image.close();
+
+  const colored = genImageColor(4, 4, WHITE);
+  const coloredGlyph = GlyphInfo { value: 65, offsetX: 0, offsetY: 0, advanceX: 4, image: colored };
+  expect(throwsRaylibError(() => { const _ = genImageFontAtlas([coloredGlyph], 20, 0, 0); }), "GenImageFontAtlas rejects images that are not grayscale");
+  colored.close();
+  expect(throwsRaylibError(() => { const _ = genImageFontAtlas([], 20, 0, 0); }), "GenImageFontAtlas rejects an empty glyph list");
+  expect(throwsRaylibError(() => { const _ = genImageFontAtlas(glyphs, 20, 0, 2); }), "GenImageFontAtlas rejects an unknown packing method");
+  expect(throwsRaylibError(() => { const _ = genImageFontAtlas(empty, 20, 0, 0); }), "GenImageFontAtlas rejects glyphs that are all empty");
+  closeGlyphs(glyphs);
+  expect(throwsRaylibError(() => { const _ = genImageFontAtlas([a], 20, 0, 0); }), "GenImageFontAtlas rejects closed images");
+
+  // GetGlyphInfo copies the font's glyph image.
+  let font = loadFontFromMemory(".ttf", ttf, 20, [])?;
+  const info = getGlyphInfo(font, 65);
+  const infoImage = info.image;
+  expect(info.value == 65 && info.advanceX == 20 && infoImage != null && infoImage.width() == 16, "GetGlyphInfo returns the glyph");
+  if (infoImage != null) {
+    infoImage.close();
+  }
+  expect(getGlyphAtlasRec(font, 65).width == 16, "closing the copy leaves the font intact");
+  const fallback = getGlyphInfo(font, 90);
+  expect(fallback.value == 63, "GetGlyphInfo falls back to '?'");
+  closeGlyphs([fallback]);
+  font.close();
+  expect(throwsRaylibError(() => { const _ = getGlyphInfo(font, 65); }), "GetGlyphInfo rejects a closed font");
+  return ok();
+}
+
+function closeGlyphs(glyphs: GlyphInfo[]): void {
+  for (const glyph of glyphs) {
+    const image = glyph.image;
+    if (image != null) {
+      image.close();
+    }
+  }
+}

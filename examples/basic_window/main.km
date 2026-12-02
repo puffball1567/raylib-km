@@ -1,0 +1,37 @@
+// Opens a window and draws text until the window is closed.
+
+import {
+  RAYWHITE,
+  LIGHTGRAY,
+  beginDrawing,
+  clearBackground,
+  closeWindow,
+  drawText,
+  endDrawing,
+  initWindow,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import go fmt from "fmt";
+import go os from "os";
+
+function run(): Result<void> {
+  initWindow(800, 450, "raylib-km: basic window")?;
+  setTargetFPS(60);
+  while (!windowShouldClose()) {
+    beginDrawing();
+    clearBackground(RAYWHITE);
+    drawText("Congrats! You created your first window!", 190, 200, 20, LIGHTGRAY);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

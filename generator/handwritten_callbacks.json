@@ -1,0 +1,26 @@
+{
+  "callbacks": [
+    {"name": "FileDataLoader", "lifetime": "registered", "parameters": [{"name": "fileName", "type": "copiedCString"}], "result": "ownedBytes"},
+    {"name": "FileDataSaver", "lifetime": "registered", "parameters": [{"name": "fileName", "type": "copiedCString"}, {"name": "data", "type": "copiedBytes"}], "result": "boolean"},
+    {"name": "FileTextLoader", "lifetime": "registered", "parameters": [{"name": "fileName", "type": "copiedCString"}], "result": "ownedCString"},
+    {"name": "FileTextSaver", "lifetime": "registered", "parameters": [{"name": "fileName", "type": "copiedCString"}, {"name": "text", "type": "copiedCString"}], "result": "boolean"},
+    {"name": "TraceLogger", "lifetime": "registered", "parameters": [{"name": "logLevel", "type": "int32"}, {"name": "text", "type": "copiedCString"}], "result": "void"},
+    {"name": "AudioSamplesFloat", "lifetime": "registered", "parameters": [{"name": "samples", "type": "inoutArray", "element": "float32"}], "result": "void"},
+    {"name": "AudioSamplesInt16", "lifetime": "registered", "parameters": [{"name": "samples", "type": "inoutArray", "element": "int16"}], "result": "void"},
+    {"name": "AudioSamplesUint8", "lifetime": "registered", "parameters": [{"name": "samples", "type": "inoutBytes"}], "result": "void"},
+    {"name": "AudioProcessor", "lifetime": "registered", "parameters": [{"name": "samples", "type": "inoutArray", "element": "float32"}], "result": "void"},
+    {"name": "AudioMixedProcessor", "lifetime": "registered", "parameters": [{"name": "samples", "type": "inoutArray", "element": "float32"}], "result": "void"}
+  ],
+  "callbackRegistrations": [
+    {"name": "FileDataLoaderHook", "callback": "FileDataLoader", "parameters": [], "register": "rkm_file_data_loader_add", "unregister": "rkm_file_data_loader_remove"},
+    {"name": "FileDataSaverHook", "callback": "FileDataSaver", "parameters": [], "register": "rkm_file_data_saver_add", "unregister": "rkm_file_data_saver_remove"},
+    {"name": "FileTextLoaderHook", "callback": "FileTextLoader", "parameters": [], "register": "rkm_file_text_loader_add", "unregister": "rkm_file_text_loader_remove"},
+    {"name": "FileTextSaverHook", "callback": "FileTextSaver", "parameters": [], "register": "rkm_file_text_saver_add", "unregister": "rkm_file_text_saver_remove"},
+    {"name": "TraceLogHook", "callback": "TraceLogger", "parameters": [], "register": "rkm_trace_log_add", "unregister": "rkm_trace_log_remove"},
+    {"name": "AudioStreamCallbackFloatHook", "callback": "AudioSamplesFloat", "parameters": [{"name": "stream", "type": "uint64"}], "register": "rkm_audio_stream_callback_float_add", "unregister": "rkm_audio_stream_callback_float_remove"},
+    {"name": "AudioStreamCallbackInt16Hook", "callback": "AudioSamplesInt16", "parameters": [{"name": "stream", "type": "uint64"}], "register": "rkm_audio_stream_callback_int16_add", "unregister": "rkm_audio_stream_callback_int16_remove"},
+    {"name": "AudioStreamCallbackUint8Hook", "callback": "AudioSamplesUint8", "parameters": [{"name": "stream", "type": "uint64"}], "register": "rkm_audio_stream_callback_uint8_add", "unregister": "rkm_audio_stream_callback_uint8_remove"},
+    {"name": "AudioStreamProcessorHook", "callback": "AudioProcessor", "parameters": [{"name": "target", "type": "uint64"}, {"name": "kind", "type": "int32"}], "register": "rkm_audio_stream_processor_add", "unregister": "rkm_audio_stream_processor_remove"},
+    {"name": "AudioMixedProcessorHook", "callback": "AudioMixedProcessor", "parameters": [], "register": "rkm_audio_mixed_processor_add", "unregister": "rkm_audio_mixed_processor_remove"}
+  ]
+}

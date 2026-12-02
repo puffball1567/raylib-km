@@ -1,0 +1,532 @@
+// Meshes, materials and models: generation, measuring, export and loading,
+// ray collision, and drawing with the software renderer.
+
+import {
+  BLACK,
+  BoundingBox,
+  Camera3D,
+  CameraProjection,
+  Color,
+  Image,
+  MAROON,
+  MaterialMapIndex,
+  MeshData,
+  Matrix,
+  Ray,
+  WHITE,
+  beginDrawing,
+  beginMode3D,
+  clearBackground,
+  drawMesh,
+  drawModel,
+  drawModelEx,
+  drawModelWires,
+  drawModelWiresEx,
+  endDrawing,
+  endMode3D,
+  exportMesh,
+  exportMeshAsCode,
+  genImageColor,
+  genMeshCone,
+  genMeshCube,
+  genMeshCubicmap,
+  genMeshCylinder,
+  genMeshHeightmap,
+  genMeshHemiSphere,
+  genMeshKnot,
+  genMeshPlane,
+  genMeshPoly,
+  genMeshSphere,
+  genMeshTorus,
+  getImageColor,
+  getMeshBoundingBox,
+  getModelAnimationName,
+  getModelBoundingBox,
+  getRayCollisionMesh,
+  getWorldToScreen,
+  imageDrawPixel,
+  isModelAnimationValid,
+  loadImageFromScreen,
+  loadMaterialDefault,
+  loadMaterials,
+  loadModel,
+  loadModelAnimations,
+  loadModelFromMesh,
+  loadTextureFromImage,
+  saveFileData,
+  saveFileText,
+  setMaterialTexture,
+  setModelMaterialTexture,
+  setModelMeshMaterial,
+  unloadMaterial,
+  unloadMesh,
+  unloadModel,
+  unloadTexture,
+  updateModelAnimation,
+  uploadMesh,
+  updateModelAnimationEx,
+  textFormat,
+} from "../../raylib";
+import { colorNear, expect, expectInt, expectNear, expectText, throwsRaylibError, v3 } from "./check";
+import go math from "math";
+import go os from "os";
+import go filepath from "path/filepath";
+import go strings from "strings";
+
+const IDENTITY = Matrix {
+  m0: 1, m4: 0, m8: 0, m12: 0,
+  m1: 0, m5: 1, m9: 0, m13: 0,
+  m2: 0, m6: 0, m10: 1, m14: 0,
+  m3: 0, m7: 0, m11: 0, m15: 1,
+};
+
+const CAMERA = Camera3D {
+  position: v3(0, 0, 10),
+  target: v3(0, 0, 0),
+  up: v3(0, 1, 0),
+  fovy: 45,
+  projection: CameraProjection.Perspective,
+};
+
+function expectBox(box: BoundingBox, min: float64, max: float64, message: bstring): void {
+  expectNear(float64(box.min.x), min, 1e-4, message + " min x");
+  expectNear(float64(box.min.y), min, 1e-4, message + " min y");
+  expectNear(float64(box.min.z), min, 1e-4, message + " min z");
+  expectNear(float64(box.max.x), max, 1e-4, message + " max x");
+  expectNear(float64(box.max.y), max, 1e-4, message + " max y");
+  expectNear(float64(box.max.z), max, 1e-4, message + " max z");
+}
+
+// Draws one 3D frame on a black background and returns it. The caller
+// closes the image.
+function render3D(draw: () => void): Image {
+  beginDrawing();
+  clearBackground(BLACK);
+  beginMode3D(CAMERA);
+  draw();
+  endMode3D();
+  endDrawing();
+  return loadImageFromScreen();
+}
+
+function bright(color: Color): boolean {
+  return color.r > 200 && color.g > 200 && color.b > 200;
+}
+
+function maroon(color: Color): boolean {
+  return color.r > 100 && color.g < 60 && color.b < 60;
+}
+
+function checkGeneratedMeshes(): void {
+  let cube = genMeshCube(2, 2, 2);
+  expectInt(int64(cube.vertexCount()), 24, "GenMeshCube vertex count");
+  expectInt(int64(cube.triangleCount()), 12, "GenMeshCube triangle count");
+  expectBox(getMeshBoundingBox(cube), -1, 1, "GetMeshBoundingBox of a cube");
+  cube.close();
+
+  let plane = genMeshPlane(2, 2, 2, 3);
+  expectInt(int64(plane.vertexCount()), 12, "GenMeshPlane shares the grid vertices");
+  expectInt(int64(plane.triangleCount()), 12, "GenMeshPlane triangle count");
+  plane.close();
+  let poly = genMeshPoly(6, 1);
+  expectInt(int64(poly.triangleCount()), 6, "GenMeshPoly triangle count");
+  poly.close();
+
+  let sphere = genMeshSphere(1, 8, 8);
+  expectBox(getMeshBoundingBox(sphere), -1, 1, "GenMeshSphere bounding box");
+  sphere.close();
+  let hemisphere = genMeshHemiSphere(1, 8, 8);
+  const hemisphereBox = getMeshBoundingBox(hemisphere);
+  expectNear(float64(hemisphereBox.min.y), 0, 1e-4, "GenMeshHemiSphere starts at the base");
+  expectNear(float64(hemisphereBox.max.y), 1, 1e-4, "GenMeshHemiSphere height");
+  hemisphere.close();
+  let cylinder = genMeshCylinder(1, 3, 8);
+  const cylinderBox = getMeshBoundingBox(cylinder);
+  expectNear(float64(cylinderBox.min.y), 0, 1e-4, "GenMeshCylinder starts at the base");
+  expectNear(float64(cylinderBox.max.y), 3, 1e-4, "GenMeshCylinder height");
+  cylinder.close();
+  let cone = genMeshCone(1, 2, 8);
+  expectNear(float64(getMeshBoundingBox(cone).max.y), 2, 1e-4, "GenMeshCone height");
+  cone.close();
+  let torus = genMeshTorus(0.5, 2, 8, 8);
+  expect(torus.triangleCount() > 0, "GenMeshTorus generates triangles");
+  torus.close();
+  let knot = genMeshKnot(1, 1, 16, 8);
+  expect(knot.triangleCount() > 0, "GenMeshKnot generates triangles");
+  knot.close();
+
+  // A flat white heightmap of 4x4 pixels: 3x3 quads at the full height.
+  let heights = genImageColor(4, 4, WHITE);
+  let heightmap = genMeshHeightmap(heights, v3(3, 2, 3));
+  expectInt(int64(heightmap.triangleCount()), 18, "GenMeshHeightmap makes two triangles per quad");
+  const heightBox = getMeshBoundingBox(heightmap);
+  expectNear(float64(heightBox.max.y), 2, 1e-4, "GenMeshHeightmap scales white to the full height");
+  expectNear(float64(heightBox.max.x), 3, 1e-4, "GenMeshHeightmap width");
+  heightmap.close();
+  heights.close();
+
+  // One white cell in a black 3x3 map is the only cube.
+  let cells = genImageColor(3, 3, BLACK);
+  imageDrawPixel(cells, 1, 1, WHITE);
+  let cubicmap = genMeshCubicmap(cells, v3(1, 2, 1));
+  const cellBox = getMeshBoundingBox(cubicmap);
+  expect(cubicmap.triangleCount() > 0, "GenMeshCubicmap generates the walls");
+  expectNear(float64(cellBox.max.y), 2, 1e-4, "GenMeshCubicmap wall height");
+  cubicmap.close();
+  cells.close();
+
+  // Arguments that raylib turns into an empty mesh, or that exceed the
+  // 16-bit indices of the generated grids.
+  expect(throwsRaylibError(() => { const _ = genMeshPoly(2, 1); }), "GenMeshPoly rejects fewer than 3 sides");
+  expect(throwsRaylibError(() => { const _ = genMeshPlane(1, 1, 0, 1); }), "GenMeshPlane rejects a resolution of 0");
+  expect(throwsRaylibError(() => { const _ = genMeshPlane(1, 1, 256, 256); }), "GenMeshPlane rejects more vertices than 16-bit indices reach");
+  expect(throwsRaylibError(() => { const _ = genMeshSphere(1, 300, 300); }), "GenMeshSphere rejects a grid larger than 16-bit indices reach");
+  expect(throwsRaylibError(() => { const _ = genMeshTorus(0.5, 1, 2, 8); }), "GenMeshTorus rejects fewer than 3 segments");
+}
+
+export function checkModels(directory: bstring): Result<void> {
+  checkGeneratedMeshes();
+
+  // Ray collision with a cube of side 2 at the origin.
+  let mesh = genMeshCube(2, 2, 2);
+  const hit = getRayCollisionMesh(Ray { position: v3(0, 0, 5), direction: v3(0, 0, -1) }, mesh, IDENTITY);
+  expect(hit.hit, "GetRayCollisionMesh hits the cube");
+  expectNear(float64(hit.distance), 4, 1e-4, "GetRayCollisionMesh distance");
+  expectNear(float64(hit.normal.z), 1, 1e-4, "GetRayCollisionMesh normal");
+  const miss = getRayCollisionMesh(Ray { position: v3(5, 0, 5), direction: v3(0, 0, -1) }, mesh, IDENTITY);
+  expect(!miss.hit, "GetRayCollisionMesh misses beside the cube");
+
+  // Drawing a mesh with the default material, which is white.
+  let material = loadMaterialDefault();
+  let image = render3D(() => { drawMesh(mesh, material, IDENTITY); });
+  expect(bright(getImageColor(image, 160, 120)), "DrawMesh draws the cube with the material color");
+  expect(getImageColor(image, 5, 5) == BLACK, "DrawMesh leaves the corners untouched");
+  image.close();
+  unloadMaterial(material);
+  expect(throwsRaylibError(() => { drawMesh(mesh, material, IDENTITY); }), "an unloaded material is rejected");
+
+  // Materials read from an MTL file take their diffuse color.
+  const mtl = filepath.Join(directory, "colors.mtl");
+  expect(saveFileText(mtl, "newmtl red\nKd 1 0 0\n\nnewmtl green\nKd 0 1 0\n"), "SaveFileText writes the MTL file");
+  const materials = loadMaterials(mtl)?;
+  expectInt(int64(len(materials)), 2, "LoadMaterials reads every material");
+  image = render3D(() => { drawMesh(mesh, materials[0], IDENTITY); });
+  const first = getImageColor(image, 160, 120);
+  expect(first.r > 200 && first.g < 60 && first.b < 60, "LoadMaterials takes the diffuse color of the first material");
+  image.close();
+  image = render3D(() => { drawMesh(mesh, materials[1], IDENTITY); });
+  const second = getImageColor(image, 160, 120);
+  expect(second.g > 200 && second.r < 60 && second.b < 60, "LoadMaterials takes the diffuse color of the second material");
+  image.close();
+  for (const material of materials) {
+    material.close();
+  }
+  expect(throwsRaylibError(() => { drawMesh(mesh, materials[0], IDENTITY); }), "a closed material from LoadMaterials is rejected");
+  const empty = filepath.Join(directory, "empty.mtl");
+  expect(saveFileText(empty, "# no materials\n"), "SaveFileText writes an empty MTL file");
+  const [_, noMaterials] = loadMaterials(empty);
+  expect(noMaterials != nil, "LoadMaterials fails for a file without materials");
+  const [_, missingMaterials] = loadMaterials(filepath.Join(directory, "missing.mtl"));
+  expect(missingMaterials != nil, "LoadMaterials fails for a missing file");
+
+  // Export and load as a model.
+  const path = filepath.Join(directory, "cube.obj");
+  expect(exportMesh(mesh, path), "ExportMesh writes an OBJ file");
+  let huge = genMeshCube(30000, 1, 1);
+  expect(throwsRaylibError(() => { const _ = exportMesh(huge, filepath.Join(directory, "huge.obj")); }), "ExportMesh rejects coordinates that overflow its buffer");
+  huge.close();
+  const codePath = filepath.Join(directory, "cube.h");
+  expect(exportMeshAsCode(mesh, codePath), "ExportMeshAsCode writes a header");
+  const [code, codeErr] = os.ReadFile(codePath);
+  expect(codeErr == nil && strings.Contains(bstring(code), "#define CUBE_VERTEX_COUNT    24"), "ExportMeshAsCode writes the vertex count");
+  // 1.5 million vertices, each written as three "65000.500f, " and three
+  // "0.000f, ", take more than the 64 MB that raylib's buffer holds.
+  let coordinates: float32[] = [];
+  let normals: float32[] = [];
+  for (const _ of 1500000 * 3) {
+    coordinates = append(coordinates, 65000.5);
+    normals = append(normals, 0);
+  }
+  let wide = uploadMesh(MeshData { vertices: coordinates, texcoords: [], texcoords2: [], normals: normals, tangents: [], colors: [], indices: [] }, false);
+  expect(throwsRaylibError(() => { const _ = exportMeshAsCode(wide, filepath.Join(directory, "wide.h")); }), "ExportMeshAsCode rejects a mesh whose text overflows its buffer");
+  wide.close();
+  let loaded = loadModel(path)?;
+  expectInt(int64(loaded.meshCount()), 1, "LoadModel reads the exported mesh");
+  expectInt(int64(loaded.materialCount()), 1, "LoadModel adds the default material");
+  expectBox(getModelBoundingBox(loaded), -1, 1, "GetModelBoundingBox of the loaded cube");
+  loaded.close();
+  const [_, missing] = loadModel(filepath.Join(directory, "missing.obj"));
+  expect(missing != nil, "LoadModel fails for a missing file");
+
+  // A model takes over its mesh.
+  let model = loadModelFromMesh(mesh);
+  expect(throwsRaylibError(() => { const _ = mesh.vertexCount(); }), "LoadModelFromMesh takes over the mesh handle");
+  expect(throwsRaylibError(() => { unloadMesh(mesh); }), "the mesh of a model cannot be unloaded separately");
+  expectBox(getModelBoundingBox(model), -1, 1, "GetModelBoundingBox");
+  setModelMeshMaterial(model, 0, 0);
+  expect(throwsRaylibError(() => { setModelMeshMaterial(model, -1, 0); }), "SetModelMeshMaterial rejects a negative mesh index");
+  expect(throwsRaylibError(() => { setModelMeshMaterial(model, 0, -1); }), "SetModelMeshMaterial rejects a negative material index");
+
+  // Solid models at the center and to the left of it, and wireframes. The
+  // front corner (1, 1, 1) of the wireframe cube lies on three of its edges.
+  const left = getWorldToScreen(v3(-3, 0, 0), CAMERA);
+  const corner = getWorldToScreen(v3(1, 1, 1), CAMERA);
+  image = render3D(() => { drawModel(model, v3(0, 0, 0), 1, MAROON); });
+  expect(maroon(getImageColor(image, 160, 120)), "DrawModel tints the model");
+  expect(getImageColor(image, int32(left.x), int32(left.y)) == BLACK, "DrawModel draws at the position");
+  image.close();
+  image = render3D(() => { drawModelEx(model, v3(-3, 0, 0), v3(0, 1, 0), 45, v3(0.5, 0.5, 0.5), MAROON); });
+  expect(maroon(getImageColor(image, int32(left.x), int32(left.y))), "DrawModelEx moves the model");
+  expect(getImageColor(image, 160, 120) == BLACK, "DrawModelEx leaves the origin empty");
+  image.close();
+  image = render3D(() => { drawModelWires(model, v3(0, 0, 0), 1, MAROON); });
+  expect(colorNear(image, int32(corner.x), int32(corner.y), 2, MAROON), "DrawModelWires draws the edges");
+  expect(getImageColor(image, 160, 120) == BLACK, "DrawModelWires leaves the faces empty");
+  image.close();
+  image = render3D(() => { drawModelWiresEx(model, v3(0, 0, 0), v3(0, 1, 0), 0, v3(1, 1, 1), MAROON); });
+  expect(colorNear(image, int32(corner.x), int32(corner.y), 2, MAROON), "DrawModelWiresEx draws the edges");
+  image.close();
+
+  unloadModel(model);
+  expect(throwsRaylibError(() => { drawModel(model, v3(0, 0, 0), 1, WHITE); }), "an unloaded model is rejected");
+  expect(throwsRaylibError(() => { model.close(); }), "closing a model twice is rejected");
+  checkUploadedMeshes();
+  checkMeshMaterials(directory)?;
+  return checkMaterialTextures();
+}
+
+// A square of two indexed triangles with maroon vertex colors, and a single
+// triangle with positions only.
+function checkUploadedMeshes(): void {
+  let maroonColors: byte[] = [];
+  for (let i = 0; i < 4; i++) {
+    maroonColors = append(maroonColors, MAROON.r, MAROON.g, MAROON.b, MAROON.a);
+  }
+  const square = uploadMesh(MeshData {
+    vertices: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0],
+    texcoords: [0, 0, 1, 0, 1, 1, 0, 1],
+    texcoords2: [],
+    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+    tangents: [],
+    colors: maroonColors,
+    indices: [0, 1, 2, 0, 2, 3],
+  }, false);
+  expectInt(int64(square.vertexCount()), 4, "UploadMesh vertex count");
+  expectInt(int64(square.triangleCount()), 2, "UploadMesh triangle count from the indices");
+  const squareBox = getMeshBoundingBox(square);
+  expect(squareBox.min.x == -1 && squareBox.min.y == -1 && squareBox.min.z == 0 && squareBox.max.x == 1 && squareBox.max.y == 1 && squareBox.max.z == 0, "GetMeshBoundingBox of an uploaded square");
+  const hit = getRayCollisionMesh(Ray { position: v3(0.5, 0.5, 5), direction: v3(0, 0, -1) }, square, IDENTITY);
+  expect(hit.hit && hit.distance == 5, "GetRayCollisionMesh hits the uploaded square");
+  const material = loadMaterialDefault();
+  let image = render3D(() => { drawMesh(square, material, IDENTITY); });
+  expect(maroon(getImageColor(image, 160, 120)), "UploadMesh keeps the vertex colors");
+  expect(getImageColor(image, 5, 5) == BLACK, "the uploaded square leaves the corners untouched");
+  image.close();
+
+  const triangle = uploadMesh(MeshData {
+    vertices: [-1, -1, 0, 1, -1, 0, 0, 1, 0],
+    texcoords: [],
+    texcoords2: [],
+    normals: [],
+    tangents: [],
+    colors: [],
+    indices: [],
+  }, false);
+  expectInt(int64(triangle.triangleCount()), 1, "UploadMesh without indices forms triangles of three vertices");
+  image = render3D(() => { drawMesh(triangle, material, IDENTITY); });
+  expect(bright(getImageColor(image, 160, 120)), "UploadMesh draws a mesh of positions only");
+  image.close();
+
+  expect(throwsRaylibError(() => {
+    const _ = uploadMesh(MeshData { vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0], texcoords: [], texcoords2: [], normals: [], tangents: [], colors: [], indices: [0, 1, 3] }, false);
+  }), "UploadMesh rejects an index past the vertices");
+  expect(throwsRaylibError(() => {
+    const _ = uploadMesh(MeshData { vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0], texcoords: [0, 0], texcoords2: [], normals: [], tangents: [], colors: [], indices: [] }, false);
+  }), "UploadMesh rejects texture coordinates for some of the vertices");
+  material.close();
+  square.close();
+  triangle.close();
+}
+
+// A generated cube drawn with a maroon texture on the white default material.
+function checkMaterialTextures(): Result<void> {
+  const pixels = genImageColor(4, 4, MAROON);
+  const texture = loadTextureFromImage(pixels)?;
+  pixels.close();
+
+  const material = loadMaterialDefault();
+  setMaterialTexture(material, MaterialMapIndex.Albedo, texture);
+  expect(throwsRaylibError(() => { unloadTexture(texture); }), "a texture shown by a material cannot be unloaded");
+  const mesh = genMeshCube(2, 2, 2);
+  let image = render3D(() => { drawMesh(mesh, material, IDENTITY); });
+  expect(maroon(getImageColor(image, 160, 120)), "SetMaterialTexture shows the texture on the mesh");
+  image.close();
+  expect(throwsRaylibError(() => { setMaterialTexture(material, MaterialMapIndex(11), texture); }), "SetMaterialTexture rejects a map index past the last map");
+  material.close();
+  mesh.close();
+
+  const model = loadModelFromMesh(genMeshCube(2, 2, 2));
+  setModelMaterialTexture(model, 0, MaterialMapIndex.Albedo, texture);
+  image = render3D(() => { drawModel(model, v3(0, 0, 0), 1, WHITE); });
+  expect(maroon(getImageColor(image, 160, 120)), "SetModelMaterialTexture shows the texture on the model");
+  image.close();
+  expect(throwsRaylibError(() => { setModelMaterialTexture(model, 1, MaterialMapIndex.Albedo, texture); }), "SetModelMaterialTexture rejects a material index past the end");
+  expect(throwsRaylibError(() => { unloadTexture(texture); }), "a texture shown by a model cannot be unloaded");
+  model.close();
+
+  // The texture stays with its owner after the material and the model.
+  unloadTexture(texture);
+  return ok();
+}
+
+function appendU32(data: byte[], values: uint32[]): byte[] {
+  let result = data;
+  for (const value of values) {
+    for (let i = 0; i < 4; i++) {
+      result = append(result, byte((value >> uint32(8 * i)) & 0xff));
+    }
+  }
+  return result;
+}
+
+function appendF32(data: byte[], values: float32[]): byte[] {
+  let bits: uint32[] = [];
+  for (const value of values) {
+    bits = append(bits, math.Float32bits(value));
+  }
+  return appendU32(data, bits);
+}
+
+// An IQM model of one triangle bound to one bone, with one two-frame
+// animation named "anim" that moves the bone 2 units along x. The triangle
+// spans x from -1 to 1 at y = 0.
+function makeIQM(): byte[] {
+  const NONE: uint32 = 0xffffffff;
+  const ofsText: uint32 = 124;
+  const ofsMeshes = ofsText + 64;
+  const ofsArrays = ofsMeshes + 24;
+  const ofsPosition = ofsArrays + 3 * 20;
+  const ofsIndexes = ofsPosition + 36;
+  const ofsWeights = ofsIndexes + 12;
+  const ofsTriangle = ofsWeights + 12;
+  const ofsJoints = ofsTriangle + 12;
+  const ofsPoses = ofsJoints + 48;
+  const ofsAnims = ofsPoses + 88;
+  const ofsFrames = ofsAnims + 20;
+  let data: byte[] = [];
+  for (let i = 0; i < len("INTERQUAKEMODEL"); i++) {
+    data = append(data, "INTERQUAKEMODEL"[i]);
+  }
+  data = append(data, 0);
+  data = appendU32(data, [2, ofsFrames + 4, 0]);
+  data = appendU32(data, [64, ofsText, 1, ofsMeshes, 3, 3, ofsArrays, 1, ofsTriangle, 0]);
+  data = appendU32(data, [1, ofsJoints, 1, ofsPoses, 1, ofsAnims, 2, 1, ofsFrames, 0, 0, 0, 0, 0]);
+  // Text: the empty name at 0 and the animation name at 1. raylib copies 32
+  // bytes from each name offset.
+  data = append(data, 0, byte(97), byte(110), byte(105), byte(109));
+  for (let i = 5; i < 64; i++) {
+    data = append(data, 0);
+  }
+  data = appendU32(data, [0, 0, 0, 3, 0, 1]);
+  // Vertex arrays: positions (float), blend indexes and weights (ubyte).
+  data = appendU32(data, [0, 0, 7, 3, ofsPosition, 4, 0, 1, 4, ofsIndexes, 5, 0, 1, 4, ofsWeights]);
+  data = appendF32(data, [-2, -2, 0, 0, 2, 0, 2, -2, 0]);
+  data = appendU32(data, [0, 0, 0]);
+  data = appendU32(data, [255, 255, 255]);
+  data = appendU32(data, [0, 1, 2]);
+  // Joint: no parent, identity bind pose.
+  data = appendU32(data, [0, NONE]);
+  data = appendF32(data, [0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
+  // Pose: translation x animated (mask 1), offset 0 and scale 1.
+  data = appendU32(data, [NONE, 1]);
+  data = appendF32(data, [0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
+  data = appendF32(data, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  data = appendU32(data, [1, 0, 2]);
+  data = appendF32(data, [30]);
+  data = appendU32(data, [0]);
+  // Frames 0 and 2 of the animated channel, as 16-bit values.
+  data = append(data, 0, 0, 2, 0);
+  return data;
+}
+
+// Reports whether the drawn model covers the world point (x, 0, 0).
+function covers(image: Image, x: float32): boolean {
+  const point = getWorldToScreen(v3(x, 0, 0), CAMERA);
+  return bright(getImageColor(image, int32(point.x), int32(point.y)));
+}
+
+export function checkModelAnimations(directory: bstring): Result<void> {
+  const path = filepath.Join(directory, "triangle.iqm");
+  expect(saveFileData(path, makeIQM()), "SaveFileData writes the IQM file");
+  let model = loadModel(path)?;
+  const animations = loadModelAnimations(path)?;
+  expectInt(int64(len(animations)), 1, "LoadModelAnimations reads the animation");
+  const anim = animations[0];
+  expect(getModelAnimationName(anim) == "anim", "GetModelAnimationName");
+  expectInt(int64(anim.boneCount()), 1, "ModelAnimation bone count");
+  expectInt(int64(anim.keyframeCount()), 2, "ModelAnimation keyframe count");
+  expectText(textFormat("%v", anim), "ModelAnimation{boneCount: 1, keyframeCount: 2}", "ModelAnimation as text");
+  expect(isModelAnimationValid(model, anim), "IsModelAnimationValid matches the skeleton");
+
+  // Frame 0 leaves the triangle in place, frame 1 moves it 2 units to the
+  // right, and blending the two frames halfway moves it 1 unit.
+  updateModelAnimation(model, anim, 0);
+  let image = render3D(() => { drawModel(model, v3(0, 0, 0), 1, WHITE); });
+  expect(covers(image, 0) && !covers(image, 2), "UpdateModelAnimation frame 0 keeps the bind pose");
+  image.close();
+  updateModelAnimation(model, anim, 1);
+  image = render3D(() => { drawModel(model, v3(0, 0, 0), 1, WHITE); });
+  expect(!covers(image, 0) && covers(image, 2), "UpdateModelAnimation frame 1 moves the bone");
+  image.close();
+  updateModelAnimation(model, anim, 0.5);
+  image = render3D(() => { drawModel(model, v3(0, 0, 0), 1, WHITE); });
+  expect(covers(image, 1) && !covers(image, -0.7), "UpdateModelAnimation interpolates between frames");
+  image.close();
+  updateModelAnimation(model, anim, 0);
+  updateModelAnimationEx(model, anim, 0, anim, 1, 0.5);
+  image = render3D(() => { drawModel(model, v3(0, 0, 0), 1, WHITE); });
+  expect(covers(image, 1) && !covers(image, -0.7), "UpdateModelAnimationEx blends two poses");
+  image.close();
+
+  expect(throwsRaylibError(() => { updateModelAnimation(model, anim, -1); }), "UpdateModelAnimation rejects a negative frame");
+  expect(throwsRaylibError(() => { updateModelAnimationEx(model, anim, 0, anim, 1, 2); }), "UpdateModelAnimationEx rejects a blend above 1");
+  let plain = loadModelFromMesh(genMeshCube(1, 1, 1));
+  expect(!isModelAnimationValid(plain, anim), "IsModelAnimationValid rejects a model without a skeleton");
+  expect(throwsRaylibError(() => { updateModelAnimation(plain, anim, 0); }), "UpdateModelAnimation rejects a model with other bones");
+  plain.close();
+
+  anim.close();
+  expect(throwsRaylibError(() => { updateModelAnimation(model, anim, 0); }), "a closed animation is rejected");
+  expectText(textFormat("%v", anim), "ModelAnimation(closed)", "a closed ModelAnimation as text");
+  model.close();
+  const [_, missing] = loadModelAnimations(filepath.Join(directory, "missing.iqm"));
+  expect(missing != nil, "LoadModelAnimations fails for a missing file");
+  return ok();
+}
+
+const RED_PIXEL = Color { r: 255, g: 0, b: 0, a: 255 };
+const GREEN_PIXEL = Color { r: 0, g: 255, b: 0, a: 255 };
+
+// An OBJ model with a red square on the left and a green square on the
+// right, each with its own material.
+function checkMeshMaterials(directory: bstring): Result<void> {
+  const mtl = filepath.Join(directory, "squares.mtl");
+  expect(saveFileText(mtl, "newmtl red\nKd 1 0 0\n\nnewmtl green\nKd 0 1 0\n"), "SaveFileText writes the squares MTL file");
+  const obj = filepath.Join(directory, "squares.obj");
+  const text = "mtllib squares.mtl\n" +
+    "v -3 -1 0\nv -1 -1 0\nv -1 1 0\nv -3 1 0\n" +
+    "v 1 -1 0\nv 3 -1 0\nv 3 1 0\nv 1 1 0\n" +
+    "usemtl red\nf 1 2 3 4\nusemtl green\nf 5 6 7 8\n";
+  expect(saveFileText(obj, text), "SaveFileText writes the squares OBJ file");
+  const model = loadModel(obj)?;
+  expect(model.meshCount() == 2 && model.materialCount() == 2, "LoadModel makes one mesh per material of the OBJ file");
+  let image = render3D(() => { drawModel(model, v3(0, 0, 0), 1, WHITE); });
+  expect(getImageColor(image, 100, 120) == RED_PIXEL && getImageColor(image, 220, 120) == GREEN_PIXEL, "each mesh is drawn with its material");
+  image.close();
+  setModelMeshMaterial(model, 0, 1);
+  image = render3D(() => { drawModel(model, v3(0, 0, 0), 1, WHITE); });
+  expect(getImageColor(image, 100, 120) == GREEN_PIXEL, "SetModelMeshMaterial gives the first mesh the second material");
+  image.close();
+  model.close();
+  return ok();
+}

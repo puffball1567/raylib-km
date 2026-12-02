@@ -1,0 +1,178 @@
+// Functions that take arrays: polygons, strips, splines, image kernels and
+// byte data.
+
+import {
+  BLUE,
+  Image,
+  MAROON,
+  RAYWHITE,
+  RED,
+  beginDrawing,
+  checkCollisionPointPoly,
+  clearBackground,
+  computeCRC32,
+  drawLineStrip,
+  drawSplineBasis,
+  drawSplineBezierCubic,
+  drawSplineBezierQuadratic,
+  drawSplineCatmullRom,
+  drawSplineLinear,
+  drawTriangleFan,
+  drawTriangleStrip,
+  endDrawing,
+  exportDataAsCode,
+  exportImage,
+  fileExists,
+  genImageColor,
+  getFileLength,
+  getImageColor,
+  imageDrawTriangleFan,
+  imageDrawTriangleStrip,
+  imageKernelConvolution,
+  loadImageFromMemory,
+  loadImageFromScreen,
+  saveFileData,
+} from "../../raylib";
+import { colorNear, expect, expectColor, expectInt, failureCount, keepFailedFrame, throwsRaylibError, v2 } from "./check";
+import go filepath from "path/filepath";
+import go os from "os";
+import go math from "math";
+import go strings from "strings";
+
+const SHAPE = MAROON;
+const BACKGROUND = RAYWHITE;
+
+// The bytes of "123456789", the standard CRC-32 check input.
+const CHECK_INPUT: byte[] = [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39];
+
+function render(draw: () => void): Image {
+  beginDrawing();
+  clearBackground(BACKGROUND);
+  draw();
+  endDrawing();
+  return loadImageFromScreen();
+}
+
+function anyPixel(image: Image, x: int32, y: int32, width: int32, height: int32): boolean {
+  for (let py = y; py < y + height; py++) {
+    for (let px = x; px < x + width; px++) {
+      if (getImageColor(image, px, py) == SHAPE) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Checks that run without a window.
+export function checkArrayData(directory: bstring): Result<void> {
+  const square = [v2(10, 10), v2(10, 90), v2(90, 90), v2(90, 10)];
+  expect(checkCollisionPointPoly(v2(50, 50), square), "CheckCollisionPointPoly inside");
+  expect(!checkCollisionPointPoly(v2(95, 50), square), "CheckCollisionPointPoly outside");
+  expect(!checkCollisionPointPoly(v2(50, 50), [v2(10, 10), v2(90, 90)]), "CheckCollisionPointPoly needs three points");
+  expect(!checkCollisionPointPoly(v2(50, 50), []), "CheckCollisionPointPoly with no points");
+
+  expectInt(int64(computeCRC32(CHECK_INPUT)), 0xCBF43926, "ComputeCRC32");
+  expectInt(int64(computeCRC32([])), 0, "ComputeCRC32 of no data");
+
+  const dataPath = filepath.Join(directory, "data.bin");
+  expect(saveFileData(dataPath, CHECK_INPUT), "SaveFileData");
+  expectInt(int64(getFileLength(dataPath)), 9, "SaveFileData writes every byte");
+  const saved = os.ReadFile(dataPath)?;
+  const savedText = string(saved)?;
+  expect(savedText == "123456789", "SaveFileData writes the bytes in order");
+
+  const codePath = filepath.Join(directory, "check-data.h");
+  expect(exportDataAsCode(CHECK_INPUT, codePath), "ExportDataAsCode");
+  const code = os.ReadFile(codePath)?;
+  expect(strings.Contains(bstring(code), "#define CHECK_DATA_DATA_SIZE     9"), "ExportDataAsCode writes the size");
+  expect(strings.Contains(bstring(code), "0x32, 0x33") && strings.Contains(bstring(code), "0x39 };"), "ExportDataAsCode writes the bytes");
+  expect(throwsRaylibError(() => { const _ = exportDataAsCode([], filepath.Join(directory, "empty.h")); }), "ExportDataAsCode rejects empty data");
+
+  // A PNG written by ExportImage loads back from memory.
+  const source = genImageColor(6, 4, RED);
+  const pngPath = filepath.Join(directory, "memory.png");
+  expect(exportImage(source, pngPath), "ExportImage for LoadImageFromMemory");
+  source.close();
+  const png = os.ReadFile(pngPath)?;
+  const loaded = loadImageFromMemory(".png", png)?;
+  expect(loaded.width() == 6 && loaded.height() == 4, "LoadImageFromMemory size");
+  expectColor(getImageColor(loaded, 5, 3), RED, "LoadImageFromMemory pixels");
+  loaded.close();
+  const [_, invalidErr] = loadImageFromMemory(".png", CHECK_INPUT);
+  expect(invalidErr != nil, "LoadImageFromMemory fails for data that is not an image");
+  expect(!fileExists(filepath.Join(directory, "missing.png")), "no stray files");
+
+  let canvas = genImageColor(40, 40, BACKGROUND);
+  imageDrawTriangleFan(canvas, [v2(5, 5), v2(5, 35), v2(35, 35), v2(35, 5)], SHAPE);
+  expectColor(getImageColor(canvas, 20, 20), SHAPE, "ImageDrawTriangleFan fills its interior");
+  expectColor(getImageColor(canvas, 38, 20), BACKGROUND, "ImageDrawTriangleFan leaves the outside untouched");
+  canvas.close();
+
+  canvas = genImageColor(40, 40, BACKGROUND);
+  imageDrawTriangleStrip(canvas, [v2(5, 5), v2(5, 35), v2(35, 5), v2(35, 35)], SHAPE);
+  expectColor(getImageColor(canvas, 10, 10), SHAPE, "ImageDrawTriangleStrip fills the first triangle");
+  expectColor(getImageColor(canvas, 30, 30), SHAPE, "ImageDrawTriangleStrip fills the second triangle");
+  canvas.close();
+
+  // An identity kernel keeps the pixels; a kernel that is not square is ignored.
+  canvas = genImageColor(8, 8, BLUE);
+  imageKernelConvolution(canvas, [0, 0, 0, 0, 1, 0, 0, 0, 0]);
+  expectColor(getImageColor(canvas, 4, 4), BLUE, "ImageKernelConvolution with an identity kernel");
+  imageKernelConvolution(canvas, [0, 0, 0, 0, 0]);
+  expectColor(getImageColor(canvas, 4, 4), BLUE, "ImageKernelConvolution ignores a kernel that is not square");
+  expect(throwsRaylibError(() => { imageKernelConvolution(canvas, [0, 0, 0, 0, float32(math.NaN()), 0, 0, 0, 0]); }), "ImageKernelConvolution rejects NaN");
+  canvas.close();
+  return ok();
+}
+
+// Checks that draw on the window's frame.
+export function checkArrayDrawing(): void {
+  const before = failureCount();
+  let image = render(() => {
+    drawTriangleFan([v2(10, 10), v2(10, 90), v2(90, 90), v2(90, 10)], SHAPE);
+  });
+  expect(getImageColor(image, 50, 50) == SHAPE, "DrawTriangleFan fills its interior");
+  expect(getImageColor(image, 95, 50) == BACKGROUND, "DrawTriangleFan leaves the outside untouched");
+  image.close();
+
+  image = render(() => {
+    drawTriangleStrip([v2(10, 10), v2(10, 90), v2(90, 10), v2(90, 90)], SHAPE);
+  });
+  expect(getImageColor(image, 25, 25) == SHAPE, "DrawTriangleStrip fills the first triangle");
+  expect(getImageColor(image, 75, 75) == SHAPE, "DrawTriangleStrip fills the second triangle");
+  expect(getImageColor(image, 95, 50) == BACKGROUND, "DrawTriangleStrip leaves the outside untouched");
+  image.close();
+
+  image = render(() => {
+    drawLineStrip([v2(10, 20), v2(110, 20), v2(110, 60)], SHAPE);
+    drawSplineLinear([v2(10, 140), v2(110, 140)], 4, SHAPE);
+  });
+  expect(colorNear(image, 60, 20, 1, SHAPE), "DrawLineStrip draws the first segment");
+  expect(colorNear(image, 110, 40, 1, SHAPE), "DrawLineStrip draws the second segment");
+  expect(getImageColor(image, 60, 40) == BACKGROUND, "DrawLineStrip does not close the strip");
+  expect(getImageColor(image, 60, 140) == SHAPE, "DrawSplineLinear");
+  image.close();
+
+  // Curves are checked for drawing within their control points' box.
+  image = render(() => {
+    drawSplineBasis([v2(10, 10), v2(40, 60), v2(70, 10), v2(100, 60)], 4, SHAPE);
+    drawSplineCatmullRom([v2(10, 110), v2(40, 160), v2(70, 110), v2(100, 160)], 4, SHAPE);
+    drawSplineBezierQuadratic([v2(150, 10), v2(200, 60), v2(250, 10)], 4, SHAPE);
+    drawSplineBezierCubic([v2(150, 110), v2(180, 160), v2(220, 110), v2(250, 160)], 4, SHAPE);
+  });
+  expect(anyPixel(image, 10, 10, 91, 51), "DrawSplineBasis");
+  expect(anyPixel(image, 10, 110, 91, 51), "DrawSplineCatmullRom");
+  expect(colorNear(image, 150, 10, 2, SHAPE) && colorNear(image, 250, 10, 2, SHAPE), "DrawSplineBezierQuadratic reaches its end points");
+  expect(colorNear(image, 150, 110, 2, SHAPE) && colorNear(image, 250, 160, 2, SHAPE), "DrawSplineBezierCubic reaches its end points");
+  expect(getImageColor(image, 200, 200) == BACKGROUND, "splines stay inside their boxes");
+  if (failureCount() != before) {
+    keepFailedFrame(image, "arrays");
+  }
+  image.close();
+
+  // Arrays with NaN are rejected before reaching raylib.
+  beginDrawing();
+  expect(throwsRaylibError(() => { drawTriangleFan([v2(0, 0), v2(float32(math.NaN()), 0), v2(1, 1)], SHAPE); }), "DrawTriangleFan rejects NaN");
+  endDrawing();
+}

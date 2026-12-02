@@ -1,0 +1,102 @@
+// Functions that return or take lists of strings, and UTF-8 codepoint
+// decoding and encoding.
+
+import {
+  codepointToUTF8,
+  getCodepoint,
+  getCodepointNext,
+  getCodepointPrevious,
+  loadDirectoryFiles,
+  loadDirectoryFilesEx,
+  loadDroppedFiles,
+  loadTextLines,
+  makeDirectory,
+  saveFileText,
+  textJoin,
+  textSplit,
+} from "../../raylib";
+import { expect, expectInt, expectText, throwsRaylibError } from "./check";
+import go filepath from "path/filepath";
+import go sort from "sort";
+import go strings from "strings";
+
+function sorted(list: bstring[]): bstring {
+  let copy: bstring[] = [];
+  for (const item of list) {
+    copy = append(copy, item);
+  }
+  sort.Strings(copy);
+  return strings.Join(copy, "|");
+}
+
+function joined(list: bstring[]): bstring {
+  return strings.Join(list, "|");
+}
+
+export function checkDirectoryLists(directory: bstring): void {
+  const base = filepath.Join(directory, "list");
+  expectInt(int64(makeDirectory(filepath.Join(base, "sub"))), 0, "MakeDirectory for the listing");
+  expect(saveFileText(filepath.Join(base, "a.txt"), "a"), "SaveFileText a.txt");
+  expect(saveFileText(filepath.Join(base, "b.png"), "b"), "SaveFileText b.png");
+  expect(saveFileText(filepath.Join(base, "sub", "c.txt"), "c"), "SaveFileText sub/c.txt");
+  const a = filepath.Join(base, "a.txt");
+  const b = filepath.Join(base, "b.png");
+  const c = filepath.Join(base, "sub", "c.txt");
+  const sub = filepath.Join(base, "sub");
+
+  expectText(sorted(loadDirectoryFiles(base)), sorted([a, b, sub]), "LoadDirectoryFiles lists files and directories");
+  expectText(sorted(loadDirectoryFilesEx(base, ".txt", true)), sorted([a, c]), "LoadDirectoryFilesEx filters by extension in subdirectories");
+  expectText(sorted(loadDirectoryFilesEx(base, "", false)), sorted([a, b]), "LoadDirectoryFilesEx without a filter lists the files");
+  expectText(joined(loadDirectoryFilesEx(base, "DIRS*", true)), sub, "LoadDirectoryFilesEx lists directories only");
+  expectInt(int64(len(loadDirectoryFiles(filepath.Join(directory, "missing")))), 0, "LoadDirectoryFiles of a missing directory is empty");
+}
+
+export function checkTextLists(): void {
+  expectText(joined(loadTextLines("a\nb\n\nc")), "a|b||c", "LoadTextLines splits at newlines");
+  expectInt(int64(len(loadTextLines(""))), 1, "LoadTextLines of an empty text is one empty line");
+
+  expectText(joined(textSplit("a,b,,c", 0x2c)), "a|b||c", "TextSplit splits at the delimiter");
+  expectText(joined(textSplit("abc", 0x2c)), "abc", "TextSplit without a delimiter");
+  expectInt(int64(len(textSplit(strings.Repeat(",", 200), 0x2c))), 128, "TextSplit returns at most 128 parts");
+  expect(throwsRaylibError(() => { const _ = textSplit(strings.Repeat("a", 1024), 0x2c); }), "TextSplit rejects texts of 1024 bytes");
+
+  expectText(textJoin(["a", "b", "c"], ", "), "a, b, c", "TextJoin");
+  expectText(textJoin([], "-"), "", "TextJoin of no strings");
+  expectText(textJoin(["", ""], "-"), "-", "TextJoin keeps empty strings");
+  // The joined text and one more delimiter must fit in 1023 bytes.
+  expectInt(int64(len(textJoin([strings.Repeat("a", 1000), strings.Repeat("b", 19)], "--"))), 1021, "TextJoin up to the buffer size");
+  expectInt(int64(len(textJoin([strings.Repeat("a", 1023)], ""))), 1023, "TextJoin fills the buffer except its NUL");
+  expect(throwsRaylibError(() => { const _ = textJoin([strings.Repeat("a", 1000), strings.Repeat("b", 20)], "--"); }), "TextJoin rejects a list whose last string would not fit");
+  expect(throwsRaylibError(() => { const _ = textJoin([strings.Repeat("a", 1023)], "-"); }), "TextJoin rejects a single string without room for a delimiter");
+  expect(throwsRaylibError(() => { const _ = textJoin(["a\x00b"], "-"); }), "TextJoin rejects strings that contain NUL");
+
+  // Codepoints.
+  const hiragana = getCodepoint("あい");
+  expectInt(int64(hiragana.codepoint), 0x3042, "GetCodepoint decodes a 3-byte sequence");
+  expectInt(int64(hiragana.size), 3, "GetCodepoint size");
+  const accented = getCodepointNext("é");
+  expectInt(int64(accented.codepoint), 0xe9, "GetCodepointNext decodes a 2-byte sequence");
+  expectInt(int64(accented.size), 2, "GetCodepointNext size");
+  expectInt(int64(getCodepointNext("A").codepoint), 65, "GetCodepointNext decodes ASCII");
+  const invalid = getCodepoint(b"\xff");
+  expectInt(int64(invalid.codepoint), 0x3f, "GetCodepoint returns '?' for an invalid byte");
+  expectInt(int64(invalid.size), 1, "GetCodepoint skips one invalid byte");
+  expectInt(int64(getCodepointNext(b"\xe3\x81").codepoint), 0x3f, "GetCodepointNext stops at a truncated sequence");
+  // "aé" is 0x61 0xc3 0xa9: the codepoint before position 3 is é.
+  const previous = getCodepointPrevious("aé", 3);
+  expect(previous.codepoint == 0xe9 && previous.size == 2, "GetCodepointPrevious decodes the codepoint before the position");
+  const first = getCodepointPrevious("aé", 1);
+  expect(first.codepoint == 0x61 && first.size == 1, "GetCodepointPrevious at the first codepoint");
+  expect(throwsRaylibError(() => { const _ = getCodepointPrevious("aé", 0); }), "GetCodepointPrevious rejects position 0");
+  expect(throwsRaylibError(() => { const _ = getCodepointPrevious("aé", 4); }), "GetCodepointPrevious rejects positions after the text");
+  expect(throwsRaylibError(() => { const _ = getCodepointPrevious(b"\xa9\xa9", 2); }), "GetCodepointPrevious rejects continuation bytes without a lead byte");
+  expectText(codepointToUTF8(0x3042), "あ", "CodepointToUTF8 encodes 3 bytes");
+  expectText(codepointToUTF8(0x1f600), "\xf0\x9f\x98\x80", "CodepointToUTF8 encodes 4 bytes");
+  expectInt(int64(len(codepointToUTF8(0))), 1, "CodepointToUTF8 encodes codepoint 0 as one byte");
+  expectText(codepointToUTF8(0x110000), "", "CodepointToUTF8 rejects codepoints after 0x10FFFF");
+}
+
+// Needs a window. The memory platform has no file drops.
+export function checkDroppedFiles(): void {
+  expectInt(int64(len(loadDroppedFiles())), 0, "LoadDroppedFiles without drops is empty");
+}

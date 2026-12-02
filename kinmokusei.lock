@@ -1,0 +1,27 @@
+{
+  "lockVersion": 4,
+  "manifestHash": "sha256:cef34491a926851360913cc760538c24f629565d55d09ed74b336737bdd68c90",
+  "goVersion": "1.23",
+  "target": {
+    "goos": "linux",
+    "goarch": "amd64",
+    "cgoEnabled": true,
+    "tags": []
+  },
+  "goModHash": "sha256:3f2f31aba4c354325a53eefb232eab515840e6ca2724a3f9942607c048d306f9",
+  "goSumHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "modules": [
+    {
+      "path": "github.com/puffball1567/raylib-km/ffi",
+      "version": "v0.1.0",
+      "replacePath": "ffi",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "sha256:c3721461f0ce26ab4ad2c4b1f50a28097b5f8584ffe885081ac6a144aaf01897"
+        }
+      ]
+    }
+  ],
+  "goMod": "module github.com/puffball1567/raylib-km\n\ngo 1.23\n\nrequire (\n\tgithub.com/puffball1567/raylib-km/ffi v0.1.0\n)\n\nreplace github.com/puffball1567/raylib-km/ffi =\u003e ../../ffi\n"
+}

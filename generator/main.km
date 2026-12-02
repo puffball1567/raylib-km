@@ -1,0 +1,153 @@
+// Generates the raylib-km bindings from raylib's API definition.
+//
+// Usage: generator <project-directory>
+//
+// Reads generator/raylib_api.json, generator/handwritten.km,
+// generator/handwritten_manifest.json, and tests/verified.txt, and writes
+// raylib.km, ffi/manifest.json, ffi/rkm_api.h, ffi/rkm_api.c,
+// ffi/generated_boundary_test.go, docs/coverage.md, and the API reference in
+// docs/api/. Run `keika ffi generate` in ffi/ afterwards.
+
+import { emitApiDocs } from "./apidoc";
+import { emitSpyHeader } from "./spy";
+import { loadApi } from "./api";
+import { ManifestFunction, Verified, emitCoverage, emitKinmokusei, emitManifest, emitShimHeader, emitShimSource, emitSmokeTest } from "./emit";
+import { Model, Status } from "./model";
+import go json from "encoding/json";
+import go errors from "errors";
+import go fmt from "fmt";
+import go os from "os";
+import go filepath from "path/filepath";
+import go strings from "strings";
+
+// generator/handwritten_callbacks.json is a JSON object whose members are
+// copied into the manifest; its first and last lines are the braces. Returns
+// the lines between them.
+function readHandwrittenCallbacks(path: bstring): Result<bstring> {
+  const data = os.ReadFile(path)?;
+  if (!json.Valid(data)) {
+    return fail(errors.New(path + ": not valid JSON"));
+  }
+  const text = strings.TrimSpace(bstring(data));
+  if (!strings.HasPrefix(text, "{\n") || !strings.HasSuffix(text, "\n}")) {
+    return fail(errors.New(path + ": expected an object with the braces on their own lines"));
+  }
+  return ok(text[2:len(text) - 2]);
+}
+
+function readHandwrittenManifest(path: bstring): Result<ManifestFunction[]> {
+  const file = os.Open(path)?;
+  defer file.Close();
+  let entries: ManifestFunction[] = [];
+  const decoder = json.NewDecoder(file);
+  decoder.DisallowUnknownFields();
+  decoder.Decode(&entries)?;
+  return ok(entries);
+}
+
+// Each line of tests/verified.txt and tests/verified_desktop.txt is
+// "FunctionName path/to/test". The test file must exist and the function must
+// have a binding.
+function readVerified(project: bstring, model: Model, name: bstring): Result<Verified[]> {
+  const data = os.ReadFile(filepath.Join(project, "tests", name))?;
+  let bound = makeMap[bstring, boolean]();
+  for (const binding of model.bindings) {
+    bound[binding.definition.name] = binding.status != Status.Unsupported && binding.status != Status.Unneeded;
+  }
+  let entries: Verified[] = [];
+  for (const line of strings.Split(bstring(data), "\n")) {
+    const trimmed = strings.TrimSpace(line);
+    if (trimmed == "" || strings.HasPrefix(trimmed, "#")) {
+      continue;
+    }
+    const fields = strings.Fields(trimmed);
+    if (len(fields) != 2) {
+      return fail(errors.New("tests/" + name + ": expected \"FunctionName path\": " + trimmed));
+    }
+    if (!bound[fields[0]]) {
+      return fail(errors.New("tests/" + name + ": no binding for " + fields[0]));
+    }
+    const [_, statErr] = os.Stat(filepath.Join(project, filepath.FromSlash(fields[1])));
+    if (statErr != nil) {
+      return fail(errors.New("tests/" + name + ": missing test file " + fields[1]));
+    }
+    entries = append(entries, Verified { name: fields[0], evidence: fields[1] });
+  }
+  return ok(entries);
+}
+
+function write(project: bstring, relative: bstring, content: bstring): Result<void> {
+  const file = os.Create(filepath.Join(project, filepath.FromSlash(relative)))?;
+  const [_, writeErr] = file.WriteString(content);
+  const closeErr = file.Close();
+  if (writeErr != nil) {
+    return fail(writeErr);
+  }
+  if (closeErr != nil) {
+    return fail(closeErr);
+  }
+  return ok();
+}
+
+function run(project: bstring): Result<void> {
+  const api = loadApi(filepath.Join(project, "generator", "raylib_api.json"))?;
+  let model = new Model(api);
+  model.build()?;
+  const handwrittenManifest = readHandwrittenManifest(filepath.Join(project, "generator", "handwritten_manifest.json"))?;
+  const handwrittenSource = os.ReadFile(filepath.Join(project, "generator", "handwritten.km"))?;
+  const verified = readVerified(project, model, "verified.txt")?;
+  const verifiedDesktop = readVerified(project, model, "verified_desktop.txt")?;
+  let inCI = makeMap[bstring, boolean]();
+  for (const entry of verified) {
+    inCI[entry.name] = true;
+  }
+  for (const entry of verifiedDesktop) {
+    if (inCI[entry.name]) {
+      return fail(errors.New("tests/verified_desktop.txt: " + entry.name + " is already in tests/verified.txt"));
+    }
+  }
+  const source = emitKinmokusei(model, bstring(handwrittenSource))?;
+
+  write(project, "raylib.km", source)?;
+  const handwrittenCallbacks = readHandwrittenCallbacks(filepath.Join(project, "generator", "handwritten_callbacks.json"))?;
+  write(project, "ffi/manifest.json", emitManifest(model, handwrittenManifest, handwrittenCallbacks))?;
+  write(project, "ffi/rkm_api.h", emitShimHeader(model))?;
+  write(project, "ffi/rkm_api.c", emitShimSource(model))?;
+  const spyHeader = emitSpyHeader(api)?;
+  write(project, "ffi/rkm_spy.h", spyHeader)?;
+  write(project, "docs/coverage.md", emitCoverage(model, verified, verifiedDesktop))?;
+  const header = os.ReadFile(filepath.Join(project, "ffi", "raylib", "src", "raylib.h"))?;
+  const apiPages = emitApiDocs(model, source, bstring(header))?;
+  os.MkdirAll(filepath.Join(project, "docs", "api"), 0o755)?;
+  for (const [file, content] of apiPages) {
+    write(project, "docs/api/" + file, content)?;
+  }
+  write(project, "ffi/generated_boundary_test.go", emitSmokeTest(model))?;
+
+  let generated = 0;
+  let handwritten = 0;
+  let unsupported = 0;
+  let unneeded = 0;
+  for (const binding of model.bindings) {
+    switch (binding.status) {
+      case Status.Generated { generated += 1; }
+      case Status.Handwritten { handwritten += 1; }
+      case Status.Unsupported { unsupported += 1; }
+      case Status.Unneeded { unneeded += 1; }
+    }
+  }
+  fmt.Printf("generated %d, handwritten %d, unsupported %d, unneeded %d, verified %d, verified in a real window %d\n", generated, handwritten, unsupported, unneeded, len(verified), len(verifiedDesktop));
+  return ok();
+}
+
+function main(): void {
+  if (len(os.Args) != 2) {
+    fmt.Fprintln(os.Stderr, "usage: generator <project-directory>");
+    os.Exit(2);
+  }
+  const [err] = run(os.Args[1]);
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

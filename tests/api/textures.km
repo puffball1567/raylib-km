@@ -1,0 +1,199 @@
+// Textures and render textures, including the binding's resource registry.
+
+import {
+  PixelFormat,
+  BLUE,
+  Color,
+  GREEN,
+  MAROON,
+  RED,
+  RAYWHITE,
+  Texture,
+  TextureFilter,
+  WHITE,
+  beginDrawing,
+  beginTextureMode,
+  clearBackground,
+  drawTexture,
+  drawTextureEx,
+  drawTexturePro,
+  drawTextureRec,
+  drawTextureV,
+  endDrawing,
+  endTextureMode,
+  exportImage,
+  genImageColor,
+  getImageColor,
+  drawRectangle,
+  getShapesTexture,
+  getShapesTextureRectangle,
+  setShapesTexture,
+  isRenderTextureValid,
+  isTextureValid,
+  loadImageFromScreen,
+  loadRenderTexture,
+  loadRenderTextureEx,
+  loadTexture,
+  loadTextureFromImage,
+  setTextureFilter,
+  unloadRenderTexture,
+  unloadTexture,
+  updateTexture,
+  updateTextureRec,
+} from "../../raylib";
+import { expect, expectColor, rec, throwsRaylibError, v2 } from "./check";
+import go filepath from "path/filepath";
+
+export function checkRenderTextures(): Result<void> {
+  checkShapesTexture()?;
+  // A render texture with a single-channel format: drawing writes the
+  // channel, which reads back as gray.
+  const gray = loadRenderTextureEx(8, 8, PixelFormat.UncompressedGrayscale)?;
+  expect(gray.texture.format == PixelFormat.UncompressedGrayscale, "LoadRenderTextureEx uses the requested format");
+  expect(throwsRaylibError(() => { const _ = loadRenderTextureEx(8, 8, PixelFormat.CompressedDxt1Rgb); }), "LoadRenderTextureEx rejects a compressed format");
+  unloadRenderTexture(gray);
+
+  const target = loadRenderTexture(16, 16)?;
+  expect(isRenderTextureValid(target), "LoadRenderTexture returns a valid target");
+
+  beginTextureMode(target);
+  clearBackground(MAROON);
+  endTextureMode();
+
+  beginDrawing();
+  clearBackground(RAYWHITE);
+  drawTexture(target.texture, 0, 0, WHITE);
+  drawTextureV(target.texture, v2(20, 0), WHITE);
+  drawTextureEx(target.texture, v2(40, 0), 0, 2, WHITE);
+  drawTextureRec(target.texture, rec(0, 0, 8, 8), v2(80, 0), WHITE);
+  drawTexturePro(target.texture, rec(0, 0, 16, 16), rec(100, 0, 32, 32), v2(0, 0), 0, WHITE);
+  endDrawing();
+  const image = loadImageFromScreen();
+  expect(getImageColor(image, 8, 8) == MAROON, "DrawTexture draws the render texture");
+  expect(getImageColor(image, 28, 8) == MAROON, "DrawTextureV");
+  expect(getImageColor(image, 68, 28) == MAROON, "DrawTextureEx scales the texture");
+  expect(getImageColor(image, 84, 4) == MAROON && getImageColor(image, 90, 4) == RAYWHITE, "DrawTextureRec draws the source rectangle");
+  expect(getImageColor(image, 128, 28) == MAROON, "DrawTexturePro draws into the destination");
+  image.close();
+
+  // The render texture cannot be unloaded while it is the active target.
+  beginTextureMode(target);
+  expect(throwsRaylibError(() => { unloadRenderTexture(target); }), "UnloadRenderTexture rejects the active target");
+  endTextureMode();
+
+  unloadRenderTexture(target);
+  expect(throwsRaylibError(() => { unloadRenderTexture(target); }), "UnloadRenderTexture rejects a second unload");
+  expect(throwsRaylibError(() => { beginTextureMode(target); }), "BeginTextureMode rejects an unloaded target");
+  expect(throwsRaylibError(() => { drawTexture(target.texture, 0, 0, WHITE); }), "DrawTexture rejects the texture of an unloaded target");
+
+  // Values that were never handed out by the binding are rejected.
+  const forged = Texture { id: 9999, width: 16, height: 16, mipmaps: 1, format: target.texture.format };
+  expect(throwsRaylibError(() => { drawTexture(forged, 0, 0, WHITE); }), "DrawTexture rejects a forged texture");
+  expect(!isTextureValid(Texture { id: 0, width: 0, height: 0, mipmaps: 0, format: target.texture.format }), "IsTextureValid rejects an empty texture");
+
+  // raylib owns the shapes texture; it can be drawn but not unloaded.
+  const shapes = getShapesTexture();
+  drawTexture(shapes, 0, 0, WHITE);
+  expect(throwsRaylibError(() => { unloadTexture(shapes); }), "UnloadTexture rejects a texture owned by raylib");
+  return ok();
+}
+
+export function checkTextureFiles(directory: bstring): Result<void> {
+  // Render a known frame, save it, and load it back as a texture.
+  beginDrawing();
+  clearBackground(BLUE);
+  endDrawing();
+  const frame = loadImageFromScreen();
+  const path = filepath.Join(directory, "frame.png");
+  expect(exportImage(frame, path), "ExportImage writes the frame");
+  frame.close();
+
+  const texture = loadTexture(path)?;
+  expect(isTextureValid(texture), "LoadTexture returns a valid texture");
+  setTextureFilter(texture, TextureFilter.Bilinear);
+  beginDrawing();
+  clearBackground(RAYWHITE);
+  drawTexture(texture, 0, 0, WHITE);
+  endDrawing();
+  const drawn = loadImageFromScreen();
+  expect(getImageColor(drawn, 10, 10) == BLUE, "LoadTexture keeps the image content");
+  drawn.close();
+  unloadTexture(texture);
+  expect(throwsRaylibError(() => { unloadTexture(texture); }), "UnloadTexture rejects a second unload");
+
+  const [_, missing] = loadTexture(filepath.Join(directory, "missing.png"));
+  expect(missing != nil, "LoadTexture reports a missing file as an error");
+  return ok();
+}
+
+// RGBA8 pixels of one color.
+function pixels(count: int, color: Color): byte[] {
+  let data: byte[] = [];
+  for (let i = 0; i < count; i++) {
+    data = append(data, color.r, color.g, color.b, color.a);
+  }
+  return data;
+}
+
+export function checkTextureUpdates(): Result<void> {
+  // A 4x4 RGBA8 texture, drawn 8 times larger so that each texel covers an
+  // 8x8 block of the screen.
+  const source = genImageColor(4, 4, RED);
+  const texture = loadTextureFromImage(source)?;
+  source.close();
+  updateTexture(texture, pixels(16, BLUE));
+  updateTextureRec(texture, rec(2, 2, 2, 2), pixels(4, GREEN));
+  beginDrawing();
+  clearBackground(RAYWHITE);
+  drawTextureEx(texture, v2(0, 0), 0, 8, WHITE);
+  endDrawing();
+  const image = loadImageFromScreen();
+  expect(getImageColor(image, 4, 4) == BLUE, "UpdateTexture replaces the pixels");
+  expect(getImageColor(image, 28, 4) == BLUE && getImageColor(image, 4, 28) == BLUE, "UpdateTextureRec keeps the pixels outside the rectangle");
+  expect(getImageColor(image, 20, 20) == GREEN && getImageColor(image, 28, 28) == GREEN, "UpdateTextureRec replaces the rectangle");
+  image.close();
+
+  // The data must match the updated area exactly, and the rectangle must
+  // cover whole pixels inside the texture.
+  expect(throwsRaylibError(() => { updateTexture(texture, pixels(15, BLUE)); }), "UpdateTexture rejects too few pixels");
+  expect(throwsRaylibError(() => { updateTexture(texture, pixels(17, BLUE)); }), "UpdateTexture rejects too many pixels");
+  expect(throwsRaylibError(() => { updateTextureRec(texture, rec(3, 3, 2, 2), pixels(4, GREEN)); }), "UpdateTextureRec rejects a rectangle beyond the texture");
+  expect(throwsRaylibError(() => { updateTextureRec(texture, rec(-1, 0, 2, 2), pixels(4, GREEN)); }), "UpdateTextureRec rejects a negative position");
+  expect(throwsRaylibError(() => { updateTextureRec(texture, rec(0, 0, 0, 2), []); }), "UpdateTextureRec rejects an empty rectangle");
+  expect(throwsRaylibError(() => { updateTextureRec(texture, rec(0.5, 0, 2, 2), pixels(4, GREEN)); }), "UpdateTextureRec rejects a fractional position");
+  expect(throwsRaylibError(() => { updateTextureRec(texture, rec(0, 0, 2, 2), pixels(3, GREEN)); }), "UpdateTextureRec rejects data smaller than the rectangle");
+
+  unloadTexture(texture);
+  expect(throwsRaylibError(() => { updateTexture(texture, pixels(16, BLUE)); }), "UpdateTexture rejects an unloaded texture");
+  return ok();
+}
+
+// Shapes drawn with a texture set by SetShapesTexture take its color.
+function checkShapesTexture(): Result<void> {
+  const image = genImageColor(4, 4, MAROON);
+  const texture = loadTextureFromImage(image)?;
+  image.close();
+  setShapesTexture(texture, rec(0, 0, 4, 4));
+  expect(getShapesTexture().id == texture.id && getShapesTextureRectangle() == rec(0, 0, 4, 4), "GetShapesTexture returns the texture that SetShapesTexture set");
+  beginDrawing();
+  clearBackground(RAYWHITE);
+  drawRectangle(10, 10, 20, 20, WHITE);
+  endDrawing();
+  let screen = loadImageFromScreen();
+  expect(getImageColor(screen, 20, 20) == MAROON, "SetShapesTexture draws shapes with the texture");
+  screen.close();
+  expect(throwsRaylibError(() => { unloadTexture(texture); }), "UnloadTexture rejects the texture that shapes use");
+
+  // A rectangle without area restores raylib's default texture.
+  setShapesTexture(texture, rec(0, 0, 0, 0));
+  beginDrawing();
+  clearBackground(RAYWHITE);
+  drawRectangle(10, 10, 20, 20, WHITE);
+  endDrawing();
+  screen = loadImageFromScreen();
+  expectColor(getImageColor(screen, 20, 20), WHITE, "SetShapesTexture with an empty rectangle restores the default texture");
+  screen.close();
+  unloadTexture(texture);
+  expect(throwsRaylibError(() => { setShapesTexture(texture, rec(0, 0, 4, 4)); }), "SetShapesTexture rejects an unloaded texture");
+  return ok();
+}

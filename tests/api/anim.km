@@ -1,0 +1,69 @@
+// Animated images: the frames of a GIF stacked vertically in one image.
+
+import {
+  RED,
+  exportImage,
+  genImageColor,
+  getImageColor,
+  loadImageAnim,
+  loadImageAnimFromMemory,
+  saveFileData,
+} from "../../raylib";
+import { expect, expectInt, rgba } from "./check";
+import go filepath from "path/filepath";
+
+// A GIF of 1x1 pixel with two frames: red, then blue. Each frame is the LZW
+// stream clear, palette index, end with 3-bit codes.
+function twoFrameGIF(): byte[] {
+  let data: byte[] = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61];
+  for (const value of [1, 0, 1, 0, 0x80, 0, 0]) {
+    data = append(data, byte(value));
+  }
+  for (const value of [0xff, 0, 0, 0, 0, 0xff]) {
+    data = append(data, byte(value));
+  }
+  for (const code of [0x44, 0x4c]) {
+    for (const value of [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, code, 1, 0]) {
+      data = append(data, byte(value));
+    }
+  }
+  data = append(data, 0x3b);
+  return data;
+}
+
+export function checkImageAnim(directory: bstring): Result<void> {
+  const red = rgba(255, 0, 0, 255);
+  const blue = rgba(0, 0, 255, 255);
+  const gif = twoFrameGIF();
+  const path = filepath.Join(directory, "frames.gif");
+  expect(saveFileData(path, gif), "SaveFileData for the GIF");
+
+  const animated = loadImageAnim(path)?;
+  expectInt(int64(animated.frames), 2, "LoadImageAnim frame count");
+  expectInt(int64(animated.image.width()), 1, "LoadImageAnim frame width");
+  expectInt(int64(animated.image.height()), 2, "LoadImageAnim stacks the frames vertically");
+  expect(getImageColor(animated.image, 0, 0) == red, "LoadImageAnim first frame");
+  expect(getImageColor(animated.image, 0, 1) == blue, "LoadImageAnim second frame");
+  animated.image.close();
+
+  const fromMemory = loadImageAnimFromMemory(".gif", gif)?;
+  expectInt(int64(fromMemory.frames), 2, "LoadImageAnimFromMemory frame count");
+  expect(getImageColor(fromMemory.image, 0, 1) == blue, "LoadImageAnimFromMemory second frame");
+  fromMemory.image.close();
+
+  // Other formats are one frame.
+  let single = genImageColor(3, 2, RED);
+  const pngPath = filepath.Join(directory, "single.png");
+  expect(exportImage(single, pngPath), "ExportImage for LoadImageAnim");
+  single.close();
+  const png = loadImageAnim(pngPath)?;
+  expectInt(int64(png.frames), 1, "LoadImageAnim of a PNG is one frame");
+  expectInt(int64(png.image.height()), 2, "LoadImageAnim keeps the PNG size");
+  png.image.close();
+
+  const [_, missing] = loadImageAnim(filepath.Join(directory, "missing.gif"));
+  expect(missing != nil, "LoadImageAnim fails for a missing file");
+  const [_, invalid] = loadImageAnimFromMemory(".gif", [0x47, 0x49, 0x46]);
+  expect(invalid != nil, "LoadImageAnimFromMemory fails for data that is not a GIF");
+  return ok();
+}

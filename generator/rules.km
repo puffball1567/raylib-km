@@ -1,0 +1,889 @@
+// Binding rules that cannot be derived from the API definition.
+//
+// Every table is checked against the API definition when the generator runs:
+// an entry naming an unknown function or parameter is an error, so the tables
+// cannot silently drift from raylib. Entries of the form "Key=Value" are split
+// at the first "=".
+
+// Functions implemented by hand in ffi/rkm_shim.c and generator/handwritten.km.
+export const HANDWRITTEN: bstring[] = [
+  "InitWindow",
+  "InitAudioDevice",
+  "SetShaderValue",
+  "SetShaderValueV",
+  "LoadDirectoryFiles",
+  "LoadDirectoryFilesEx",
+  "LoadDroppedFiles",
+  "LoadTextLines",
+  "TextSplit",
+  "TextJoin",
+  "TextCopy",
+  "TextAppend",
+  "TextFormat",
+  "GetCodepoint",
+  "GetCodepointNext",
+  "CodepointToUTF8",
+  "UpdateAudioStream",
+  "UpdateSound",
+  "UpdateTexture",
+  "UpdateTextureRec",
+  "UpdateCamera",
+  "UpdateCameraPro",
+  "CheckCollisionLines",
+  "UpdateMeshBuffer",
+  "LoadMaterials",
+  "LoadModelAnimations",
+  "UnloadModelAnimations",
+  "LoadVrStereoConfig",
+  "BeginVrStereoMode",
+  "UnloadVrStereoConfig",
+  "LoadAutomationEventList",
+  "SetAutomationEventList",
+  "PlayAutomationEvent",
+  "GenTextureMipmaps",
+  "GetGlyphInfo",
+  "LoadFontData",
+  "GenImageFontAtlas",
+  "SetMaterialTexture",
+  "UploadMesh",
+  "SetWindowIcons",
+  "GetCodepointPrevious",
+  "GetWindowHandle",
+  "TraceLog",
+  "SetTraceLogCallback",
+  "SetAudioStreamCallback",
+  "AttachAudioStreamProcessor",
+  "DetachAudioStreamProcessor",
+  "AttachAudioMixedProcessor",
+  "DetachAudioMixedProcessor",
+  "LoadMusicStreamFromMemory",
+  "LoadSoundAlias",
+  "GetPixelColor",
+  "SetPixelColor",
+  "LoadImageAnim",
+  "LoadImageAnimFromMemory",
+  "SetLoadFileDataCallback",
+  "SetSaveFileDataCallback",
+  "SetLoadFileTextCallback",
+  "SetSaveFileTextCallback",
+];
+
+// Functions that are deliberately not bound, with the reason.
+export const EXCLUDED: bstring[] = [
+];
+
+// Functions that are not bound because the binding fulfills their purpose in
+// another way, with how. They are listed as unneeded rather than unsupported.
+export const UNNEEDED: bstring[] = [
+  "UnloadFileData=The binding copies the result and frees raylib's memory with this function",
+  "UnloadFileText=The binding copies the result and frees raylib's memory with this function",
+  "UnloadImageColors=The binding copies the result and frees raylib's memory with this function",
+  "UnloadImagePalette=The binding copies the result and frees raylib's memory with this function",
+  "UnloadRandomSequence=The binding copies the result and frees raylib's memory with this function",
+  "UnloadCodepoints=The binding copies the result and frees raylib's memory with this function",
+  "UnloadUTF8=The binding copies the result and frees raylib's memory with this function",
+  "UnloadWaveSamples=The binding copies the result and frees raylib's memory with this function",
+  "UnloadDirectoryFiles=The binding copies the result and frees raylib's memory with this function",
+  "UnloadDroppedFiles=The binding copies the result and frees raylib's memory with this function",
+  "UnloadTextLines=The binding copies the result and frees raylib's memory with this function",
+  "UnloadFontData=Each glyph image is a handle released with its own close()",
+  "UnloadSoundAlias=An alias is released with close() like any other `Sound`",
+  "MemAlloc=The binding manages raylib's memory; Kinmokusei programs do not handle raw memory",
+  "MemRealloc=The binding manages raylib's memory; Kinmokusei programs do not handle raw memory",
+  "MemFree=The binding manages raylib's memory; Kinmokusei programs do not handle raw memory",
+];
+
+// Functions that may be called before InitWindow or after CloseWindow. Every
+// other function requires an open window. All functions require the main
+// thread. Names ending in "*" match a prefix.
+export const WINDOWLESS: bstring[] = [
+  "IsWindowReady",
+  "SetConfigFlags",
+  "SetTraceLogLevel",
+  "SetTargetFPS",
+  "SetRandomSeed",
+  "GetRandomValue",
+  "SetExitKey",
+  "GetPixelDataSize",
+  "Fade",
+  "GetColor",
+  "CheckCollision*",
+  "Color*",
+  "Text*",
+  "GetCodepointCount",
+  "GetSplinePoint*",
+  "GetCollisionRec",
+  "GetRayCollision*",
+  "SaveFileText",
+  "UnloadAutomationEventList",
+  "ExportAutomationEventList",
+  "FileTextReplace",
+  "FileTextFindIndex",
+  "GetDirectoryFileCount",
+  "GetDirectoryFileCountEx",
+  "FileExists",
+  "DirectoryExists",
+  "IsFileExtension",
+  "GetFileLength",
+  "GetFileModTime",
+  "GetFileExtension",
+  "GetFileName",
+  "GetFileNameWithoutExt",
+  "GetDirectoryPath",
+  "GetPrevDirectoryPath",
+  "GetWorkingDirectory",
+  "GetApplicationDirectory",
+  "MakeDirectory",
+  "ChangeDirectory",
+  "IsPathFile",
+  "IsPathDirectory",
+  "IsPathAbsolute",
+  "IsFileHidden",
+  "IsFileNameValid",
+  "FileRename",
+  "FileRemove",
+  "FileCopy",
+  "FileMove",
+  "SaveFileData",
+  "ExportDataAsCode",
+  "ComputeCRC32",
+  "ComputeMD5",
+  "ComputeSHA1",
+  "ComputeSHA256",
+  "LoadFileData",
+  "LoadFileText",
+  "CompressData",
+  "DecompressData",
+  "EncodeDataBase64",
+  "DecodeDataBase64",
+  "LoadRandomSequence",
+  "LoadCodepoints",
+  "LoadUTF8",
+  "GetTextBetween",
+  "LoadImageColors",
+  "LoadImagePalette",
+  "ExportImageToMemory",
+  "IsAudioDeviceReady",
+  "SetAudioStreamBufferSizeDefault",
+  "SetMasterVolume",
+  "GetMasterVolume",
+  "Image*",
+  "GenImage*",
+  "LoadImage",
+  "LoadImageRaw",
+  "LoadImageFromMemory",
+  "ExportImage",
+  "ExportImageAsCode",
+  "UnloadImage",
+  "IsImageValid",
+  "GetImageColor",
+  "GetImageAlphaBorder",
+  "LoadWave",
+  "LoadWaveFromMemory",
+  "IsWaveValid",
+  "UnloadWave",
+  "ExportWave",
+  "ExportWaveAsCode",
+  "Wave*",
+  "LoadWaveSamples",
+];
+
+// Functions that need an initialized audio device instead of a window. The
+// shim rejects calls before InitAudioDevice and after CloseAudioDevice.
+export const AUDIO_REQUIRED: bstring[] = [
+  "CloseAudioDevice",
+  "LoadSound",
+  "LoadSoundFromWave",
+  "IsSoundValid",
+  "UnloadSound",
+  "PlaySound",
+  "StopSound",
+  "PauseSound",
+  "ResumeSound",
+  "IsSoundPlaying",
+  "SetSoundVolume",
+  "SetSoundPitch",
+  "SetSoundPan",
+  "LoadMusicStream",
+  "IsMusicValid",
+  "UnloadMusicStream",
+  "PlayMusicStream",
+  "IsMusicStreamPlaying",
+  "UpdateMusicStream",
+  "StopMusicStream",
+  "PauseMusicStream",
+  "ResumeMusicStream",
+  "SeekMusicStream",
+  "SetMusicVolume",
+  "SetMusicPitch",
+  "SetMusicPan",
+  "GetMusicTimeLength",
+  "GetMusicTimePlayed",
+  "LoadAudioStream",
+  "IsAudioStreamValid",
+  "UnloadAudioStream",
+  "IsAudioStreamProcessed",
+  "PlayAudioStream",
+  "PauseAudioStream",
+  "ResumeAudioStream",
+  "IsAudioStreamPlaying",
+  "StopAudioStream",
+  "SetAudioStreamVolume",
+  "SetAudioStreamPitch",
+  "SetAudioStreamPan",
+];
+
+// Functions that require a window although WINDOWLESS matches them: they
+// read the screen, a GPU texture, or the default font loaded by InitWindow.
+export const WINDOW_REQUIRED: bstring[] = [
+  "ImageText",
+  "ImageDrawText",
+  "LoadImageFromScreen",
+  "LoadImageFromTexture",
+  "ImageTextEx",
+  "ImageDrawTextEx",
+  "ImageDrawTextPro",
+];
+
+// Argument checks applied by the shim before calling raylib, as C
+// expressions over the parameter names. Arguments that fail a check are
+// rejected with RKM_STATUS_INVALID_ARGUMENT.
+//
+// Index arguments are limited to the array sizes defined in raylib's rcore.c
+// (MAX_KEYBOARD_KEYS 512, MAX_MOUSE_BUTTONS 8, MAX_GAMEPADS 4,
+// MAX_GAMEPAD_BUTTONS 32, MAX_GAMEPAD_AXES 8, MAX_TOUCH_POINTS 8). raylib
+// checks some upper bounds but not negative values.
+export const PRECONDITIONS: bstring[] = [
+  "TextReplace=rkm_replace_length(text, search, replacement) >= 0 && rkm_replace_length(text, search, replacement) <= RKM_MAX_TEXT_LENGTH",
+  "TextReplaceAlloc=rkm_replace_length(text, search, replacement) >= 0 && rkm_replace_length(text, search, replacement) <= RKM_MAX_TEXT_LENGTH",
+  "TextReplaceBetween=rkm_replace_between_length(text, begin, end, replacement) >= 0 && rkm_replace_between_length(text, begin, end, replacement) < 1023",
+  "TextReplaceBetweenAlloc=rkm_replace_between_length(text, begin, end, replacement) >= 0 && rkm_replace_between_length(text, begin, end, replacement) <= RKM_MAX_TEXT_LENGTH",
+  "DecodeDataBase64=text[0] != '\\0' && text[0] != '='",
+  "LoadRandomSequence=count <= RKM_MAX_ARRAY_LENGTH && (int64_t)max - (int64_t)min <= INT32_MAX && (int64_t)max - (int64_t)min >= -INT32_MAX",
+  "LoadImagePalette=maxPaletteSize > 0 && maxPaletteSize <= RKM_MAX_ARRAY_LENGTH",
+  "LoadRenderTexture=width > 0 && height > 0 && width <= 16384 && height <= 16384",
+  "LoadRenderTextureEx=width > 0 && height > 0 && width <= 16384 && height <= 16384 && format >= PIXELFORMAT_UNCOMPRESSED_GRAYSCALE && format < PIXELFORMAT_COMPRESSED_DXT1_RGB",
+  "TextSubtext=position >= 0 && length >= 0",
+  "TextInsert=position >= 0 && strlen(text) + strlen(insert) < 1023",
+  "TextInsertAlloc=position >= 0 && strlen(text) <= RKM_MAX_TEXT_LENGTH && strlen(insert) <= RKM_MAX_TEXT_LENGTH",
+  "IsKeyPressed=key >= 0 && key < 512",
+  "IsKeyPressedRepeat=key >= 0 && key < 512",
+  "IsKeyDown=key >= 0 && key < 512",
+  "IsKeyReleased=key >= 0 && key < 512",
+  "IsKeyUp=key >= 0 && key < 512",
+  "IsMouseButtonPressed=button >= 0 && button < 8",
+  "IsMouseButtonDown=button >= 0 && button < 8",
+  "IsMouseButtonReleased=button >= 0 && button < 8",
+  "IsMouseButtonUp=button >= 0 && button < 8",
+  "IsGamepadAvailable=gamepad >= 0 && gamepad < 4",
+  "GetGamepadName=gamepad >= 0 && gamepad < 4",
+  "IsGamepadButtonPressed=gamepad >= 0 && gamepad < 4 && button >= 0 && button < 32",
+  "IsGamepadButtonDown=gamepad >= 0 && gamepad < 4 && button >= 0 && button < 32",
+  "IsGamepadButtonReleased=gamepad >= 0 && gamepad < 4 && button >= 0 && button < 32",
+  "IsGamepadButtonUp=gamepad >= 0 && gamepad < 4 && button >= 0 && button < 32",
+  "GetGamepadAxisCount=gamepad >= 0 && gamepad < 4",
+  "GetGamepadAxisMovement=gamepad >= 0 && gamepad < 4 && axis >= 0 && axis < 8",
+  "SetGamepadVibration=gamepad >= 0 && gamepad < 4",
+  "GetTouchPosition=index >= 0 && index < 8",
+  "GetTouchPointId=index >= 0 && index < 8",
+  "SetWindowMonitor=monitor >= 0",
+  "GetMonitorPosition=monitor >= 0",
+  "GetMonitorWidth=monitor >= 0",
+  "GetMonitorHeight=monitor >= 0",
+  "GetMonitorPhysicalWidth=monitor >= 0",
+  "GetMonitorPhysicalHeight=monitor >= 0",
+  "GetMonitorRefreshRate=monitor >= 0",
+  "GetMonitorName=monitor >= 0",
+  "DrawLineDashed=rkm_dash_count_ok(startPos, endPos, dashSize, spaceSize)",
+  "GetDirectoryPath=filePath[0] != '\\0'",
+  "GetImageColor=x >= 0 && y >= 0 && x < image_ref->width && y < image_ref->height",
+  "GenImageColor=rkm_image_size_ok(width, height)",
+  "GenImageGradientLinear=rkm_image_size_ok(width, height)",
+  "GenImageGradientRadial=rkm_image_size_ok(width, height)",
+  "GenImageGradientSquare=rkm_image_size_ok(width, height)",
+  "GenImageChecked=rkm_image_size_ok(width, height) && checksX > 0 && checksY > 0",
+  "GenImageWhiteNoise=rkm_image_size_ok(width, height)",
+  "GenImagePerlinNoise=rkm_image_size_ok(width, height)",
+  "GenImageCellular=rkm_image_size_ok(width, height) && tileSize > 0",
+  "GenImageText=rkm_image_size_ok(width, height)",
+  "LoadImageRaw=rkm_pixel_bytes_ok(width, height, format) && headerSize >= 0 && headerSize <= INT32_MAX / 2",
+  "ImageResize=rkm_pixel_bytes_ok(newWidth, newHeight, image_ref->format)",
+  "ImageResizeNN=rkm_pixel_bytes_ok(newWidth, newHeight, image_ref->format)",
+  "ImageResizeCanvas=rkm_pixel_bytes_ok(newWidth, newHeight, image_ref->format)",
+  "ImageFormat=rkm_pixel_bytes_ok(image_ref->width, image_ref->height, newFormat)",
+  "ExportImageAsCode=rkm_base_name_length(fileName) < 128",
+  "ExportDataAsCode=data_length > 0 && rkm_base_name_length(fileName) < 128",
+  "ImageText=fontSize > 0 && fontSize <= 1024",
+  "ImageBlurGaussian=blurSize >= 0 && blurSize <= 256",
+  "ImageDither=(rBpp == 5 && gBpp == 6 && bBpp == 5 && aBpp == 0) || (rBpp == 5 && gBpp == 5 && bBpp == 5 && aBpp == 1) || (rBpp == 4 && gBpp == 4 && bBpp == 4 && aBpp == 4)",
+  "ImageRotate=rkm_rotated_size_ok(image_ref, degrees)",
+  "ImageFromChannel=selectedChannel >= 0 && selectedChannel <= 3",
+  "ImageDrawLineEx=thick >= 0 && thick <= 256",
+  "ImageDrawRectangleLinesEx=thick >= 0 && thick <= 256",
+  "ImageDrawImageRec=srcRec.width >= 1 && srcRec.height >= 1",
+  "ImageDrawImagePro=srcRec.width >= 1 && srcRec.height >= 1 && dstRec.width >= 1 && dstRec.height >= 1",
+  "ImageDrawText=fontSize >= 10 && fontSize <= 1024",
+  "LoadWave=GetFileExtension(fileName) != NULL",
+  "LoadSound=GetFileExtension(fileName) != NULL",
+  "LoadSoundFromWave=rkm_sound_wave_ok(wave_ref)",
+  "SetSoundPitch=rkm_pitch_ok(pitch)",
+  "SetMusicPitch=rkm_pitch_ok(pitch)",
+  "SeekMusicStream=rkm_music_position_ok(music_ref, position)",
+  "LoadAudioStream=rkm_audio_stream_format_ok(sampleRate, sampleSize, channels)",
+  "SetAudioStreamPitch=rkm_pitch_ok(pitch)",
+  "SetAudioStreamBufferSizeDefault=size >= 0 && size <= RKM_MAX_STREAM_BUFFER_FRAMES",
+  "ExportWave=rkm_wave_ok(wave_ref)",
+  "ExportWaveAsCode=rkm_wave_code_ok(wave_ref) && rkm_base_name_length(fileName) < 128",
+  "WaveCopy=rkm_wave_ok(wave_ref)",
+  "WaveCrop=rkm_wave_ok(wave_ref)",
+  "WaveFormat=rkm_wave_format_ok(wave_ref, sampleRate, sampleSize, channels)",
+  "LoadWaveSamples=rkm_wave_ok(wave_ref)",
+  "UnloadShader=!rkm_shader_mode_is(shader)",
+  "GenMeshPlane=resX >= 1 && resZ >= 1 && ((int64_t)resX + 1) * ((int64_t)resZ + 1) <= 65536",
+  "GenMeshSphere=rkm_grid_points_ok(slices, rings)",
+  "GenMeshHemiSphere=rkm_grid_points_ok(slices, rings)",
+  "GenMeshTorus=rkm_grid_points_ok(radSeg, sides)",
+  "GenMeshKnot=rkm_grid_points_ok(radSeg, sides)",
+  "GenMeshHeightmap=rkm_mesh_image_ok(heightmap_ref, 1 << 20)",
+  "GenMeshCubicmap=rkm_mesh_image_ok(cubicmap_ref, 1 << 16)",
+  "ExportMesh=rkm_mesh_export_ok(mesh_ref)",
+  "ExportMeshAsCode=rkm_mesh_code_export_ok(mesh_ref)",
+  "SetModelMeshMaterial=meshId >= 0 && materialId >= 0",
+  "StartAutomationEventRecording=rkm_automation_list_active()",
+  "UpdateModelAnimation=rkm_animation_fits(model_ref, anim_ref) && rkm_animation_frame_ok(frame)",
+  "UpdateModelAnimationEx=rkm_animation_fits(model_ref, animA_ref) && rkm_animation_fits(model_ref, animB_ref) && rkm_animation_frame_ok(frameA) && rkm_animation_frame_ok(frameB) && blend >= 0 && blend <= 1",
+  "LoadFontFromImage=firstChar >= 0 && firstChar <= 0x10FFFF && image_ref->format < PIXELFORMAT_COMPRESSED_DXT1_RGB",
+  "LoadFontEx=rkm_font_size_ok(fontSize, codepoints_length) && rkm_codepoints_ok(codepoints, codepoints_length)",
+  "LoadFontFromMemory=rkm_font_size_ok(fontSize, codepoints_length) && rkm_codepoints_ok(codepoints, codepoints_length)",
+  "ExportFontAsCode=rkm_base_name_length(fileName) < 128",
+  "ImageTextEx=rkm_text_image_ok(font_ref, text, fontSize, spacing)",
+  "ImageDrawTextEx=rkm_text_image_ok(font_ref, text, fontSize, spacing)",
+  "ImageDrawTextPro=rkm_text_image_ok(font_ref, text, fontSize, spacing)",
+  "WaitTime=isfinite(seconds) && seconds >= 0 && seconds <= 86400",
+  "OpenURL=rkm_url_ok(url)",
+];
+
+// Upper limits on the length of string parameters, keyed by parameter name.
+// Every entry must match at least one generated function.
+export const STRING_LIMITS: bstring[] = [
+  "fileName=RKM_MAX_PATH",
+  "filePath=RKM_MAX_PATH",
+  "dirPath=RKM_MAX_PATH",
+  "basePath=RKM_MAX_PATH",
+  "srcPath=RKM_MAX_PATH",
+  "dstPath=RKM_MAX_PATH",
+  "fileRename=RKM_MAX_PATH",
+  "path=RKM_MAX_PATH",
+  "vsFileName=RKM_MAX_PATH",
+  "fsFileName=RKM_MAX_PATH",
+];
+
+// Functions whose integer and floating-point arguments, including the fields
+// of struct arguments, must lie within +/-65536. The CPU image functions
+// convert coordinates to int and loop over the covered pixels; images are at
+// most 16384 pixels wide, so larger values have no effect other than undefined
+// conversions and long loops. Names ending in "*" match a prefix.
+export const BOUNDED_FUNCTIONS: bstring[] = [
+  "Image*",
+  "GenImage*",
+];
+
+// Upper limits for parameters that set how many vertices raylib generates,
+// keyed by parameter name. raylib raises small values to a minimum but does
+// not limit large ones. Every entry must match at least one generated function.
+export const PARAM_LIMITS: bstring[] = [
+  "segments=4096",
+  "sides=4096",
+  "rings=1024",
+  "slices=1024",
+];
+
+// Loading functions whose result is returned as Result<T>. raylib reports a
+// failed load by returning a value that the named check function rejects.
+export const VALIDATORS: bstring[] = [
+  "LoadTexture=IsTextureValid",
+  "LoadTextureFromImage=IsTextureValid",
+  "LoadTextureCubemap=IsTextureValid",
+  "LoadRenderTexture=IsRenderTextureValid",
+  "LoadRenderTextureEx=IsRenderTextureValid",
+  "LoadImage=IsImageValid",
+  "LoadImageRaw=IsImageValid",
+  "LoadImageFromMemory=IsImageValid",
+  "LoadImageFromTexture=IsImageValid",
+  "LoadWave=IsWaveValid",
+  "LoadWaveFromMemory=IsWaveValid",
+  "LoadSound=IsSoundValid",
+  "LoadSoundFromWave=IsSoundValid",
+  "LoadMusicStream=IsMusicValid",
+  "LoadAudioStream=IsAudioStreamValid",
+  "LoadModel=IsModelValid",
+  "LoadShader=IsShaderValid",
+  "LoadShaderFromMemory=IsShaderValid",
+  "LoadFont=IsFontValid",
+  "LoadFontFromImage=IsFontValid",
+  "LoadFontEx=IsFontValid",
+  "LoadFontFromMemory=IsFontValid",
+];
+
+// Functions left out of the generated boundary-value test, with the reason.
+// The test calls every other generated function with extreme arguments.
+export const SMOKE_EXCLUDED: bstring[] = [
+  "CloseWindow=closes the window used by the test",
+  "SetTargetFPS=makes later frames wait",
+  "EnableEventWaiting=makes later frames wait for input",
+  "FileRename=changes the file system",
+  "FileRemove=changes the file system",
+  "FileCopy=changes the file system",
+  "FileMove=changes the file system",
+  "MakeDirectory=changes the file system",
+  "ChangeDirectory=changes the working directory",
+  "TakeScreenshot=writes a file",
+  "CloseAudioDevice=closes the audio device used by the test",
+  "WaitTime=makes the test wait",
+  "OpenURL=starts a program that opens the URL",
+];
+
+// Plain structs that hold GPU object IDs. Values are tracked by the registry
+// in ffi/rkm_resources.c: every generated function validates them, so forged
+// or released values never reach raylib. Format:
+// "Type=registry name|validity check|unload function".
+export const RESOURCE_TYPES: bstring[] = [
+  "Texture=texture|IsTextureValid|UnloadTexture",
+  "RenderTexture=render_texture|IsRenderTextureValid|UnloadRenderTexture",
+];
+
+// Structs that contain pointers. The binding keeps their values in C and the
+// public API refers to them through generation-checked handles. Functions
+// that take "Type *" modify the stored value in place. Format:
+// "Type=registry name|validity check|unload function", optionally followed by
+// "|C function" that the shim calls instead of the unload function. The
+// validity check may be a C function of the shim (named rkm_*) when raylib's
+// check depends on the renderer.
+export const HANDLE_TYPES: bstring[] = [
+  "Image=image|IsImageValid|UnloadImage",
+  "Wave=wave|IsWaveValid|UnloadWave",
+  "Sound=sound|IsSoundValid|UnloadSound|rkm_unload_sound",
+  "Music=music|IsMusicValid|UnloadMusicStream|rkm_unload_music",
+  "AudioStream=audio_stream|IsAudioStreamValid|UnloadAudioStream|rkm_unload_audio_stream",
+  "Font=font|IsFontValid|UnloadFont",
+  "Shader=shader|IsShaderValid|UnloadShader|rkm_unload_shader",
+  "Mesh=mesh|rkm_mesh_ok|UnloadMesh",
+  "Material=material|rkm_material_ok|UnloadMaterial|rkm_unload_material",
+  "Model=model|rkm_model_ok|UnloadModel|rkm_unload_model",
+  "ModelAnimation=model_animation|rkm_model_animation_ok|UnloadModelAnimations|rkm_unload_model_animation",
+  "AutomationEventList=automation_event_list|rkm_automation_list_ok|UnloadAutomationEventList|rkm_unload_automation_list",
+];
+
+// Fields of handle types that the public API can set, keyed "Type.field".
+// raylib reads them from the value passed to each call, such as the looping
+// flag that UpdateMusicStream checks at the end of a stream.
+export const HANDLE_SETTERS: bstring[] = [
+  "Music.looping",
+];
+
+// C statements applied to a handle value returned by raylib before it is
+// stored. The value is named "value".
+export const RESULT_HOOKS: bstring[] = [
+  "LoadImageFromScreen=rkm_fix_screen_image(&value);",
+  "LoadFont=rkm_reject_default_font(&value);",
+  "LoadFontEx=rkm_reject_default_font(&value);",
+  "LoadFontFromMemory=rkm_reject_default_font(&value);",
+];
+
+// Functions that return a resource value, and whether the caller owns it.
+// A generated function that returns a resource type must be listed here.
+export const RESOURCE_CREATORS: bstring[] = [
+  "LoadTexture=owned",
+  "LoadTextureFromImage=owned",
+  "LoadTextureCubemap=owned",
+  "LoadRenderTexture=owned",
+  "LoadRenderTextureEx=owned",
+  "GetShapesTexture=borrowed",
+];
+
+// Functions that unload their resource or handle argument.
+export const RESOURCE_RELEASERS: bstring[] = [
+  "UnloadTexture",
+  "UnloadRenderTexture",
+  "UnloadImage",
+  "UnloadWave",
+  "UnloadSound",
+  "UnloadMusicStream",
+  "UnloadAudioStream",
+  "UnloadFont",
+  "UnloadShader",
+  "UnloadMesh",
+  "UnloadMaterial",
+  "UnloadModel",
+  "UnloadAutomationEventList",
+];
+
+// Functions that only inspect the fields of a resource value and accept any value.
+export const RESOURCE_INSPECTORS: bstring[] = [
+  "IsTextureValid",
+  "IsRenderTextureValid",
+];
+
+// C statements the shim runs after a successful call.
+export const AFTER_CALL: bstring[] = [
+  "BeginTextureMode=rkm_render_texture_activate(target);",
+  "EndTextureMode=rkm_render_texture_deactivate();",
+  "EndDrawing=rkm_automation_sync();",
+  "CloseWindow=rkm_resources_reset();",
+  "BeginShaderMode=rkm_shader_mode_begin(shader);",
+  "EndShaderMode=rkm_shader_mode_end();",
+  "SetShapesTexture=rkm_shapes_texture_set(texture.id);",
+];
+
+// C statements the shim runs after the argument checks, before the call.
+// CloseAudioDevice unloads the remaining sounds, music and audio streams
+// first: raylib
+// unloads them through the device's mutex, which the device destroys.
+// CloseWindow unloads the remaining fonts, shaders, models, meshes and
+// materials while the graphics context still exists.
+// SetWindowTitle passes raylib a copy of the title that stays valid, since
+// raylib keeps the pointer.
+// SetShapesTexture with a rectangle without area restores the shapes texture
+// that InitWindow set.
+// LoadFont and LoadFontFromImage report an image font whose glyph layout
+// raylib cannot read as a load failure.
+export const BEFORE_CALL: bstring[] = [
+  "CloseAudioDevice=rkm_audio_callbacks_reset(); rkm_sound_clear(); rkm_music_clear(); rkm_audio_stream_clear(); rkm_audio_effects_reset();",
+  "LoadFont=if (!rkm_font_file_ok(fileName)) { return RKM_STATUS_LOAD_FAILED; }",
+  "LoadFontEx=if (!rkm_font_file_ok(fileName)) { return RKM_STATUS_LOAD_FAILED; }",
+  "LoadFontFromMemory=if (IsFileExtension(fileType, \".ttf;.otf\") && !rkm_truetype_ok(fileData, fileData_length)) { return RKM_STATUS_LOAD_FAILED; }",
+  "SetWindowTitle=title = rkm_window_title_keep(title); if (title == NULL) { return RKM_STATUS_OUT_OF_MEMORY; }",
+  "SetShapesTexture=if (rec.width == 0 || rec.height == 0) { rkm_shapes_texture_restore(); return RKM_STATUS_OK; }",
+  "LoadFontFromImage=if (!rkm_font_image_ok(image_ref, key, firstChar)) { return RKM_STATUS_LOAD_FAILED; }",
+  "CloseWindow=rkm_font_clear(); rkm_shader_clear(); rkm_model_clear(); rkm_mesh_clear(); rkm_material_clear();",
+];
+
+// Notes shown in docs/coverage.md, such as why a bound function cannot be
+// verified.
+export const NOTES: bstring[] = [
+  "ImageDither=The bit counts are limited to the combinations raylib has a target format for (R5G6B5, R5G5B5A1, R4G4B4A4)",
+  "GetGlyphInfo=The glyph image is copied and returned as a new `Image`; it is null for a glyph without pixels",
+  "LoadFontData=Each glyph image is registered as a handle and the glyphs are returned as `GlyphInfo[]`. Codepoints are limited to 0 to 0x10FFFF. The font data is checked to have its table directory and every table inside the data. raylib 6.2 leaves the advance of glyphs without pixels (other than space) at 0",
+  "SetLoadFileDataCallback=Returns the registration as a `FileCallback`; close() restores raylib's file loading. When the callback returns an empty array, the file is read from the file system. Music streams read their files directly and are not affected. The callback cannot call raylib-km functions",
+  "SetSaveFileDataCallback=Returns the registration as a `FileCallback`; close() restores raylib's file saving. While registered, the callback receives every write. The callback cannot call raylib-km functions",
+  "SetLoadFileTextCallback=Returns the registration as a `FileCallback`; close() restores raylib's file loading. When the callback returns empty text, the file is read from the file system. The callback cannot call raylib-km functions",
+  "SetSaveFileTextCallback=Returns the registration as a `FileCallback`; close() restores raylib's file saving. While registered, the callback receives every write. The callback cannot call raylib-km functions",
+  "LoadSoundAlias=Shares the sample data with the source sound. The source and its aliases can be closed in any order; the data stays until the last one is closed",
+  "LoadMusicStreamFromMemory=The data, which is read during playback, is copied and kept until the `Music` is closed",
+  "UploadMesh=Takes the vertex arrays as `MeshData` and checks that every attribute matches the vertex count, that positions are finite and in range, and that indices refer to vertices. The arrays are copied into a new `Mesh`",
+  "SetShapesTexture=raylib draws later shapes with the texture, so it cannot be released while shapes use it. A rectangle with zero width or height restores the texture in use when the window opened (the white area of the default font). raylib 6.2 restores the texture with ID 1, which is not the default texture with the software renderer",
+  "SetMaterialTexture=The material does not take ownership of the texture, and the texture cannot be released while a map uses it. Closing the material restores the default texture first. Use `setModelMaterialTexture` for a model's materials",
+  "GenImageFontAtlas=Glyph images must be grayscale. The atlas size is computed with raylib's formula and checked against the limit; the image and the glyph rectangles are returned as `FontAtlas`",
+  "LoadFontEx=Codepoints are limited to 0 to 0x10FFFF (stb_truetype reads before its tables for negative codepoints). TrueType and OpenType files are checked to have their table directory and every table inside the data",
+  "LoadFontFromMemory=Codepoints are limited to 0 to 0x10FFFF (stb_truetype reads before its tables for negative codepoints). TrueType and OpenType data is checked to have its table directory and every table inside the data",
+  "BeginScissorMode=The software renderer flips the scissor area vertically, so this is verified in a real window",
+  "EndScissorMode=The software renderer flips the scissor area vertically, so this is verified in a real window",
+  "DrawPoly=The software renderer does not draw it, so this is verified in a real window",
+  "DecompressData=raylib 6.2 does not fail on invalid DEFLATE data; it returns the output before the first invalid block",
+  "LoadWave=File names without an extension are rejected (raylib 6.2 compares a null extension)",
+  "LoadShader=Empty text is passed as NULL to use the default shader. The software renderer does not run shaders, so loading always fails in the memory build; this is verified in a real window",
+  "LoadShaderFromMemory=Empty text is passed as NULL to use the default shader. The software renderer does not run shaders, so loading always fails in the memory build; this is verified in a real window",
+  "SetShaderValue=Takes a typed array for each kind of uniform and checks the element count (`setShaderValue`, `setShaderValueInt`, `setShaderValueUint`)",
+  "SetShaderValueV=Takes a typed array for each kind of uniform and checks the element count (`setShaderValueV`, `setShaderValueIntV`, `setShaderValueUintV`)",
+  "IsModelValid=Also checks the GPU buffers, so it always returns false with the software renderer, which does not upload meshes",
+  "IsMaterialValid=Also checks the shader, so it always returns false with the software renderer, which has no shaders",
+  "LoadModelFromMesh=The model takes ownership of the mesh, and the mesh handle becomes invalid",
+  "LoadImageAnim=Returns one image with all frames stacked vertically, and the frame count, as `AnimatedImage` (raylib 6.2 leaves the image height at one frame)",
+  "LoadImageAnimFromMemory=Returns one image with all frames stacked vertically, and the frame count, as `AnimatedImage` (raylib 6.2 leaves the image height at one frame)",
+  "LoadDirectoryFiles=Returns the paths as `bstring[]`",
+  "LoadDirectoryFilesEx=Returns the paths as `bstring[]`. An empty filter includes every file",
+  "LoadDroppedFiles=Returns the paths as `bstring[]`",
+  "TextSplit=Text of 1024 bytes or more is rejected (raylib 6.2 silently drops the part beyond 1023 bytes)",
+  "TextJoin=Rejected when the joined text plus one delimiter is 1024 bytes or more (raylib 6.2 requires room for a delimiter after the last text too and silently skips text that does not fit)",
+  "TextCopy=Returns a copy of the text. The binding provides the destination buffer and rejects text containing NUL or longer than 1 MiB",
+  "TextAppend=Returns the joined text. The binding copies the text into a buffer, appends to it, and rejects text containing NUL or longer than 1 MiB in total",
+  "TextFormat=C variadic arguments cannot be passed, so the text is formatted with Kinmokusei's `fmt.Sprintf` and raylib is not called. The format uses `fmt.Sprintf` verbs, not C's; see \"Text formatting\" in the guide. Values with a `String()` method are shown with it",
+  "GetCodepoint=Returns the codepoint and its byte count as `DecodedCodepoint`",
+  "GetCodepointNext=Returns the codepoint and its byte count as `DecodedCodepoint`",
+  "LoadFont=Files other than `.ttf`, `.otf` and `.fnt` are read as image fonts (separator color MAGENTA, first character 32). The glyph layout is checked as in `loadFontFromImage`",
+  "LoadFontFromImage=Reads glyphs laid out in a grid separated by the key color. Layouts raylib cannot handle, such as no separator rows and columns, more than 256 glyphs, or a row past the bottom of the image, are load failures",
+  "LoadTextureCubemap=The software renderer cannot create cubemaps, so loading always fails in the memory build; this is verified in a real window",
+  "SetWindowTitle=raylib keeps the title pointer and uses it when the next window opens with an empty title, so the binding keeps a copy and passes it",
+  "BeginBlendMode=The software renderer ignores blend modes, so this is verified in a real window",
+  "EndBlendMode=The software renderer ignores blend modes, so this is verified in a real window",
+  "DrawPoint3D=raylib 6.2 draws a point as a line of length 0.1 along the z axis, so it is not visible when viewed along the z axis",
+  "LoadImageFromTexture=The software renderer cannot read texture pixels back, so this is verified in a real window",
+  "SetTextureWrap=The software renderer ignores the wrap setting, so this is verified in a real window",
+  "TakeScreenshot=With the software renderer, the screenshot is upside down (a known issue in reading back the screen)",
+  "IsMouseButtonUp=raylib 6.2 returns the logical OR with the state of the touch with the same index, so it returns true while the button is down if that touch is absent",
+  "IsMouseButtonReleased=Also returns true when the touch with the same index ends. Verified with touches (the memory build does not update the previous mouse state)",
+  "UpdateAudioStream=Takes samples through a function per sample type (`updateAudioStream` takes `float32[]`, `updateAudioStreamInt16` takes `int16[]`, `updateAudioStreamUint8` takes `byte[]`) and checks that they match the stream's sample size and channel count",
+  "UpdateSound=Takes samples in the device format (32-bit float, stereo) as `float32[]` and checks that they do not exceed the sound's length",
+  "UpdateTexture=Takes the pixels as `byte[]` and checks that they are exactly the size of the whole texture in its format. Compressed textures are rejected",
+  "UpdateTextureRec=The rectangle must have integer coordinates inside the texture, and the pixels must be exactly the size of the rectangle. Compressed textures are rejected",
+  "UpdateCamera=Takes the camera by value and returns the updated camera",
+  "UpdateCameraPro=Takes the camera by value and returns the updated camera",
+  "CheckCollisionLines=Returns whether the lines collide, and the intersection point, as `LineCollision`",
+  "UpdateMeshBuffer=Takes the data as `byte[]` and checks that it fits in the mesh's buffer. Only the GPU buffer is updated. The software renderer has no vertex buffers, so the effect is verified in a real window",
+  "LoadVrStereoConfig=Structures containing arrays cannot be expressed as FFI structures, so the values are passed as `float32` arrays. The resolution and screen size must be positive and the values finite, and the result is checked to be finite",
+  "UnloadVrStereoConfig=raylib 6.2 releases nothing; only the value is checked",
+  "LoadAutomationEventList=raylib 6.2 skips or loads events beyond the capacity and invalid lines without failing, so the binding reads the same text format itself. An empty file name returns an empty list. Events beyond the capacity, unknown types and invalid event lines are load failures",
+  "SetAutomationEventList=Closing the list being recorded stops recording",
+  "PlayAutomationEvent=Takes an `AutomationEvent` and checks its type, and that key, button, touch, gamepad and axis indices fit raylib's input state arrays",
+  "StartAutomationEventRecording=Rejected when no list is set (raylib 6.2 dereferences NULL in EndDrawing)",
+  "LoadModelAnimations=Registers each animation as a handle and returns `ModelAnimation[]`. A file without animations is a load failure",
+  "UnloadModelAnimations=Releases the animations returned by `loadModelAnimations` one by one (same as `close()`)",
+  "UpdateModelAnimation=Checks that the model and the animation have the same bone count and that the frame is from 0 to below 2^31",
+  "UpdateModelAnimationEx=Checks that the model and both animations have the same bone count, that the frames are from 0 to below 2^31, and that the blend is from 0 to 1",
+  "LoadMaterials=Returns `Material[]`. A file without materials is a load failure",
+  "GenTextureMipmaps=Returns the texture with the updated mipmap count; use the result instead of the argument. Only textures loaded through the binding are accepted; render texture textures are rejected. The software renderer does not generate mipmaps, so the effect is verified in a real window",
+  "GetPixelColor=Takes the bytes of one pixel as `byte[]` and checks that they are exactly one pixel of the format. Compressed formats and floating-point components outside 0 to 1 are rejected",
+  "SetPixelColor=Takes no destination and returns the bytes of one pixel. Limited to the 8-bit formats raylib writes and the 16-bit packed formats (R5G6B5, R5G5B5A1, R4G4B4A4)",
+  "FileCopy=raylib 6.2 returns 0 (success) when the source file does not exist if the destination directory exists",
+  "IsPathDirectory=raylib 6.2 returns the negation of `IsPathFile`, so it is true for paths that do not exist",
+  "ImageDrawImagePro=raylib 6.2 ignores `origin` and `rotation`",
+  "DrawRingLinesEx=raylib 6.2 draws an edge line at 0 degrees even for a full 360-degree ring",
+  "GetDirectoryPath=Empty text is rejected (raylib 6.2 reads out of bounds)",
+  "TextInsert=Rejected when the result would be 1023 bytes or more (raylib returns empty text). A position past the end inserts at the end",
+  "TextInsertAlloc=A position past the end inserts at the end",
+  "TextRemoveSpaces=Only the first 1023 bytes are processed",
+  "TextToPascal=The result is at most 1023 bytes",
+  "TextToCamel=The result is at most 1023 bytes",
+  "TextToSnake=The result is at most 1023 bytes. Spaces become `_`, and consecutive capitals are one word (`HTTPRequest` becomes `http_request`)",
+  "SetWindowState=Does nothing in the memory build, so this is verified in a real window",
+  "ClearWindowState=Does nothing in the memory build, so this is verified in a real window",
+  "SetWindowIcons=Takes the icons as `Image[]`. An empty array restores the default icon",
+  "GetMonitorCount=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetCurrentMonitor=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetMonitorWidth=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetMonitorHeight=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetMonitorPhysicalWidth=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetMonitorPhysicalHeight=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetMonitorRefreshRate=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetMonitorName=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetWindowScaleDPI=Returns a fixed value in the memory build, so this is verified in a real window",
+  "GetKeyName=The name depends on the keyboard layout; keys that do not type a character return empty text. The memory build always returns empty text, so this is verified in a real window",
+  "GetClipboardText=Returns empty text when the clipboard holds no text",
+  "GetClipboardImage=Fails when the clipboard holds no image",
+  "SetShaderValueTexture=raylib 6.2 unbinds textures on every draw, and `BeginShaderMode` also draws, so call this after `BeginShaderMode`",
+  "ImageDrawTextPro=Not implemented in raylib 6.2; it draws nothing. Arguments are checked as for `ImageDrawTextEx`",
+  "WaitTime=Limited to 0 to 86400 seconds",
+  "GetCodepointPrevious=Takes the text and a byte position and returns the codepoint before that position, and its byte count, as `DecodedCodepoint`. The position must be from 1 to the text length, with a UTF-8 lead byte before it (raylib 6.2 reads before the text until it finds a lead byte)",
+  "GetWindowHandle=Returns the native window handle as an integer, for passing to other native libraries. 0 in builds without a window system",
+  "OpenURL=raylib opens the URL by running a shell command. Limited to URLs of up to 2048 bytes that start with `http://` or `https://` and contain only URL characters (RFC 3986). Quotes, and `%` not followed by two hex digits, are rejected",
+  "ExportMeshAsCode=raylib 6.2 writes into a fixed 64 MB buffer without checking the length, so meshes whose output would not fit are rejected. Meshes without vertices, and indexed meshes without triangles, are also rejected (raylib reads before the arrays)",
+  "TraceLog=The text is not interpreted as a format (it is passed as the argument of `%s`); format with `fmt.Sprintf`. The level is from `Trace` to `Fatal`; raylib exits the program after logging a `Fatal` message",
+  "SetTraceLogCallback=Returns the registration as a `TraceLogCallback`; close() restores raylib's default output. raylib logs from the audio thread as well as the main thread, so the callback may be called from other threads at the same time. Calling the binding from inside the callback blocks",
+  "SetAudioStreamCallback=Returns the registration as an `AudioCallback`; close() detaches it. One function per sample type (`setAudioStreamCallback` for 32-bit float, `setAudioStreamCallbackInt16`, `setAudioStreamCallbackUint8`), rejected when it does not match the stream's format. The callback runs on the audio thread; calling the binding from inside it blocks",
+  "AttachAudioStreamProcessor=Returns the registration as an `AudioCallback`. Use `attachMusicStreamProcessor` and `attachSoundStreamProcessor` for the streams of `Music` and `Sound`. Samples are 32-bit float stereo. Up to 16 at a time. The callback runs on the audio thread; calling the binding from inside it blocks",
+  "DetachAudioStreamProcessor=Detaches an `AudioCallback` returned by `attachAudioStreamProcessor` and the like (same as close()). Releasing the stream detaches it first",
+  "AttachAudioMixedProcessor=Returns the registration as an `AudioCallback`. Samples are 32-bit float stereo. Up to 8 at a time. The callback runs on the audio thread; calling the binding from inside it blocks",
+  "DetachAudioMixedProcessor=Detaches an `AudioCallback` returned by `attachAudioMixedProcessor` (same as close()). Closing the audio device detaches it first",
+];
+
+// Public functions that take the place of a raylib function in addition to
+// the function with its own name, such as one function per element type. The
+// API reference lists them under that raylib function. Public functions that
+// match no raylib function and are not listed here are listed as additions.
+export const API_VARIANTS: bstring[] = [
+  "SetShaderValue=setShaderValueInt,setShaderValueUint",
+  "SetShaderValueV=setShaderValueIntV,setShaderValueUintV",
+  "UpdateAudioStream=updateAudioStreamInt16,updateAudioStreamUint8",
+  "SetMaterialTexture=setModelMaterialTexture",
+  "SetAudioStreamCallback=setAudioStreamCallbackInt16,setAudioStreamCallbackUint8",
+  "AttachAudioStreamProcessor=attachMusicStreamProcessor,attachSoundStreamProcessor",
+];
+
+// Pointer parameters that raylib reads as an array, keyed "Function.pointer"
+// with the count parameter that follows the pointer. The public API takes a
+// Kinmokusei array and passes its length as the count. Pointers to bytes or
+// void become byte arrays.
+export const ARRAY_PARAMS: bstring[] = [
+  "DrawLineStrip.points=pointCount",
+  "DrawTriangleFan.points=pointCount",
+  "DrawTriangleStrip.points=pointCount",
+  "DrawSplineLinear.points=pointCount",
+  "DrawSplineBasis.points=pointCount",
+  "DrawSplineCatmullRom.points=pointCount",
+  "DrawSplineBezierQuadratic.points=pointCount",
+  "DrawSplineBezierCubic.points=pointCount",
+  "CheckCollisionPointPoly.points=pointCount",
+  "ImageDrawTriangleFan.points=pointCount",
+  "ImageDrawTriangleStrip.points=pointCount",
+  "ImageDrawLineStrip.points=pointCount",
+  "DrawTriangleStrip3D.points=pointCount",
+  "ImageKernelConvolution.kernel=kernelSize",
+  "ExportDataAsCode.data=dataSize",
+  "ComputeCRC32.data=dataSize",
+  "SaveFileData.data=dataSize",
+  "LoadImageFromMemory.fileData=dataSize",
+  "LoadWaveFromMemory.fileData=dataSize",
+  "LoadFontEx.codepoints=codepointCount",
+  "LoadFontFromMemory.fileData=dataSize",
+  "LoadFontFromMemory.codepoints=codepointCount",
+  "DrawTextCodepoints.codepoints=codepointCount",
+  "DrawMeshInstanced.transforms=instances",
+  "MeasureTextCodepoints.codepoints=length",
+  "CompressData.data=dataSize",
+  "DecompressData.compData=compDataSize",
+  "EncodeDataBase64.data=dataSize",
+  "ComputeMD5.data=dataSize",
+  "ComputeSHA1.data=dataSize",
+  "ComputeSHA256.data=dataSize",
+  "LoadUTF8.codepoints=length",
+];
+
+// Handle parameters, keyed "Function.parameter", whose value the returned
+// handle takes over. The shim invalidates the argument's handle after the
+// call, so the data is unloaded only once, with the result.
+export const CONSUMED_PARAMS: bstring[] = [
+  "LoadModelFromMesh.mesh",
+];
+
+// String parameters, keyed "Function.parameter", that raylib accepts as NULL
+// to select a default. The public API passes an empty string for NULL.
+export const NULLABLE_STRINGS: bstring[] = [
+  "LoadShader.vsFileName",
+  "LoadShader.fsFileName",
+  "LoadShaderFromMemory.vsCode",
+  "LoadShaderFromMemory.fsCode",
+];
+
+// Functions whose `char *` result points to a static buffer in raylib. The
+// binding copies the text like a `const char *` result and never frees it.
+export const STATIC_TEXT_RESULTS: bstring[] = [
+  "TextToUpper",
+  "TextToLower",
+  "GetTextBetween",
+  "TextReplace",
+  "TextReplaceBetween",
+  "TextInsert",
+  "TextToPascal",
+  "TextToCamel",
+  "TextToSnake",
+];
+
+// Functions that return memory allocated by raylib, or a static array, with
+// how the length of the result is known:
+//   text             a NUL-terminated string
+//   text:<param>     a NUL-terminated string; the int * parameter is ignored
+//   out:<param>      the element count written to the int * parameter
+//   expr:<C>         a C expression of the arguments
+//   fixed:<n>        a static array of n elements, which the shim copies
+// The binding copies the result and frees raylib's memory. The count
+// parameter is not part of the public API.
+export const OWNED_RESULTS: bstring[] = [
+  "LoadFileData=out:dataSize",
+  "LoadFileText=text",
+  "CompressData=out:compDataSize",
+  "DecompressData=out:dataSize",
+  "EncodeDataBase64=text:outputSize",
+  "DecodeDataBase64=out:outputSize",
+  "ComputeMD5=fixed:4",
+  "ComputeSHA1=fixed:5",
+  "ComputeSHA256=fixed:8",
+  "ExportImageToMemory=out:fileSize",
+  "LoadImageColors=expr:(size_t)image_ref->width * (size_t)image_ref->height",
+  "LoadImagePalette=out:colorCount",
+  "LoadRandomSequence=expr:(size_t)count",
+  "LoadCodepoints=out:count",
+  "LoadUTF8=text",
+  "TextReplaceAlloc=text",
+  "TextReplaceBetweenAlloc=text",
+  "TextInsertAlloc=text",
+  "LoadWaveSamples=expr:(size_t)wave_ref->frameCount * (size_t)wave_ref->channels",
+];
+
+// Shim functions that free the result of an OWNED_RESULTS function with
+// raylib's matching unload function, so that the result is released the way
+// raylib defines for it. The other results are released with MemFree, which
+// raylib documents for them.
+export const OWNED_RELEASES: bstring[] = [
+  "LoadFileData=rkm_unload_file_data",
+  "LoadFileText=rkm_unload_file_text",
+  "LoadImageColors=rkm_unload_image_colors",
+  "LoadImagePalette=rkm_unload_image_palette",
+  "LoadRandomSequence=rkm_unload_random_sequence",
+  "LoadCodepoints=rkm_unload_codepoints",
+  "LoadUTF8=rkm_unload_utf8",
+  "LoadWaveSamples=rkm_unload_wave_samples",
+];
+
+// OWNED_RESULTS functions whose NULL result is a failure that correct
+// programs can meet, such as a missing file or data that cannot be decoded.
+// They return Result values. A NULL result of the other functions is an empty
+// result.
+export const FALLIBLE_RESULTS: bstring[] = [
+  "LoadFileData",
+  "LoadFileText",
+  "DecompressData",
+  "DecodeDataBase64",
+  "ExportImageToMemory",
+];
+
+// Go expressions used by the boundary-value test to create a valid value of
+// each handle type, keyed by type.
+export const SMOKE_SAMPLES: bstring[] = [
+  "Image=GenImageColor(8, 8, Color{R: 200, G: 100, B: 50, A: 255})",
+  "Wave=LoadWaveFromMemory(\".wav\", testWAV())",
+  "Sound=testSound()",
+  "Music=testMusic()",
+  "AudioStream=LoadAudioStream(22050, 16, 1)",
+  "Font=GetFontDefault()",
+  "Shader=testShader()",
+  "Mesh=GenMeshCube(1, 1, 1)",
+  "Material=LoadMaterialDefault()",
+  "Model=testModel()",
+  "ModelAnimation=testModelAnimation()",
+  "AutomationEventList=LoadAutomationEventList(\"\")",
+];
+
+// Enum types for integer parameters and results, keyed "Function.parameter"
+// or "Function.return".
+export const ENUM_USES: bstring[] = [
+  "IsKeyPressed.key=KeyboardKey",
+  "IsKeyPressedRepeat.key=KeyboardKey",
+  "IsKeyDown.key=KeyboardKey",
+  "IsKeyReleased.key=KeyboardKey",
+  "IsKeyUp.key=KeyboardKey",
+  "SetExitKey.key=KeyboardKey",
+  "GetKeyName.key=KeyboardKey",
+  "GetKeyPressed.return=KeyboardKey",
+  "IsMouseButtonPressed.button=MouseButton",
+  "IsMouseButtonDown.button=MouseButton",
+  "IsMouseButtonReleased.button=MouseButton",
+  "IsMouseButtonUp.button=MouseButton",
+  "IsGamepadButtonPressed.button=GamepadButton",
+  "IsGamepadButtonDown.button=GamepadButton",
+  "IsGamepadButtonReleased.button=GamepadButton",
+  "IsGamepadButtonUp.button=GamepadButton",
+  "GetGamepadButtonPressed.return=GamepadButton",
+  "GetGamepadAxisMovement.axis=GamepadAxis",
+  "SetMouseCursor.cursor=MouseCursor",
+  "SetConfigFlags.flags=ConfigFlags",
+  "SetWindowState.flags=ConfigFlags",
+  "ClearWindowState.flags=ConfigFlags",
+  "IsWindowState.flag=ConfigFlags",
+  "SetTraceLogLevel.logLevel=TraceLogLevel",
+  "SetGesturesEnabled.flags=Gesture",
+  "IsGestureDetected.gesture=Gesture",
+  "GetGestureDetected.return=Gesture",
+  "BeginBlendMode.mode=BlendMode",
+  "SetTextureFilter.filter=TextureFilter",
+  "SetTextureWrap.wrap=TextureWrap",
+  "ImageFormat.newFormat=PixelFormat",
+  "LoadImageRaw.format=PixelFormat",
+  "LoadRenderTextureEx.format=PixelFormat",
+  "LoadTextureCubemap.layout=CubemapLayout",
+  "GetPixelDataSize.format=PixelFormat",
+];
+
+// Enum types for struct fields, keyed "Struct.field". Fields of handle types
+// are read through generated accessor functions.
+export const ENUM_FIELDS: bstring[] = [
+  "Camera3D.projection=CameraProjection",
+  "Texture.format=PixelFormat",
+  "NPatchInfo.layout=NPatchLayout",
+  "Image.format=PixelFormat",
+];
+
+// Enums whose values are bit flags passed as unsigned int.
+export const UNSIGNED_ENUMS: bstring[] = [
+  "ConfigFlags",
+  "Gesture",
+];

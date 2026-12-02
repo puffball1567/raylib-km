@@ -1,0 +1,284 @@
+// Image generation, color adjustments and drawing into CPU images.
+
+import {
+  BLACK,
+  BLUE,
+  Color,
+  GREEN,
+  Image,
+  PixelFormat,
+  RED,
+  WHITE,
+  colorContrast,
+  exportImageAsCode,
+  genImageCellular,
+  genImageColor,
+  genImageGradientLinear,
+  genImageGradientRadial,
+  genImageGradientSquare,
+  genImagePerlinNoise,
+  genImageText,
+  genImageWhiteNoise,
+  getImageColor,
+  imageAlphaClear,
+  imageAlphaMask,
+  imageAlphaPremultiply,
+  imageBlurGaussian,
+  imageColorBrightness,
+  imageColorContrast,
+  imageDither,
+  imageDrawCircle,
+  imageDrawCircleGradient,
+  imageDrawCircleLines,
+  imageDrawCircleLinesV,
+  imageDrawCircleV,
+  imageDrawLineEx,
+  imageDrawLineStrip,
+  imageDrawLineV,
+  imageDrawPixelV,
+  imageDrawRectangleGradientEx,
+  imageDrawRectangleLines,
+  imageDrawRectangleLinesEx,
+  imageDrawRectanglePro,
+  imageDrawRectangleRec,
+  imageDrawRectangleV,
+  imageDrawTriangle,
+  imageDrawTriangleGradient,
+  imageDrawTriangleLines,
+  imageFromChannel,
+  imageRotate,
+  loadFileText,
+  loadImageRaw,
+  saveFileData,
+} from "../../raylib";
+import { expect, expectColor, rec, rgba, throwsRaylibError, v2 } from "./check";
+import go filepath from "path/filepath";
+import go strings from "strings";
+
+function at(image: Image, x: int32, y: int32): Color {
+  return getImageColor(image, x, y);
+}
+
+function between(value: byte, low: int, high: int): boolean {
+  return int(value) >= low && int(value) <= high;
+}
+
+// Reports whether every pixel of the image is gray and opaque.
+function grayOpaque(image: Image): boolean {
+  let gray = true;
+  for (let y: int32 = 0; y < image.height(); y++) {
+    for (let x: int32 = 0; x < image.width(); x++) {
+      const color = at(image, x, y);
+      gray = gray && color.r == color.g && color.g == color.b && color.a == 255;
+    }
+  }
+  return gray;
+}
+
+function checkGeneration(): void {
+  // A horizontal gradient (direction 90) runs from the start color at the left
+  // edge to the end color at the right edge; direction 0 runs downwards.
+  const horizontal = genImageGradientLinear(64, 4, 90, BLACK, WHITE);
+  expect(at(horizontal, 0, 0).r < 5 && at(horizontal, 63, 0).r > 250 && between(at(horizontal, 32, 0).r, 120, 136), "GenImageGradientLinear horizontal");
+  horizontal.close();
+  const vertical = genImageGradientLinear(4, 64, 0, BLACK, WHITE);
+  expect(at(vertical, 0, 0).r < 5 && at(vertical, 0, 63).r > 250, "GenImageGradientLinear vertical");
+  vertical.close();
+  const radial = genImageGradientRadial(33, 33, 0, WHITE, BLACK);
+  expect(at(radial, 16, 16).r > 230 && at(radial, 0, 0).r < 5, "GenImageGradientRadial goes from the center outwards");
+  radial.close();
+  const square = genImageGradientSquare(33, 33, 0, WHITE, BLACK);
+  expect(at(square, 16, 16).r > 230 && at(square, 0, 16).r < 5, "GenImageGradientSquare goes from the center to the edges");
+  square.close();
+
+  const white = genImageWhiteNoise(8, 8, 1);
+  const black = genImageWhiteNoise(8, 8, 0);
+  expect(at(white, 3, 5) == WHITE && at(black, 3, 5) == BLACK, "GenImageWhiteNoise with factors 1 and 0");
+  white.close();
+  black.close();
+  const perlin = genImagePerlinNoise(16, 16, 0, 0, 1);
+  const again = genImagePerlinNoise(16, 16, 0, 0, 1);
+  expect(grayOpaque(perlin) && at(perlin, 5, 7) == at(again, 5, 7) && at(perlin, 11, 2) == at(again, 11, 2), "GenImagePerlinNoise gives the same gray noise for the same arguments");
+  perlin.close();
+  again.close();
+  const cellular = genImageCellular(16, 16, 4);
+  expect(grayOpaque(cellular), "GenImageCellular gives gray cells");
+  cellular.close();
+  expect(throwsRaylibError(() => { const _ = genImageCellular(16, 16, 0); }), "GenImageCellular rejects a tile size of 0");
+
+  // GenImageText copies the bytes of the text into a grayscale image.
+  const text = genImageText(4, 2, "AB");
+  expect(text.format() == PixelFormat.UncompressedGrayscale && at(text, 0, 0).r == 65 && at(text, 1, 0).r == 66 && at(text, 2, 0).r == 0, "GenImageText");
+  text.close();
+}
+
+function checkAdjustments(): void {
+  const source = genImageColor(2, 2, rgba(10, 20, 30, 40));
+  const green = imageFromChannel(source, 1);
+  const alpha = imageFromChannel(source, 3);
+  expect(green.format() == PixelFormat.UncompressedGrayscale && at(green, 1, 1).r == 20 && at(alpha, 0, 0).r == 40, "ImageFromChannel");
+  green.close();
+  alpha.close();
+  expect(throwsRaylibError(() => { const _ = imageFromChannel(source, 4); }), "ImageFromChannel rejects an unknown channel");
+
+  // Pixels whose alpha is at or below the threshold take the color.
+  imageAlphaClear(source, BLUE, 0.5);
+  expectColor(at(source, 0, 0), BLUE, "ImageAlphaClear replaces transparent pixels");
+  imageAlphaClear(source, RED, 0.5);
+  expectColor(at(source, 0, 0), BLUE, "ImageAlphaClear keeps opaque pixels");
+  source.close();
+
+  const masked = genImageColor(2, 2, RED);
+  const mask = genImageColor(2, 2, rgba(100, 100, 100, 255));
+  imageAlphaMask(masked, mask);
+  const maskedColor = at(masked, 1, 0);
+  expect(maskedColor.r == RED.r && between(maskedColor.a, 99, 101), "ImageAlphaMask takes the alpha from the mask");
+  mask.close();
+  masked.close();
+
+  const premultiplied = genImageColor(1, 1, rgba(200, 100, 50, 128));
+  imageAlphaPremultiply(premultiplied);
+  expectColor(at(premultiplied, 0, 0), rgba(100, 50, 25, 128), "ImageAlphaPremultiply");
+  premultiplied.close();
+
+  // Blurring a vertical edge gives intermediate values near the edge only.
+  const blurred = genImageColor(32, 4, BLACK);
+  imageDrawRectangleRec(blurred, rec(16, 0, 16, 4), WHITE);
+  imageBlurGaussian(blurred, 2);
+  expect(between(at(blurred, 16, 2).r, 1, 254) && at(blurred, 0, 2).r < 10 && at(blurred, 31, 2).r > 245 && at(blurred, 16, 2).a == 255, "ImageBlurGaussian");
+  blurred.close();
+
+  const dithered = genImageColor(4, 4, rgba(120, 130, 140, 255));
+  imageDither(dithered, 5, 6, 5, 0);
+  expect(dithered.format() == PixelFormat.UncompressedR5g6b5, "ImageDither to R5G6B5");
+  expect(throwsRaylibError(() => { imageDither(dithered, 8, 0, 0, 0); }), "ImageDither rejects bit counts without a pixel format");
+  dithered.close();
+  const dithered4 = genImageColor(4, 4, rgba(120, 130, 140, 255));
+  imageDither(dithered4, 4, 4, 4, 4);
+  expect(dithered4.format() == PixelFormat.UncompressedR4g4b4a4, "ImageDither to R4G4B4A4");
+  dithered4.close();
+
+  // Rotation grows the image to the rotated bounding box.
+  const rotated = genImageColor(4, 2, RED);
+  imageRotate(rotated, 90);
+  expect(rotated.width() == 2 && rotated.height() == 4, "ImageRotate by 90 degrees swaps the sides");
+  imageRotate(rotated, 0);
+  expect(rotated.width() == 2 && rotated.height() == 4 && at(rotated, 1, 2) == RED, "ImageRotate by 0 degrees");
+  rotated.close();
+  const thin = genImageColor(65536, 2, RED);
+  expect(throwsRaylibError(() => { imageRotate(thin, 45); }), "ImageRotate rejects a rotated image that is too large");
+  thin.close();
+
+  const contrast = genImageColor(1, 1, rgba(100, 100, 100, 255));
+  imageColorContrast(contrast, 100);
+  expect(between(at(contrast, 0, 0).r, 16, 18), "ImageColorContrast");
+  contrast.close();
+  const brightness = genImageColor(1, 1, rgba(100, 100, 100, 255));
+  imageColorBrightness(brightness, 50);
+  expectColor(at(brightness, 0, 0), rgba(150, 150, 150, 255), "ImageColorBrightness");
+  brightness.close();
+  const contrasted = colorContrast(rgba(100, 100, 100, 200), 1);
+  expect(between(contrasted.r, 16, 18) && contrasted.a == 200, "ColorContrast");
+}
+
+function canvas(): Image {
+  return genImageColor(16, 16, BLACK);
+}
+
+function checkDrawing(): void {
+  const points = canvas();
+  imageDrawPixelV(points, v2(3, 4), RED);
+  expect(at(points, 3, 4) == RED && at(points, 4, 4) == BLACK, "ImageDrawPixelV");
+  imageDrawLineV(points, v2(0, 8), v2(15, 8), WHITE);
+  expect(at(points, 8, 8) == WHITE && at(points, 8, 9) == BLACK, "ImageDrawLineV");
+  imageDrawLineEx(points, v2(0, 12), v2(15, 12), 3, GREEN);
+  expect(at(points, 8, 12) == GREEN && at(points, 8, 15) == BLACK, "ImageDrawLineEx");
+  points.close();
+
+  const circles = canvas();
+  imageDrawCircle(circles, 4, 4, 2, BLUE);
+  imageDrawCircleV(circles, v2(11, 11), 2, RED);
+  expect(at(circles, 4, 4) == BLUE && at(circles, 4, 8) == BLACK, "ImageDrawCircle");
+  expect(at(circles, 11, 11) == RED && at(circles, 11, 15) == BLACK, "ImageDrawCircleV");
+  circles.close();
+  const rings = canvas();
+  imageDrawCircleLines(rings, 5, 5, 4, WHITE);
+  expect(at(rings, 9, 5) == WHITE && at(rings, 5, 5) == BLACK, "ImageDrawCircleLines");
+  imageDrawCircleLinesV(rings, v2(12, 12), 3, RED);
+  expect(at(rings, 15, 12) == RED && at(rings, 12, 12) == BLACK, "ImageDrawCircleLinesV");
+  rings.close();
+
+  const rectangles = canvas();
+  imageDrawRectangleV(rectangles, v2(1, 1), v2(3, 3), RED);
+  imageDrawRectangleRec(rectangles, rec(10, 10, 4, 4), BLUE);
+  expect(at(rectangles, 3, 3) == RED && at(rectangles, 4, 4) == BLACK, "ImageDrawRectangleV");
+  expect(at(rectangles, 13, 13) == BLUE && at(rectangles, 14, 14) == BLACK, "ImageDrawRectangleRec");
+  rectangles.close();
+  const outline = canvas();
+  imageDrawRectangleLines(outline, 0, 0, 16, 16, WHITE);
+  expect(at(outline, 0, 8) == WHITE && at(outline, 15, 8) == WHITE && at(outline, 1, 8) == BLACK && at(outline, 8, 8) == BLACK, "ImageDrawRectangleLines");
+  outline.close();
+  const thick = canvas();
+  imageDrawRectangleLinesEx(thick, rec(0, 0, 16, 16), 2, WHITE);
+  expect(at(thick, 1, 8) == WHITE && at(thick, 14, 8) == WHITE && at(thick, 2, 8) == BLACK, "ImageDrawRectangleLinesEx");
+  expect(throwsRaylibError(() => { imageDrawRectangleLinesEx(thick, rec(0, 0, 16, 16), -1, WHITE); }), "ImageDrawRectangleLinesEx rejects a negative thickness");
+  thick.close();
+  // A 4x4 square rotated by 90 degrees around its top-left corner covers
+  // x 0..3 instead of 4..7.
+  const rotated = canvas();
+  imageDrawRectanglePro(rotated, rec(4, 4, 4, 4), v2(0, 0), 90, RED);
+  expect(at(rotated, 2, 6) == RED && at(rotated, 6, 6) == BLACK, "ImageDrawRectanglePro");
+  rotated.close();
+  // Colors go counter-clockwise from the top left: top left, bottom left,
+  // bottom right, top right.
+  const gradient = canvas();
+  imageDrawRectangleGradientEx(gradient, rec(0, 0, 16, 16), RED, GREEN, BLUE, WHITE);
+  expect(at(gradient, 0, 0) == RED, "ImageDrawRectangleGradientEx top left");
+  expect(at(gradient, 0, 15).g > 200 && at(gradient, 15, 15).b > 200 && at(gradient, 15, 0).r > 200 && at(gradient, 15, 0).g > 200, "ImageDrawRectangleGradientEx corners");
+  gradient.close();
+  const strip = canvas();
+  imageDrawLineStrip(strip, [v2(0, 2), v2(15, 2), v2(15, 12)], WHITE);
+  expect(at(strip, 8, 2) == WHITE && at(strip, 15, 8) == WHITE && at(strip, 8, 8) == BLACK, "ImageDrawLineStrip");
+  strip.close();
+  const glow = canvas();
+  imageDrawCircleGradient(glow, v2(8, 8), 6, WHITE, BLACK);
+  expect(at(glow, 8, 8).r > 200 && at(glow, 8, 13).r < 80 && at(glow, 0, 0) == BLACK, "ImageDrawCircleGradient");
+  glow.close();
+
+  // The lower left half of the canvas.
+  const triangle = canvas();
+  imageDrawTriangle(triangle, v2(0, 0), v2(0, 15), v2(15, 15), RED);
+  expect(at(triangle, 2, 12) == RED && at(triangle, 12, 2) == BLACK, "ImageDrawTriangle");
+  triangle.close();
+  const shaded = canvas();
+  imageDrawTriangleGradient(shaded, v2(0, 0), v2(0, 15), v2(15, 15), GREEN, GREEN, GREEN);
+  expect(at(shaded, 2, 12) == GREEN && at(shaded, 12, 2) == BLACK, "ImageDrawTriangleGradient");
+  shaded.close();
+  const lines = canvas();
+  imageDrawTriangleLines(lines, v2(0, 0), v2(0, 15), v2(15, 15), WHITE);
+  expect(at(lines, 0, 8) == WHITE && at(lines, 8, 15) == WHITE && at(lines, 3, 10) == BLACK, "ImageDrawTriangleLines");
+  lines.close();
+}
+
+function checkRawFiles(directory: bstring): Result<void> {
+  // Raw pixels after a 4-byte header.
+  const path = filepath.Join(directory, "pixels.raw");
+  const data: byte[] = [9, 9, 9, 9, 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 128];
+  expect(saveFileData(path, data), "SaveFileData writes the raw file");
+  const raw = loadImageRaw(path, 2, 2, PixelFormat.UncompressedR8g8b8a8, 4)?;
+  expect(at(raw, 0, 0) == rgba(255, 0, 0, 255) && at(raw, 1, 0) == rgba(0, 255, 0, 255) && at(raw, 1, 1) == rgba(255, 255, 255, 128), "LoadImageRaw skips the header");
+
+  const codePath = filepath.Join(directory, "pixels.h");
+  expect(exportImageAsCode(raw, codePath), "ExportImageAsCode writes a header");
+  const code = loadFileText(codePath)?;
+  expect(strings.Contains(code, "PIXELS_WIDTH") && strings.Contains(code, "0xff"), "ExportImageAsCode writes the size and the pixels");
+  raw.close();
+  return ok();
+}
+
+export function checkImageOperations(directory: bstring): Result<void> {
+  checkGeneration();
+  checkAdjustments();
+  checkDrawing();
+  return checkRawFiles(directory);
+}

@@ -1,0 +1,20 @@
+[project]
+name = "raylib-km"
+version = "0.1.0"
+go-module = "github.com/puffball1567/raylib-km"
+go-version = "1.23"
+
+[package]
+entry = "raylib.km"
+min-kinmokusei = "0.4.6"
+backend = "go"
+license = "Zlib"
+
+[target]
+cgo = "enabled"
+
+[go.dependencies]
+"github.com/puffball1567/raylib-km/ffi" = "v0.1.0"
+
+[go.replacements]
+"github.com/puffball1567/raylib-km/ffi" = "./ffi"

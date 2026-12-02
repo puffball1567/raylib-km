@@ -1,0 +1,166 @@
+// Timing, the render size, screenshots, texture filtering and file counts.
+
+import {
+  ConfigFlags,
+  getFPS,
+  isWindowFocused,
+  isWindowFullscreen,
+  isWindowHidden,
+  isWindowMaximized,
+  isWindowMinimized,
+  isWindowState,
+  setConfigFlags,
+  BLACK,
+  BLUE,
+  Image,
+  MAROON,
+  RED,
+  TextureFilter,
+  WHITE,
+  beginDrawing,
+  clearBackground,
+  drawTexturePro,
+  endDrawing,
+  genImageColor,
+  getDirectoryFileCountEx,
+  getFrameTime,
+  getImageColor,
+  getRenderHeight,
+  getRenderWidth,
+  getShapesTextureRectangle,
+  getTime,
+  imageDrawPixel,
+  loadImage,
+  loadImageFromScreen,
+  loadTextureFromImage,
+  makeDirectory,
+  saveFileText,
+  setTargetFPS,
+  setTextureFilter,
+  takeScreenshot,
+  unloadTexture,
+  waitTime,
+} from "../../raylib";
+import { expect, expectInt, realWindow, rec, throwsRaylibError, v2 } from "./check";
+import go math from "math";
+import go filepath from "path/filepath";
+import go time from "time";
+
+// Sets the configuration flags that checkWindowState expects; call before
+// InitWindow. The memory platform keeps the flags as given, so the window
+// state functions report each of them. A real window is only hidden: the
+// desktop platform would switch the monitor to fullscreen, and it drops the
+// minimized and maximized flags when the window opens.
+export function configureWindow(): void {
+  if (realWindow()) {
+    setConfigFlags(ConfigFlags(uint32(ConfigFlags.WindowResizable) | uint32(ConfigFlags.WindowHidden)));
+    return;
+  }
+  setConfigFlags(ConfigFlags(uint32(ConfigFlags.WindowResizable) | uint32(ConfigFlags.WindowHidden) | uint32(ConfigFlags.WindowMinimized) | uint32(ConfigFlags.WindowMaximized) | uint32(ConfigFlags.WindowUnfocused) | uint32(ConfigFlags.FullscreenMode)));
+}
+
+function checkWindowState(): void {
+  expect(isWindowState(ConfigFlags.WindowResizable), "SetConfigFlags before InitWindow sets the window state");
+  expect(!isWindowState(ConfigFlags.WindowTopmost), "IsWindowState for a flag that is not set");
+  expect(isWindowHidden(), "IsWindowHidden");
+  if (realWindow()) {
+    expect(!isWindowFullscreen(), "IsWindowFullscreen for a window that is not fullscreen");
+    return;
+  }
+  expect(isWindowMinimized(), "IsWindowMinimized");
+  expect(isWindowMaximized(), "IsWindowMaximized");
+  expect(!isWindowFocused(), "IsWindowFocused for an unfocused window");
+  expect(isWindowFullscreen(), "IsWindowFullscreen");
+}
+
+export function checkFrame(directory: bstring, width: int32, height: int32): Result<void> {
+  checkWindowState();
+
+  const start = getTime();
+  time.Sleep(30 * time.Millisecond);
+  expect(getTime() - start >= 0.025, "GetTime advances with the wall clock");
+  const waitStart = getTime();
+  waitTime(0.03);
+  expect(getTime() - waitStart >= 0.025, "WaitTime waits for the given time");
+  expect(throwsRaylibError(() => { waitTime(-1); }) && throwsRaylibError(() => { waitTime(math.NaN()); }), "WaitTime rejects negative and NaN times");
+
+  // At 20 frames per second each frame takes about 50 ms.
+  setTargetFPS(20);
+  let fps: int32 = 0;
+  // GetFPS averages the frame times it sees; the first frame after
+  // SetTargetFPS is shorter.
+  for (const _ of 12) {
+    beginDrawing();
+    endDrawing();
+    fps = getFPS();
+  }
+  const frameTime = getFrameTime();
+  expect(frameTime >= 0.04 && frameTime < 0.2, "GetFrameTime with SetTargetFPS 20");
+  expect(fps >= 15 && fps <= 25, "GetFPS with SetTargetFPS 20");
+  setTargetFPS(0);
+
+  expectInt(int64(getRenderWidth()), int64(width), "GetRenderWidth");
+  expectInt(int64(getRenderHeight()), int64(height), "GetRenderHeight");
+  const shapes = getShapesTextureRectangle();
+  expect(shapes.width > 0 && shapes.height > 0, "GetShapesTextureRectangle");
+
+  // The software renderer returns the screen upside down, which
+  // TakeScreenshot keeps; a uniform frame does not depend on it.
+  beginDrawing();
+  clearBackground(MAROON);
+  endDrawing();
+  const shot = filepath.Join(directory, "shot.png");
+  takeScreenshot(shot);
+  const screenshot = loadImage(shot)?;
+  expect(screenshot.width() == width && screenshot.height() == height, "TakeScreenshot writes an image of the screen size");
+  expect(getImageColor(screenshot, 5, 5) == MAROON, "TakeScreenshot writes the frame");
+  screenshot.close();
+
+  checkTextureSampling()?;
+  checkFileCounts(directory);
+  return ok();
+}
+
+// A 2x1 texture, red then blue, drawn 32 times larger.
+function checkTextureSampling(): Result<void> {
+  const image = genImageColor(2, 1, RED);
+  imageDrawPixel(image, 1, 0, BLUE);
+  const texture = loadTextureFromImage(image)?;
+  image.close();
+
+  // Point filtering keeps each texel; bilinear filtering blends the texels
+  // near their border. Pixel 30 lies 0.45 texels from the first texel's
+  // center toward the second.
+  setTextureFilter(texture, TextureFilter.Point);
+  let screen = drawn(() => { drawTexturePro(texture, rec(0, 0, 2, 1), rec(0, 0, 64, 32), v2(0, 0), 0, WHITE); });
+  expect(getImageColor(screen, 30, 16) == RED && getImageColor(screen, 33, 16) == BLUE, "SetTextureFilter point keeps the texels");
+  screen.close();
+  setTextureFilter(texture, TextureFilter.Bilinear);
+  screen = drawn(() => { drawTexturePro(texture, rec(0, 0, 2, 1), rec(0, 0, 64, 32), v2(0, 0), 0, WHITE); });
+  const blended = getImageColor(screen, 30, 16);
+  expect(blended.r < 230 && blended.b > 25, "SetTextureFilter bilinear blends the texels");
+  screen.close();
+  setTextureFilter(texture, TextureFilter.Point);
+
+  unloadTexture(texture);
+  return ok();
+}
+
+function drawn(draw: () => void): Image {
+  beginDrawing();
+  clearBackground(BLACK);
+  draw();
+  endDrawing();
+  return loadImageFromScreen();
+}
+
+function checkFileCounts(directory: bstring): void {
+  const root = filepath.Join(directory, "counted");
+  const nested = filepath.Join(root, "nested");
+  makeDirectory(nested);
+  saveFileText(filepath.Join(root, "a.txt"), "a");
+  saveFileText(filepath.Join(root, "b.png"), "b");
+  saveFileText(filepath.Join(nested, "c.txt"), "c");
+  expectInt(int64(getDirectoryFileCountEx(root, ".txt", false)), 1, "GetDirectoryFileCountEx with a filter");
+  expectInt(int64(getDirectoryFileCountEx(root, ".txt", true)), 2, "GetDirectoryFileCountEx scanning subdirectories");
+}

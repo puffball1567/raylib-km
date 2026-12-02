@@ -1,0 +1,44 @@
+// Drawing for the Pong example.
+
+import {
+  DARKBLUE,
+  DARKGRAY,
+  LIGHTGRAY,
+  MAROON,
+  RAYWHITE,
+  clearBackground,
+  drawCircleV,
+  drawLine,
+  drawRectangleRec,
+  drawText,
+  measureText,
+} from "../../raylib";
+import { Game, SCREEN_HEIGHT, SCREEN_WIDTH, BALL_RADIUS } from "./game";
+import go strconv from "strconv";
+
+export const BACKGROUND = RAYWHITE;
+export const PLAYER_COLOR = DARKBLUE;
+export const CPU_COLOR = MAROON;
+export const BALL_COLOR = DARKGRAY;
+
+export function drawGame(game: Game): void {
+  clearBackground(BACKGROUND);
+  drawLine(SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT, LIGHTGRAY);
+  drawRectangleRec(game.player, PLAYER_COLOR);
+  drawRectangleRec(game.cpu, CPU_COLOR);
+  drawCircleV(game.ball, BALL_RADIUS, BALL_COLOR);
+  drawCentered(strconv.Itoa(game.playerScore), SCREEN_WIDTH / 4, 20, 40);
+  drawCentered(strconv.Itoa(game.cpuScore), SCREEN_WIDTH * 3 / 4, 20, 40);
+  if (game.finished()) {
+    let message = "CPU WINS";
+    if (game.playerScore > game.cpuScore) {
+      message = "YOU WIN";
+    }
+    drawCentered(message, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 40, 40);
+    drawCentered("Press R to restart", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 + 10, 20);
+  }
+}
+
+function drawCentered(text: bstring, centerX: int32, y: int32, fontSize: int32): void {
+  drawText(text, centerX - measureText(text, fontSize) / 2, y, fontSize, DARKGRAY);
+}

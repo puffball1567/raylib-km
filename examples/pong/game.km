@@ -1,0 +1,117 @@
+// Game state and rules. This module does not call raylib, so the rules can be
+// tested without a window.
+
+import { Rectangle, Vector2 } from "../../raylib";
+
+export const SCREEN_WIDTH: int32 = 800;
+export const SCREEN_HEIGHT: int32 = 450;
+export const PADDLE_WIDTH: float32 = 12;
+export const PADDLE_HEIGHT: float32 = 80;
+export const BALL_RADIUS: float32 = 8;
+export const PLAYER_SPEED: float32 = 360;
+export const CPU_SPEED: float32 = 260;
+export const BALL_SPEED: float32 = 300;
+export const WINNING_SCORE: int = 5;
+
+export struct Game {
+  public player: Rectangle;
+  public cpu: Rectangle;
+  public ball: Vector2;
+  public velocity: Vector2;
+  public playerScore: int;
+  public cpuScore: int;
+
+  // Advances the game by dt seconds. up and down are the player's controls.
+  public pointer function update(dt: float32, up: boolean, down: boolean): void {
+    if (this.finished()) {
+      return;
+    }
+    if (up) {
+      this.player.y -= PLAYER_SPEED * dt;
+    }
+    if (down) {
+      this.player.y += PLAYER_SPEED * dt;
+    }
+    this.player.y = clampPaddle(this.player.y);
+
+    const target = this.ball.y - PADDLE_HEIGHT / 2;
+    if (this.cpu.y < target) {
+      this.cpu.y = min(this.cpu.y + CPU_SPEED * dt, target);
+    } else {
+      this.cpu.y = max(this.cpu.y - CPU_SPEED * dt, target);
+    }
+    this.cpu.y = clampPaddle(this.cpu.y);
+
+    this.ball.x += this.velocity.x * dt;
+    this.ball.y += this.velocity.y * dt;
+
+    if (this.ball.y - BALL_RADIUS < 0) {
+      this.ball.y = BALL_RADIUS;
+      this.velocity.y = -this.velocity.y;
+    }
+    if (this.ball.y + BALL_RADIUS > float32(SCREEN_HEIGHT)) {
+      this.ball.y = float32(SCREEN_HEIGHT) - BALL_RADIUS;
+      this.velocity.y = -this.velocity.y;
+    }
+
+    if (this.velocity.x < 0 && hits(this.ball, this.player)) {
+      this.ball.x = this.player.x + this.player.width + BALL_RADIUS;
+      this.velocity.x = -this.velocity.x;
+    }
+    if (this.velocity.x > 0 && hits(this.ball, this.cpu)) {
+      this.ball.x = this.cpu.x - BALL_RADIUS;
+      this.velocity.x = -this.velocity.x;
+    }
+
+    if (this.ball.x + BALL_RADIUS < 0) {
+      this.cpuScore += 1;
+      this.serve(1);
+    }
+    if (this.ball.x - BALL_RADIUS > float32(SCREEN_WIDTH)) {
+      this.playerScore += 1;
+      this.serve(-1);
+    }
+  }
+
+  // Places the ball in the center, moving toward direction (1 or -1).
+  public pointer function serve(direction: float32): void {
+    this.ball = Vector2 { x: float32(SCREEN_WIDTH) / 2, y: float32(SCREEN_HEIGHT) / 2 };
+    this.velocity = Vector2 { x: BALL_SPEED * direction, y: BALL_SPEED * 0.6 };
+  }
+
+  public function finished(): boolean {
+    return this.playerScore >= WINNING_SCORE || this.cpuScore >= WINNING_SCORE;
+  }
+}
+
+export function newGame(): Game {
+  const paddleY = (float32(SCREEN_HEIGHT) - PADDLE_HEIGHT) / 2;
+  let game = Game {
+    player: Rectangle { x: 24, y: paddleY, width: PADDLE_WIDTH, height: PADDLE_HEIGHT },
+    cpu: Rectangle {
+      x: float32(SCREEN_WIDTH) - 24 - PADDLE_WIDTH,
+      y: paddleY,
+      width: PADDLE_WIDTH,
+      height: PADDLE_HEIGHT,
+    },
+    ball: Vector2 { x: 0, y: 0 },
+    velocity: Vector2 { x: 0, y: 0 },
+    playerScore: 0,
+    cpuScore: 0,
+  };
+  game.serve(1);
+  return game;
+}
+
+function clampPaddle(y: float32): float32 {
+  return min(max(y, 0), float32(SCREEN_HEIGHT) - PADDLE_HEIGHT);
+}
+
+// Reports whether the ball overlaps the paddle.
+function hits(ball: Vector2, paddle: Rectangle): boolean {
+  const nearestX = min(max(ball.x, paddle.x), paddle.x + paddle.width);
+  const nearestY = min(max(ball.y, paddle.y), paddle.y + paddle.height);
+  const dx = ball.x - nearestX;
+  const dy = ball.y - nearestY;
+  return dx * dx + dy * dy <= BALL_RADIUS * BALL_RADIUS;
+}

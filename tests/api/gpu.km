@@ -1,0 +1,418 @@
+// Rendering and window checks that need a real window and OpenGL. The
+// software renderer used by the default test run runs no shaders, ignores
+// blend modes, texture wrapping and mipmaps, flips the scissor rectangle,
+// draws no points or polygons, and cannot read textures back or build
+// cubemaps; the memory
+// platform has no monitors or keyboard layout. scripts/test_desktop.sh runs these checks.
+
+import {
+  BLACK,
+  BLUE,
+  BlendMode,
+  Shader,
+  ShaderUniformDataType,
+  ConfigFlags,
+  KeyboardKey,
+  Camera3D,
+  CameraProjection,
+  Color,
+  CubemapLayout,
+  Image,
+  MAROON,
+  Matrix,
+  RAYWHITE,
+  RED,
+  TextureFilter,
+  TextureWrap,
+  WHITE,
+  beginBlendMode,
+  beginDrawing,
+  beginMode3D,
+  beginScissorMode,
+  beginShaderMode,
+  endShaderMode,
+  getShaderLocation,
+  getShaderLocationAttrib,
+  isShaderValid,
+  loadShader,
+  loadShaderFromMemory,
+  saveFileText,
+  setShaderValue,
+  setShaderValueInt,
+  setShaderValueMatrix,
+  setShaderValueTexture,
+  setShaderValueUint,
+  setShaderValueV,
+  unloadShader,
+  clearBackground,
+  drawMesh,
+  drawPoint3D,
+  drawPoly,
+  drawRectangle,
+  drawTexturePro,
+  endBlendMode,
+  endDrawing,
+  endMode3D,
+  endScissorMode,
+  genImageChecked,
+  genImageColor,
+  genMeshCube,
+  genMeshPlane,
+  genTextureMipmaps,
+  clearWindowState,
+  getCurrentMonitor,
+  getKeyName,
+  getWindowHandle,
+  getMonitorPhysicalHeight,
+  getMonitorPhysicalWidth,
+  getWindowScaleDPI,
+  isWindowState,
+  setWindowState,
+  getImageColor,
+  getMonitorCount,
+  getMonitorHeight,
+  getMonitorName,
+  getMonitorRefreshRate,
+  getMonitorWidth,
+  imageDrawPixel,
+  isMaterialValid,
+  isModelValid,
+  isTextureValid,
+  loadImageFromScreen,
+  loadImageFromTexture,
+  loadMaterialDefault,
+  loadModelFromMesh,
+  loadTextureCubemap,
+  loadTextureFromImage,
+  setTextureFilter,
+  setTextureWrap,
+  unloadMaterial,
+  unloadModel,
+  unloadTexture,
+  updateMeshBuffer,
+  textFormat,
+} from "../../raylib";
+import { describeColor, expect, expectInt, expectText, rec, v2, v3 } from "./check";
+import go math from "math";
+import go filepath from "path/filepath";
+import go strings from "strings";
+
+const BACKGROUND = RAYWHITE;
+
+const IDENTITY = Matrix {
+  m0: 1, m4: 0, m8: 0, m12: 0,
+  m1: 0, m5: 1, m9: 0, m13: 0,
+  m2: 0, m6: 0, m10: 1, m14: 0,
+  m3: 0, m7: 0, m11: 0, m15: 1,
+};
+
+// Looks down the y axis onto the xz plane.
+const ABOVE = Camera3D {
+  position: v3(0, 10, 0),
+  target: v3(0, 0, 0),
+  up: v3(0, 0, -1),
+  fovy: 45,
+  projection: CameraProjection.Perspective,
+};
+
+function render(background: Color, draw: () => void): Image {
+  beginDrawing();
+  clearBackground(background);
+  draw();
+  endDrawing();
+  return loadImageFromScreen();
+}
+
+function drawnNear(image: Image, x: int32, y: int32, radius: int32, background: Color): boolean {
+  for (let py = y - radius; py <= y + radius; py++) {
+    for (let px = x - radius; px <= x + radius; px++) {
+      if (getImageColor(image, px, py) != background) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function checkGpu(directory: bstring): Result<void> {
+  checkShaders(directory)?;
+  checkBlendModes();
+  checkScissor();
+  checkPointsAndPolygons();
+  checkTextureReadBack()?;
+  checkTextureWrap()?;
+  checkMipmaps()?;
+  checkCubemap()?;
+  checkValidity();
+  checkMeshBuffer();
+  checkMonitors();
+  checkWindow();
+  return ok();
+}
+
+function checkBlendModes(): void {
+  const dark = Color { r: 100, g: 0, b: 0, a: 255 };
+  const green = Color { r: 0, g: 100, b: 0, a: 255 };
+  let frame = render(dark, () => { drawRectangle(0, 0, 50, 50, green); });
+  expect(getImageColor(frame, 10, 10) == green, "the alpha blend mode replaces opaque pixels");
+  frame.close();
+
+  frame = render(dark, () => {
+    beginBlendMode(BlendMode.Additive);
+    drawRectangle(0, 0, 50, 50, green);
+    endBlendMode();
+    drawRectangle(60, 0, 50, 50, green);
+  });
+  const added = getImageColor(frame, 10, 10);
+  expect(added.r >= 98 && added.r <= 102 && added.g >= 98 && added.g <= 102 && added.b == 0, "BeginBlendMode additive adds the colors: got " + describeColor(added));
+  expect(getImageColor(frame, 70, 10) == green, "EndBlendMode restores the alpha blend mode");
+  frame.close();
+}
+
+function checkScissor(): void {
+  // The scissor rectangle is in screen coordinates, with y growing down.
+  const frame = render(BACKGROUND, () => {
+    beginScissorMode(10, 20, 30, 40);
+    drawRectangle(0, 0, 320, 240, MAROON);
+    endScissorMode();
+    drawRectangle(200, 200, 10, 10, MAROON);
+  });
+  expect(getImageColor(frame, 20, 30) == MAROON, "BeginScissorMode draws inside the rectangle");
+  expect(getImageColor(frame, 5, 5) == BACKGROUND && getImageColor(frame, 50, 30) == BACKGROUND && getImageColor(frame, 20, 210) == BACKGROUND, "BeginScissorMode clips outside the rectangle");
+  expect(getImageColor(frame, 205, 205) == MAROON, "EndScissorMode stops clipping");
+  frame.close();
+}
+
+function checkPointsAndPolygons(): void {
+  // raylib draws the point as a line 0.1 units long along the z axis, which
+  // has no length on the screen when seen along that axis.
+  let frame = render(BACKGROUND, () => { beginMode3D(ABOVE); drawPoint3D(v3(0, 0, 0), MAROON); endMode3D(); });
+  expect(drawnNear(frame, 160, 120, 2, BACKGROUND) && getImageColor(frame, 5, 5) == BACKGROUND, "DrawPoint3D draws at the projected position");
+  frame.close();
+
+  frame = render(BACKGROUND, () => { drawPoly(v2(160, 120), 6, 30, 0, MAROON); });
+  expect(getImageColor(frame, 160, 120) == MAROON && getImageColor(frame, 180, 120) == MAROON, "DrawPoly fills the polygon");
+  expect(getImageColor(frame, 200, 120) == BACKGROUND && getImageColor(frame, 160, 160) == BACKGROUND, "DrawPoly stays within its radius");
+  frame.close();
+}
+
+function checkTextureReadBack(): Result<void> {
+  const image = genImageColor(2, 2, RED);
+  imageDrawPixel(image, 1, 0, BLUE);
+  imageDrawPixel(image, 0, 1, WHITE);
+  const texture = loadTextureFromImage(image)?;
+  image.close();
+  const back = loadImageFromTexture(texture)?;
+  expect(back.width() == 2 && back.height() == 2, "LoadImageFromTexture keeps the size");
+  expect(getImageColor(back, 0, 0) == RED && getImageColor(back, 1, 0) == BLUE && getImageColor(back, 0, 1) == WHITE && getImageColor(back, 1, 1) == RED, "LoadImageFromTexture reads the pixels");
+  back.close();
+  unloadTexture(texture);
+  return ok();
+}
+
+// A 2x1 texture, red then blue, drawn with a source rectangle twice as wide
+// as the texture: the second copy comes from the wrap mode.
+function checkTextureWrap(): Result<void> {
+  const image = genImageColor(2, 1, RED);
+  imageDrawPixel(image, 1, 0, BLUE);
+  const texture = loadTextureFromImage(image)?;
+  image.close();
+  setTextureFilter(texture, TextureFilter.Point);
+
+  setTextureWrap(texture, TextureWrap.Repeat);
+  let frame = render(BLACK, () => { drawTexturePro(texture, rec(0, 0, 4, 1), rec(0, 0, 64, 16), v2(0, 0), 0, WHITE); });
+  expect(getImageColor(frame, 8, 8) == RED && getImageColor(frame, 24, 8) == BLUE && getImageColor(frame, 40, 8) == RED, "SetTextureWrap repeat repeats the texture");
+  frame.close();
+
+  setTextureWrap(texture, TextureWrap.Clamp);
+  frame = render(BLACK, () => { drawTexturePro(texture, rec(0, 0, 4, 1), rec(0, 0, 64, 16), v2(0, 0), 0, WHITE); });
+  expect(getImageColor(frame, 40, 8) == BLUE && getImageColor(frame, 56, 8) == BLUE, "SetTextureWrap clamp repeats the edge texel");
+  frame.close();
+
+  unloadTexture(texture);
+  return ok();
+}
+
+// A 16x16 checkerboard of single black and white texels, drawn at 2x2 with
+// trilinear filtering, samples the 1x1 mipmap level: the average gray.
+function checkMipmaps(): Result<void> {
+  const image = genImageChecked(16, 16, 1, 1, BLACK, WHITE);
+  let texture = loadTextureFromImage(image)?;
+  image.close();
+  expectInt(int64(texture.mipmaps), 1, "a texture starts with one mipmap level");
+  texture = genTextureMipmaps(texture);
+  expectInt(int64(texture.mipmaps), 5, "GenTextureMipmaps builds the mipmap chain");
+  setTextureFilter(texture, TextureFilter.Trilinear);
+  const frame = render(RED, () => { drawTexturePro(texture, rec(0, 0, 16, 16), rec(0, 0, 2, 2), v2(0, 0), 0, WHITE); });
+  const gray = getImageColor(frame, 0, 0);
+  expect(gray.r > 90 && gray.r < 165 && gray.r == gray.g && gray.g == gray.b, "GenTextureMipmaps averages the texels: got " + describeColor(gray));
+  frame.close();
+  unloadTexture(texture);
+  return ok();
+}
+
+function checkCubemap(): Result<void> {
+  // A 4x3 cross of 8-pixel faces.
+  const image = genImageColor(32, 24, MAROON);
+  const cubemap = loadTextureCubemap(image, CubemapLayout.CrossFourByThree)?;
+  image.close();
+  expect(isTextureValid(cubemap) && cubemap.width == 8 && cubemap.height == 8, "LoadTextureCubemap uses the face size");
+  unloadTexture(cubemap);
+  return ok();
+}
+
+function checkValidity(): void {
+  const model = loadModelFromMesh(genMeshCube(1, 1, 1));
+  expect(isModelValid(model), "IsModelValid for a model uploaded to the GPU");
+  unloadModel(model);
+  const material = loadMaterialDefault();
+  expect(isMaterialValid(material), "IsMaterialValid for the default material");
+  unloadMaterial(material);
+}
+
+// A 2x2 plane seen from above covers the screen center; moving its vertices
+// away in the GPU buffer leaves the center empty.
+function checkMeshBuffer(): void {
+  const mesh = genMeshPlane(2, 2, 1, 1);
+  const material = loadMaterialDefault();
+  const draw = () => { beginMode3D(ABOVE); drawMesh(mesh, material, IDENTITY); endMode3D(); };
+  let frame = render(BLACK, draw);
+  expect(getImageColor(frame, 160, 120) == WHITE, "a plane drawn from above covers the center");
+  frame.close();
+
+  let positions: byte[] = [];
+  for (const _ of int(mesh.vertexCount()) * 3) {
+    const bits = math.Float32bits(100);
+    positions = append(positions, byte(bits), byte(bits >> 8), byte(bits >> 16), byte(bits >> 24));
+  }
+  updateMeshBuffer(mesh, 0, positions, 0);
+  frame = render(BLACK, draw);
+  expect(getImageColor(frame, 160, 120) == BLACK, "UpdateMeshBuffer moves the vertices drawn");
+  frame.close();
+  unloadMaterial(material);
+  mesh.close();
+}
+
+function checkMonitors(): void {
+  const monitor = getCurrentMonitor();
+  expect(getMonitorCount() >= 1 && monitor >= 0 && monitor < getMonitorCount(), "GetMonitorCount and GetCurrentMonitor");
+  expect(getMonitorWidth(monitor) > 0 && getMonitorHeight(monitor) > 0, "GetMonitorWidth and GetMonitorHeight");
+  expect(getMonitorRefreshRate(monitor) > 0, "GetMonitorRefreshRate");
+  expect(getMonitorName(monitor) != "", "GetMonitorName");
+}
+
+// Window functions that keep the hidden window as it is. A hidden window
+// ignores position changes and reports size changes late, so those are not
+// checked.
+function checkWindow(): void {
+  setWindowState(ConfigFlags.WindowAlwaysRun);
+  expect(isWindowState(ConfigFlags.WindowAlwaysRun), "SetWindowState sets the flag");
+  clearWindowState(ConfigFlags.WindowAlwaysRun);
+  expect(!isWindowState(ConfigFlags.WindowAlwaysRun), "ClearWindowState clears the flag");
+
+  const monitor = getCurrentMonitor();
+  expect(getMonitorPhysicalWidth(monitor) > 0 && getMonitorPhysicalHeight(monitor) > 0, "GetMonitorPhysicalWidth and GetMonitorPhysicalHeight");
+  const scale = getWindowScaleDPI();
+  expect(scale.x > 0 && scale.y > 0, "GetWindowScaleDPI");
+
+  expect(getWindowHandle() != 0, "GetWindowHandle returns the native window");
+
+  // The name depends on the keyboard layout; non-printable keys have none.
+  expect(len(getKeyName(KeyboardKey.A)) == 1, "GetKeyName for a printable key");
+  expect(getKeyName(KeyboardKey.Enter) == "", "GetKeyName for a non-printable key");
+}
+
+// A fragment shader whose output is chosen by the uniform mode, so that each
+// kind of uniform decides the color of a drawn rectangle. raylib's default
+// vertex shader is used.
+const FRAGMENT = strings.Join([
+  "#version 330",
+  "in vec2 fragTexCoord;",
+  "in vec4 fragColor;",
+  "uniform int mode;",
+  "uniform uint level;",
+  "uniform vec4 tint;",
+  "uniform float levels[3];",
+  "uniform mat4 transform;",
+  "uniform sampler2D extra;",
+  "out vec4 finalColor;",
+  "void main() {",
+  "    if (mode == 0) finalColor = tint;",
+  "    else if (mode == 1) finalColor = vec4(levels[0], levels[1], levels[2], 1.0);",
+  "    else if (mode == 2) finalColor = vec4(transform[3].xyz, 1.0);",
+  "    else if (mode == 3) finalColor = texture(extra, vec2(0.5));",
+  "    else finalColor = vec4(float(level) / 255.0, 0.0, 0.0, 1.0);",
+  "}",
+  "",
+], "\n");
+
+// Draws a rectangle with the shader in the given mode and returns the color
+// at its center. setup runs after BeginShaderMode.
+function shaded(shader: Shader, mode: int32, setup: () => void): Color {
+  setShaderValueInt(shader, getShaderLocation(shader, "mode"), [mode], ShaderUniformDataType.Int);
+  const frame = render(BLACK, () => {
+    beginShaderMode(shader);
+    setup();
+    drawRectangle(0, 0, 40, 40, WHITE);
+    endShaderMode();
+    drawRectangle(50, 0, 40, 40, WHITE);
+  });
+  const color = getImageColor(frame, 20, 20);
+  expect(getImageColor(frame, 70, 20) == WHITE, "EndShaderMode restores the default shader");
+  frame.close();
+  return color;
+}
+
+function near(color: Color, r: int, g: int, b: int): boolean {
+  return math.Abs(float64(int(color.r) - r)) <= 1 && math.Abs(float64(int(color.g) - g)) <= 1 && math.Abs(float64(int(color.b) - b)) <= 1;
+}
+
+function checkShaders(directory: bstring): Result<void> {
+  const shader = loadShaderFromMemory("", FRAGMENT)?;
+  expect(isShaderValid(shader), "LoadShaderFromMemory compiles the shader");
+  expectText(textFormat("%v", shader), textFormat("Shader{id: %d}", shader.id()), "Shader as text");
+  expect(shader.id() > 0, "a compiled Shader has a program id");
+  expect(getShaderLocation(shader, "tint") >= 0 && getShaderLocation(shader, "missing") == -1, "GetShaderLocation");
+  expect(getShaderLocationAttrib(shader, "vertexPosition") >= 0 && getShaderLocationAttrib(shader, "missing") == -1, "GetShaderLocationAttrib");
+
+  setShaderValue(shader, getShaderLocation(shader, "tint"), [0.2, 0.4, 0.6, 1], ShaderUniformDataType.Vec4);
+  let color = shaded(shader, 0, () => {});
+  expect(near(color, 51, 102, 153), "SetShaderValue sets a vec4: got " + describeColor(color));
+
+  setShaderValueV(shader, getShaderLocation(shader, "levels"), [0.6, 0.4, 0.2], ShaderUniformDataType.Float, 3);
+  color = shaded(shader, 1, () => {});
+  expect(near(color, 153, 102, 51), "SetShaderValueV sets a float array: got " + describeColor(color));
+
+  // The fourth column of the matrix holds m12, m13 and m14.
+  let transform = IDENTITY;
+  transform.m12 = 0.2;
+  transform.m13 = 0.6;
+  transform.m14 = 0.4;
+  setShaderValueMatrix(shader, getShaderLocation(shader, "transform"), transform);
+  color = shaded(shader, 2, () => {});
+  expect(near(color, 51, 153, 102), "SetShaderValueMatrix keeps the matrix layout: got " + describeColor(color));
+
+  const image = genImageColor(1, 1, BLUE);
+  const texture = loadTextureFromImage(image)?;
+  image.close();
+  // raylib releases the texture binding whenever it draws its batch, which
+  // BeginShaderMode does; the texture is set after it.
+  color = shaded(shader, 3, () => { setShaderValueTexture(shader, getShaderLocation(shader, "extra"), texture); });
+  expect(color == BLUE, "SetShaderValueTexture binds the texture: got " + describeColor(color));
+
+  setShaderValueUint(shader, getShaderLocation(shader, "level"), [uint32(128)], ShaderUniformDataType.Uint);
+  color = shaded(shader, 4, () => {});
+  expect(near(color, 128, 0, 0), "SetShaderValueUint sets an unsigned integer: got " + describeColor(color));
+
+  unloadShader(shader);
+  expectText(textFormat("%v", shader), "Shader(closed)", "a closed Shader as text");
+  unloadTexture(texture);
+
+  // An empty file name uses the default vertex shader.
+  const path = filepath.Join(directory, "tint.fs");
+  saveFileText(path, FRAGMENT);
+  const fromFile = loadShader("", path)?;
+  expect(isShaderValid(fromFile) && getShaderLocation(fromFile, "tint") >= 0, "LoadShader reads the shader file");
+  fromFile.close();
+  return ok();
+}

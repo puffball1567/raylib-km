@@ -1,0 +1,429 @@
+// Drawing functions, checked by reading back the rendered frame.
+//
+// Each check draws on a cleared frame and inspects pixels. Filled shapes are
+// checked at an interior pixel and at a pixel just outside; outlines and lines
+// are checked within a small neighborhood because rasterizers may place edges
+// half a pixel apart.
+
+import {
+  BLUE,
+  Camera2D,
+  Camera3D,
+  CameraMode,
+  CameraProjection,
+  Color,
+  Image,
+  MAROON,
+  RAYWHITE,
+  beginDrawing,
+  beginMode2D,
+  beginMode3D,
+  clearBackground,
+  drawCapsule,
+  drawCircle,
+  drawCircleGradient,
+  Vector2,
+  drawSplineSegmentBasis,
+  drawSplineSegmentBezierCubic,
+  drawSplineSegmentBezierQuadratic,
+  drawSplineSegmentCatmullRom,
+  getSplinePointBasis,
+  getSplinePointBezierCubic,
+  getSplinePointBezierQuadratic,
+  getSplinePointCatmullRom,
+  drawCircleLines,
+  drawCircleLinesEx,
+  drawCircleLinesV,
+  drawCircleSector,
+  drawCircleSectorLines,
+  drawCircleSectorLinesEx,
+  drawCircleV,
+  drawCube,
+  drawCubeV,
+  drawCylinder,
+  drawEllipse,
+  drawEllipseLines,
+  drawEllipseLinesEx,
+  drawEllipseLinesV,
+  drawEllipseV,
+  drawFPS,
+  drawLine,
+  drawLineBezier,
+  drawLineDashed,
+  drawLineEx,
+  drawLineV,
+  drawPixel,
+  drawPixelV,
+  drawPolyLines,
+  drawPolyLinesEx,
+  drawRectangle,
+  drawRectangleGradientEx,
+  drawRectangleGradientH,
+  drawRectangleGradientV,
+  drawRectangleLines,
+  drawRectangleLinesEx,
+  drawRectanglePro,
+  drawRectangleRec,
+  drawRectangleRounded,
+  drawRectangleRoundedLines,
+  drawRectangleRoundedLinesEx,
+  drawRectangleV,
+  drawRing,
+  drawRingLines,
+  drawRingLinesEx,
+  drawSphere,
+  drawSphereEx,
+  drawSplineSegmentLinear,
+  drawText,
+  drawTriangle,
+  drawTriangleGradient,
+  drawTriangle3D,
+  drawTriangleLines,
+  drawTriangleLinesEx,
+  endDrawing,
+  endMode2D,
+  endMode3D,
+  getImageColor,
+  getScreenToWorld2D,
+  getWorldToScreen,
+  getWorldToScreen2D,
+  loadImageFromScreen,
+  measureText,
+  updateCamera,
+  updateCameraPro,
+  VrDeviceInfo,
+  beginVrStereoMode,
+  endVrStereoMode,
+  loadVrStereoConfig,
+  unloadVrStereoConfig,
+} from "../../raylib";
+import { colorNear, expect, expectNear, failureCount, keepFailedFrame, rec, throwsRaylibError, v2, v3 } from "./check";
+
+const SHAPE = MAROON;
+const BACKGROUND = RAYWHITE;
+
+// Draws one frame on a cleared background and returns it. The caller closes
+// the image.
+function render(draw: () => void): Image {
+  beginDrawing();
+  clearBackground(BACKGROUND);
+  draw();
+  endDrawing();
+  return loadImageFromScreen();
+}
+
+// Checks that (x, y) has the shape color and (outsideX, outsideY) does not.
+function filled(name: string, draw: () => void, x: int32, y: int32, outsideX: int32, outsideY: int32): void {
+  const before = failureCount();
+  const image = render(draw);
+  expect(getImageColor(image, x, y) == SHAPE, name + " fills its interior");
+  expect(getImageColor(image, outsideX, outsideY) == BACKGROUND, name + " leaves the outside untouched");
+  if (failureCount() != before) {
+    keepFailedFrame(image, name);
+  }
+  image.close();
+}
+
+// Checks that the outline passes near (x, y) and the interior point stays empty.
+function outlined(name: string, draw: () => void, x: int32, y: int32, insideX: int32, insideY: int32): void {
+  const before = failureCount();
+  const image = render(draw);
+  expect(colorNear(image, x, y, 1, SHAPE), name + " draws its outline");
+  expect(getImageColor(image, insideX, insideY) == BACKGROUND, name + " leaves the interior empty");
+  if (failureCount() != before) {
+    keepFailedFrame(image, name);
+  }
+  image.close();
+}
+
+// Checks that a curve drawn by draw passes through point and leaves the
+// area 30 pixels below it empty.
+function segment(name: string, draw: () => void, point: Vector2): void {
+  const image = render(draw);
+  const x = int32(point.x);
+  const y = int32(point.y);
+  expect(colorNear(image, x, y, 2, SHAPE), name + " passes through the curve's midpoint");
+  expect(getImageColor(image, x, y + 30) == BACKGROUND, name + " leaves the area below the curve empty");
+  image.close();
+}
+
+function anyPixelDiffers(image: Image, x: int32, y: int32, width: int32, height: int32): boolean {
+  for (let py = y; py < y + height; py++) {
+    for (let px = x; px < x + width; px++) {
+      if (getImageColor(image, px, py) != BACKGROUND) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function checkShapes(): void {
+  let image = render(() => {
+    drawPixel(5, 5, SHAPE);
+    drawPixelV(v2(9, 5), SHAPE);
+  });
+  expect(getImageColor(image, 5, 5) == SHAPE, "DrawPixel");
+  expect(getImageColor(image, 9, 5) == SHAPE, "DrawPixelV");
+  expect(getImageColor(image, 7, 5) == BACKGROUND, "DrawPixel draws one pixel");
+  image.close();
+
+  image = render(() => {
+    drawLine(10, 20, 110, 20, SHAPE);
+    drawLineV(v2(10, 40), v2(110, 40), SHAPE);
+    drawLineEx(v2(10, 60), v2(110, 60), 6, SHAPE);
+    drawLineBezier(v2(10, 80), v2(110, 80), 3, SHAPE);
+    drawLineDashed(v2(10, 100), v2(110, 100), 10, 10, SHAPE);
+    drawSplineSegmentLinear(v2(10, 120), v2(110, 120), 4, SHAPE);
+  });
+  expect(colorNear(image, 60, 20, 1, SHAPE), "DrawLine");
+  expect(colorNear(image, 60, 40, 1, SHAPE), "DrawLineV");
+  expect(getImageColor(image, 60, 60) == SHAPE, "DrawLineEx");
+  expect(colorNear(image, 60, 80, 2, SHAPE), "DrawLineBezier");
+  expect(colorNear(image, 15, 100, 1, SHAPE), "DrawLineDashed draws a dash");
+  expect(!colorNear(image, 25, 100, 1, SHAPE), "DrawLineDashed leaves a gap");
+  expect(getImageColor(image, 60, 120) == SHAPE, "DrawSplineSegmentLinear");
+  expect(getImageColor(image, 60, 30) == BACKGROUND, "lines stay on their rows");
+  image.close();
+
+  // Spline segments pass through the points that the GetSplinePoint
+  // functions compute.
+  const s1 = v2(20, 150);
+  const s2 = v2(60, 60);
+  const s3 = v2(140, 60);
+  const s4 = v2(180, 150);
+  segment("DrawSplineSegmentBasis", () => { drawSplineSegmentBasis(s1, s2, s3, s4, 4, SHAPE); }, getSplinePointBasis(s1, s2, s3, s4, 0.5));
+  segment("DrawSplineSegmentCatmullRom", () => { drawSplineSegmentCatmullRom(s1, s2, s3, s4, 4, SHAPE); }, getSplinePointCatmullRom(s1, s2, s3, s4, 0.5));
+  segment("DrawSplineSegmentBezierQuadratic", () => { drawSplineSegmentBezierQuadratic(s1, s2, s4, 4, SHAPE); }, getSplinePointBezierQuadratic(s1, s2, s4, 0.5));
+  segment("DrawSplineSegmentBezierCubic", () => { drawSplineSegmentBezierCubic(s1, s2, s3, s4, 4, SHAPE); }, getSplinePointBezierCubic(s1, s2, s3, s4, 0.5));
+
+  filled("DrawCircle", () => { drawCircle(100, 100, 20, SHAPE); }, 100, 100, 125, 100);
+  filled("DrawCircleV", () => { drawCircleV(v2(100, 100), 20, SHAPE); }, 110, 100, 100, 125);
+  filled("DrawCircleSector", () => { drawCircleSector(v2(100, 100), 20, 0, 90, 16, SHAPE); }, 108, 108, 92, 92);
+  filled("DrawEllipse", () => { drawEllipse(100, 100, 30, 10, SHAPE); }, 120, 100, 100, 115);
+  filled("DrawEllipseV", () => { drawEllipseV(v2(100, 100), 10, 30, SHAPE); }, 100, 120, 115, 100);
+  filled("DrawRing", () => { drawRing(v2(100, 100), 10, 20, 0, 360, 36, SHAPE); }, 115, 100, 100, 100);
+  filled("DrawRectangle", () => { drawRectangle(10, 10, 20, 20, SHAPE); }, 20, 20, 35, 20);
+  filled("DrawRectangleV", () => { drawRectangleV(v2(10, 10), v2(20, 20), SHAPE); }, 20, 20, 20, 35);
+  filled("DrawRectangleRec", () => { drawRectangleRec(rec(10, 10, 20, 20), SHAPE); }, 25, 25, 5, 5);
+  filled("DrawRectanglePro", () => { drawRectanglePro(rec(50, 50, 20, 20), v2(10, 10), 45, SHAPE); }, 50, 50, 50, 30);
+  filled("DrawRectangleRounded", () => { drawRectangleRounded(rec(10, 10, 40, 40), 0.8, 8, SHAPE); }, 30, 30, 11, 11);
+  filled("DrawTriangle", () => { drawTriangle(v2(50, 10), v2(10, 90), v2(90, 90), SHAPE); }, 50, 60, 15, 15);
+  filled("DrawTriangleGradient", () => { drawTriangleGradient(v2(50, 10), v2(10, 90), v2(90, 90), SHAPE, SHAPE, SHAPE); }, 50, 60, 15, 15);
+
+  outlined("DrawCircleLines", () => { drawCircleLines(100, 100, 20, SHAPE); }, 120, 100, 100, 100);
+  outlined("DrawCircleLinesV", () => { drawCircleLinesV(v2(100, 100), 20, SHAPE); }, 100, 120, 100, 100);
+  outlined("DrawCircleSectorLines", () => { drawCircleSectorLines(v2(100, 100), 20, 0, 90, 16, SHAPE); }, 110, 100, 90, 90);
+  outlined("DrawEllipseLines", () => { drawEllipseLines(100, 100, 30, 10, SHAPE); }, 130, 100, 100, 100);
+  outlined("DrawEllipseLinesV", () => { drawEllipseLinesV(v2(100, 100), 30, 10, SHAPE); }, 70, 100, 100, 100);
+  outlined("DrawRingLines", () => { drawRingLines(v2(100, 100), 10, 20, 0, 360, 36, SHAPE); }, 120, 100, 100, 115);
+  outlined("DrawRectangleLines", () => { drawRectangleLines(10, 10, 40, 40, SHAPE); }, 10, 30, 30, 30);
+  outlined("DrawRectangleLinesEx", () => { drawRectangleLinesEx(rec(10, 10, 40, 40), 3, SHAPE); }, 11, 30, 30, 30);
+  outlined("DrawRectangleRoundedLines", () => { drawRectangleRoundedLines(rec(10, 10, 40, 40), 0.5, 8, SHAPE); }, 30, 10, 30, 30);
+  image = render(() => { drawRectangleRoundedLinesEx(rec(10, 10, 40, 40), 0.5, 8, 3, SHAPE); });
+  expect(colorNear(image, 30, 10, 3, SHAPE), "DrawRectangleRoundedLinesEx draws its outline");
+  expect(getImageColor(image, 30, 30) == BACKGROUND, "DrawRectangleRoundedLinesEx leaves the interior empty");
+  image.close();
+  outlined("DrawTriangleLines", () => { drawTriangleLines(v2(50, 10), v2(10, 90), v2(90, 90), SHAPE); }, 50, 90, 50, 60);
+  // The thick outlines grow inward from the shape's edge. DrawRingLinesEx
+  // also draws the end line at 0 degrees of a full ring, so its interior is
+  // checked at 90 degrees.
+  outlined("DrawCircleLinesEx", () => { drawCircleLinesEx(v2(100, 100), 20, 6, SHAPE); }, 117, 100, 100, 100);
+  outlined("DrawCircleSectorLinesEx", () => { drawCircleSectorLinesEx(v2(100, 100), 20, 0, 90, 16, 6, SHAPE); }, 112, 112, 90, 90);
+  outlined("DrawEllipseLinesEx", () => { drawEllipseLinesEx(v2(100, 100), 30, 10, 3, SHAPE); }, 128, 100, 100, 100);
+  outlined("DrawRingLinesEx", () => { drawRingLinesEx(v2(100, 100), 10, 20, 0, 360, 36, 3, SHAPE); }, 119, 100, 100, 115);
+  outlined("DrawTriangleLinesEx", () => { drawTriangleLinesEx(v2(50, 10), v2(10, 90), v2(90, 90), 4, SHAPE); }, 50, 88, 50, 60);
+  image = render(() => { drawTriangleGradient(v2(50, 10), v2(10, 90), v2(90, 90), SHAPE, BLUE, BLUE); });
+  expect(nearer(getImageColor(image, 50, 16), SHAPE, BLUE), "DrawTriangleGradient is the first color near the first vertex");
+  expect(nearer(getImageColor(image, 50, 86), BLUE, SHAPE), "DrawTriangleGradient is the other colors near the opposite edge");
+  image.close();
+  outlined("DrawPolyLines", () => { drawPolyLines(v2(100, 100), 6, 20, 0, SHAPE); }, 120, 100, 100, 100);
+  outlined("DrawPolyLinesEx", () => { drawPolyLinesEx(v2(100, 100), 6, 20, 0, 3, SHAPE); }, 119, 100, 100, 100);
+
+  image = render(() => {
+    drawCircleGradient(v2(100, 100), 20, SHAPE, BLUE);
+    drawRectangleGradientV(10, 10, 20, 40, SHAPE, BLUE);
+    drawRectangleGradientH(40, 10, 40, 20, SHAPE, BLUE);
+    drawRectangleGradientEx(rec(200, 10, 40, 40), SHAPE, SHAPE, BLUE, BLUE);
+  });
+  expect(isBetween(getImageColor(image, 100, 100), SHAPE, BLUE), "DrawCircleGradient center");
+  expect(nearer(getImageColor(image, 20, 12), SHAPE, BLUE), "DrawRectangleGradientV top is the top color");
+  expect(nearer(getImageColor(image, 20, 47), BLUE, SHAPE), "DrawRectangleGradientV bottom is the bottom color");
+  expect(nearer(getImageColor(image, 42, 20), SHAPE, BLUE), "DrawRectangleGradientH left is the left color");
+  expect(nearer(getImageColor(image, 78, 20), BLUE, SHAPE), "DrawRectangleGradientH right is the right color");
+  expect(nearer(getImageColor(image, 202, 30), SHAPE, BLUE), "DrawRectangleGradientEx left corners");
+  expect(nearer(getImageColor(image, 238, 30), BLUE, SHAPE), "DrawRectangleGradientEx right corners");
+  image.close();
+
+  image = render(() => {
+    drawText("Hi", 10, 10, 20, SHAPE);
+    drawFPS(100, 10);
+  });
+  expect(anyPixelDiffers(image, 10, 10, 30, 20), "DrawText draws glyphs");
+  expect(anyPixelDiffers(image, 100, 10, 80, 20), "DrawFPS draws text");
+  image.close();
+  expect(measureText("Hi", 20) > 0, "MeasureText is positive");
+  expect(measureText("Hello world", 20) > measureText("Hello", 20), "MeasureText grows with the text");
+}
+
+// Reports whether every channel of color lies between the two endpoints.
+function isBetween(color: Color, a: Color, b: Color): boolean {
+  return within(color.r, a.r, b.r) && within(color.g, a.g, b.g) && within(color.b, a.b, b.b) && color != BACKGROUND;
+}
+
+function within(value: byte, a: byte, b: byte): boolean {
+  return (value >= min(a, b)) && (value <= max(a, b));
+}
+
+// Reports whether color is closer to target than to other.
+function nearer(color: Color, target: Color, other: Color): boolean {
+  return distance(color, target) < distance(color, other);
+}
+
+function distance(a: Color, b: Color): int {
+  const dr = int(a.r) - int(b.r);
+  const dg = int(a.g) - int(b.g);
+  const db = int(a.b) - int(b.b);
+  return dr * dr + dg * dg + db * db;
+}
+
+export function checkModes(): void {
+  // A 2D camera whose target is 50 pixels left of the origin moves drawings
+  // 50 pixels right.
+  const camera = Camera2D { offset: v2(0, 0), target: v2(-50, 0), rotation: 0, zoom: 1 };
+  let image = render(() => {
+    beginMode2D(camera);
+    drawRectangle(0, 0, 10, 10, SHAPE);
+    endMode2D();
+  });
+  expect(getImageColor(image, 55, 5) == SHAPE, "BeginMode2D applies the camera");
+  expect(getImageColor(image, 5, 5) == BACKGROUND, "BeginMode2D moves drawings away from the origin");
+  image.close();
+  const screen = getWorldToScreen2D(v2(0, 0), camera);
+  expectNear(float64(screen.x), 50, 0.001, "GetWorldToScreen2D x");
+  const world = getScreenToWorld2D(v2(50, 0), camera);
+  expectNear(float64(world.x), 0, 0.001, "GetScreenToWorld2D x");
+}
+
+// Checks a 3D shape at the screen center. Shared edges of the generated
+// triangles can blend at single pixels, so the center color is compared by
+// distance rather than for equality.
+function solid3D(name: string, draw: () => void, x: int32, y: int32): void {
+  const before = failureCount();
+  const image = render(draw);
+  expect(nearer(getImageColor(image, x, y), SHAPE, BACKGROUND), name + " covers the screen center");
+  expect(getImageColor(image, 5, 5) == BACKGROUND, name + " leaves the corners untouched");
+  if (failureCount() != before) {
+    keepFailedFrame(image, name);
+  }
+  image.close();
+}
+
+export function check3D(width: int32, height: int32): void {
+  const camera = Camera3D {
+    position: v3(0, 0, 10),
+    target: v3(0, 0, 0),
+    up: v3(0, 1, 0),
+    fovy: 45,
+    projection: CameraProjection.Perspective,
+  };
+  const centerX = width / 2;
+  const centerY = height / 2;
+  const projected = getWorldToScreen(v3(0, 0, 0), camera);
+  expectNear(float64(projected.x), float64(centerX), 0.5, "GetWorldToScreen x");
+  expectNear(float64(projected.y), float64(centerY), 0.5, "GetWorldToScreen y");
+
+  solid3D("DrawCube", () => { beginMode3D(camera); drawCube(v3(0, 0, 0), 2, 2, 2, SHAPE); endMode3D(); }, centerX, centerY);
+  solid3D("DrawCubeV", () => { beginMode3D(camera); drawCubeV(v3(0, 0, 0), v3(2, 2, 2), SHAPE); endMode3D(); }, centerX, centerY);
+  solid3D("DrawSphere", () => { beginMode3D(camera); drawSphere(v3(0, 0, 0), 1, SHAPE); endMode3D(); }, centerX, centerY);
+  solid3D("DrawSphereEx", () => { beginMode3D(camera); drawSphereEx(v3(0, 0, 0), 1, 8, 8, SHAPE); endMode3D(); }, centerX, centerY);
+  solid3D("DrawCylinder", () => { beginMode3D(camera); drawCylinder(v3(0, -1, 0), 1, 1, 2, 16, SHAPE); endMode3D(); }, centerX, centerY);
+  solid3D("DrawCapsule", () => { beginMode3D(camera); drawCapsule(v3(0, -1, 0), v3(0, 1, 0), 0.5, 8, 8, SHAPE); endMode3D(); }, centerX, centerY);
+  solid3D("DrawTriangle3D", () => { beginMode3D(camera); drawTriangle3D(v3(-1, -1, 0), v3(1, -1, 0), v3(0, 1, 0), SHAPE); endMode3D(); }, centerX, centerY);
+}
+
+export function checkCameraUpdates(): void {
+  const camera = Camera3D {
+    position: v3(0, 0, 10),
+    target: v3(0, 0, 0),
+    up: v3(0, 1, 0),
+    fovy: 45,
+    projection: CameraProjection.Perspective,
+  };
+
+  // UpdateCameraPro: moving forward moves the position and the target.
+  const moved = updateCameraPro(camera, v3(2, 0, 0), v3(0, 0, 0), 0);
+  expectNear(float64(moved.position.z), 8, 1e-4, "UpdateCameraPro moves forward");
+  expectNear(float64(moved.target.z), -2, 1e-4, "UpdateCameraPro moves the target with the camera");
+  expectNear(float64(camera.position.z), 10, 0, "UpdateCameraPro leaves the camera passed in unchanged");
+  const zoomed = updateCameraPro(camera, v3(0, 0, 0), v3(0, 0, 0), -4);
+  expectNear(float64(zoomed.position.z), 6, 1e-4, "UpdateCameraPro zooms towards the target");
+  expectNear(float64(zoomed.target.z), 0, 1e-4, "UpdateCameraPro keeps the target when zooming");
+  const turned = updateCameraPro(camera, v3(0, 0, 0), v3(90, 0, 0), 0);
+  expectNear(float64(turned.target.x), 10, 1e-3, "UpdateCameraPro turns right for a positive yaw");
+  expectNear(float64(turned.target.z), 10, 1e-3, "UpdateCameraPro turns around the position");
+  let zero: float32 = 0;
+  const nan = zero / zero;
+  expect(throwsRaylibError(() => { const _ = updateCameraPro(camera, v3(0, 0, 0), v3(0, 0, 0), nan); }), "UpdateCameraPro rejects a NaN zoom");
+
+  // UpdateCamera: the custom mode leaves the camera alone, and the orbital
+  // mode turns the position around the target at the same distance.
+  const custom = updateCamera(camera, CameraMode.Custom);
+  expect(custom.position == camera.position && custom.target == camera.target, "UpdateCamera custom mode leaves the camera unchanged");
+  const orbit = updateCamera(camera, CameraMode.Orbital);
+  const x = float64(orbit.position.x);
+  const z = float64(orbit.position.z);
+  expectNear(x * x + z * z, 100, 1e-2, "UpdateCamera orbital mode keeps the distance to the target");
+  expectNear(float64(orbit.position.y), 0, 1e-4, "UpdateCamera orbital mode turns around the up vector");
+  expect(throwsRaylibError(() => { const _ = updateCamera(camera, CameraMode(9)); }), "UpdateCamera rejects an unknown mode");
+}
+
+export function checkVrStereo(): void {
+  // The Oculus Rift CV1 parameters of raylib's VR simulator example.
+  const device = VrDeviceInfo {
+    hResolution: 2160,
+    vResolution: 1200,
+    hScreenSize: 0.133793,
+    vScreenSize: 0.0669,
+    eyeToScreenDistance: 0.041,
+    lensSeparationDistance: 0.07,
+    interpupillaryDistance: 0.07,
+    lensDistortionValues: [1.0, 0.22, 0.24, 0.0],
+    chromaAbCorrection: [0.996, -0.004, 1.014, 0.0],
+  };
+  const config = loadVrStereoConfig(device);
+  // The lens shift is (hScreenSize / 4 - lensSeparationDistance / 2) /
+  // hScreenSize, and the aspect ratio of one eye is 1080 / 1200.
+  const lensShift = (0.133793 * 0.25 - 0.035) / 0.133793;
+  expectNear(float64(config.leftLensCenter[0]), 0.25 + lensShift, 1e-5, "LoadVrStereoConfig left lens center");
+  expectNear(float64(config.rightLensCenter[0]), 0.75 - lensShift, 1e-5, "LoadVrStereoConfig right lens center");
+  expectNear(float64(config.leftScreenCenter[1]), 0.5, 0, "LoadVrStereoConfig screen center");
+  expectNear(float64(config.scaleIn[0]), 4, 1e-6, "LoadVrStereoConfig horizontal scale in");
+  expectNear(float64(config.scaleIn[1]), 2 / 0.9, 1e-5, "LoadVrStereoConfig vertical scale in");
+  expectNear(float64(config.viewOffset[0].m12), 0.035, 1e-6, "LoadVrStereoConfig left eye offset");
+  expectNear(float64(config.viewOffset[1].m12), -0.035, 1e-6, "LoadVrStereoConfig right eye offset");
+  expectNear(float64(config.viewOffset[0].m13), 0.075, 1e-6, "LoadVrStereoConfig eye height");
+  expect(config.projection[0] != config.projection[1], "LoadVrStereoConfig gives each eye its own projection");
+
+  // Values that raylib divides by, and a lens distortion of 0 that makes
+  // the scale infinite.
+  let flat = device;
+  flat.vResolution = 0;
+  expect(throwsRaylibError(() => { const _ = loadVrStereoConfig(flat); }), "LoadVrStereoConfig rejects a vertical resolution of 0");
+  flat = device;
+  flat.hScreenSize = 0;
+  expect(throwsRaylibError(() => { const _ = loadVrStereoConfig(flat); }), "LoadVrStereoConfig rejects a screen width of 0");
+  flat = device;
+  flat.lensDistortionValues = [0, 0, 0, 0];
+  expect(throwsRaylibError(() => { const _ = loadVrStereoConfig(flat); }), "LoadVrStereoConfig rejects an infinite result");
+  flat = device;
+  flat.chromaAbCorrection = [1, 0, 1];
+  expect(throwsRaylibError(() => { const _ = loadVrStereoConfig(flat); }), "LoadVrStereoConfig rejects arrays of the wrong length");
+
+  beginVrStereoMode(config);
+  endVrStereoMode();
+  let broken = config;
+  broken.scale = [1];
+  expect(throwsRaylibError(() => { beginVrStereoMode(broken); }), "BeginVrStereoMode rejects arrays of the wrong length");
+  unloadVrStereoConfig(config);
+}

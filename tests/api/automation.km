@@ -1,0 +1,109 @@
+// Automation events: playing input events, recording them, and exporting
+// and loading event lists.
+
+import {
+  AutomationEvent,
+  AutomationEventType,
+  KeyboardKey,
+  beginDrawing,
+  endDrawing,
+  exportAutomationEventList,
+  getAutomationEvents,
+  isKeyDown,
+  loadAutomationEventList,
+  playAutomationEvent,
+  saveFileText,
+  setAutomationEventBaseFrame,
+  setAutomationEventList,
+  startAutomationEventRecording,
+  stopAutomationEventRecording,
+} from "../../raylib";
+import { expect, expectInt, throwsRaylibError } from "./check";
+import go filepath from "path/filepath";
+import go strings from "strings";
+
+function keyEvent(type: AutomationEventType, key: KeyboardKey): AutomationEvent {
+  return AutomationEvent { frame: 0, type: type, params: [int32(key)] };
+}
+
+export function checkAutomationEvents(directory: bstring): Result<void> {
+  // Recording needs a list to record to.
+  expect(throwsRaylibError(() => { startAutomationEventRecording(); }), "StartAutomationEventRecording rejects a missing list");
+
+  let list = loadAutomationEventList("")?;
+  expectInt(int64(list.count()), 0, "LoadAutomationEventList with no file gives an empty list");
+  expectInt(int64(list.capacity()), 16384, "LoadAutomationEventList capacity");
+
+  // Playing a key event sets the key state.
+  playAutomationEvent(keyEvent(AutomationEventType.InputKeyDown, KeyboardKey.A));
+  expect(isKeyDown(KeyboardKey.A), "PlayAutomationEvent presses the key");
+
+  // While recording, EndDrawing records the pressed key at the base frame.
+  setAutomationEventList(list);
+  setAutomationEventBaseFrame(7);
+  startAutomationEventRecording();
+  beginDrawing();
+  endDrawing();
+  stopAutomationEventRecording();
+  const recorded = getAutomationEvents(list);
+  expect(list.count() > 0 && len(recorded) == int(list.count()), "recording adds events to the list");
+  let found = false;
+  for (const event of recorded) {
+    found = found || (event.type == AutomationEventType.InputKeyDown && event.params[0] == int32(KeyboardKey.A) && event.frame == 7);
+  }
+  expect(found, "the recorded events include the pressed key at the base frame");
+  playAutomationEvent(keyEvent(AutomationEventType.InputKeyUp, KeyboardKey.A));
+  expect(!isKeyDown(KeyboardKey.A), "PlayAutomationEvent releases the key");
+
+  // Export and load back.
+  const path = filepath.Join(directory, "events.txt");
+  expect(exportAutomationEventList(list, path), "ExportAutomationEventList writes the file");
+  const loaded = loadAutomationEventList(path)?;
+  const reloaded = getAutomationEvents(loaded);
+  expect(len(reloaded) == len(recorded), "LoadAutomationEventList reads every exported event");
+  let same = len(reloaded) == len(recorded);
+  for (let i = 0; same && i < len(recorded); i++) {
+    same = reloaded[i].frame == recorded[i].frame && reloaded[i].type == recorded[i].type &&
+      reloaded[i].params[0] == recorded[i].params[0] && reloaded[i].params[1] == recorded[i].params[1];
+  }
+  expect(same, "LoadAutomationEventList reads the exported values");
+  loaded.close();
+
+  // A hand-written file. The long description would overflow raylib's
+  // 64-byte buffer.
+  const written = filepath.Join(directory, "written.txt");
+  const text = "# comment\nc 2\ne 3 2 65 0 0 0 // " + strings.Repeat("x", 300) + "\ne 4 7 -10 20 0 0\n";
+  expect(saveFileText(written, text), "SaveFileText writes the event file");
+  const fromText = loadAutomationEventList(written)?;
+  const events = getAutomationEvents(fromText);
+  expect(len(events) == 2 && events[0].frame == 3 && events[0].params[0] == 65, "LoadAutomationEventList reads the first event");
+  expect(len(events) == 2 && events[1].type == AutomationEventType.InputMousePosition && events[1].params[0] == -10 && events[1].params[1] == 20, "LoadAutomationEventList reads negative parameters");
+  fromText.close();
+
+  // Files that raylib would read past its buffers, or that are malformed.
+  const bad = filepath.Join(directory, "bad.txt");
+  const contents: bstring[] = ["e 1 99 0 0 0 0\n", "e 1 x\n", "e 1 2 3\n", strings.Repeat("e 0 2 65 0 0 0\n", 16385)];
+  for (const content of contents) {
+    expect(saveFileText(bad, content), "SaveFileText writes the malformed file");
+    const [_, err] = loadAutomationEventList(bad);
+    expect(err != nil, "LoadAutomationEventList rejects a malformed or oversized file");
+  }
+  const [_, missing] = loadAutomationEventList(filepath.Join(directory, "missing.txt"));
+  expect(missing != nil, "LoadAutomationEventList fails for a missing file");
+
+  // Event parameters outside raylib's input state arrays.
+  expect(throwsRaylibError(() => { playAutomationEvent(AutomationEvent { frame: 0, type: AutomationEventType.InputKeyDown, params: [512] }); }), "PlayAutomationEvent rejects an unknown key");
+  expect(throwsRaylibError(() => { playAutomationEvent(AutomationEvent { frame: 0, type: AutomationEventType.InputGamepadButtonDown, params: [4, 0] }); }), "PlayAutomationEvent rejects an unknown gamepad");
+  expect(throwsRaylibError(() => { playAutomationEvent(AutomationEvent { frame: 0, type: AutomationEventType(99), params: [] }); }), "PlayAutomationEvent rejects an unknown type");
+  expect(throwsRaylibError(() => { playAutomationEvent(AutomationEvent { frame: 0, type: AutomationEventType.None, params: [0, 0, 0, 0, 0] }); }), "PlayAutomationEvent rejects more than four parameters");
+
+  // Closing the list that is being recorded stops recording.
+  setAutomationEventList(list);
+  startAutomationEventRecording();
+  list.close();
+  beginDrawing();
+  endDrawing();
+  expect(throwsRaylibError(() => { startAutomationEventRecording(); }), "closing the recorded list clears the recording target");
+  expect(throwsRaylibError(() => { setAutomationEventList(list); }), "a closed list is rejected");
+  return ok();
+}

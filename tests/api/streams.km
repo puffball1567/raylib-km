@@ -1,0 +1,126 @@
+// Audio streams fed by the program, and replacing the samples of a sound.
+// Needs the audio device; the memory build plays through miniaudio's null
+// backend, which consumes samples in real time.
+
+import {
+  AudioStream,
+  isAudioStreamPlaying,
+  isAudioStreamProcessed,
+  isAudioStreamValid,
+  loadAudioStream,
+  loadSoundFromWave,
+  loadWaveFromMemory,
+  pauseAudioStream,
+  playAudioStream,
+  resumeAudioStream,
+  setAudioStreamBufferSizeDefault,
+  setAudioStreamPan,
+  setAudioStreamPitch,
+  setAudioStreamVolume,
+  stopAudioStream,
+  unloadAudioStream,
+  updateAudioStream,
+  updateAudioStreamInt16,
+  updateAudioStreamUint8,
+  updateSound,
+} from "../../raylib";
+import { expect, expectInt, throwsRaylibError } from "./check";
+import { makeWAV } from "./waves";
+import go time from "time";
+
+// Frames of each half of a stream's double buffer, set through
+// SetAudioStreamBufferSizeDefault.
+const SUB_BUFFER_FRAMES: int = 4096;
+
+function floats(count: int): float32[] {
+  let data: float32[] = [];
+  for (let i = 0; i < count; i++) {
+    data = append(data, 0);
+  }
+  return data;
+}
+
+// Waits up to a second for the stream to consume a sub-buffer.
+function waitProcessed(stream: AudioStream): boolean {
+  const deadline = time.Now().Add(time.Second);
+  while (time.Now().Before(deadline)) {
+    if (isAudioStreamProcessed(stream)) {
+      return true;
+    }
+    time.Sleep(5 * time.Millisecond);
+  }
+  return false;
+}
+
+export function checkAudioStreams(): Result<void> {
+  expect(throwsRaylibError(() => { setAudioStreamBufferSizeDefault(-1); }), "SetAudioStreamBufferSizeDefault rejects a negative size");
+  expect(throwsRaylibError(() => { setAudioStreamBufferSizeDefault(1 << 21); }), "SetAudioStreamBufferSizeDefault rejects a size that overflows the buffer");
+  setAudioStreamBufferSizeDefault(int32(SUB_BUFFER_FRAMES));
+
+  let stream = loadAudioStream(22050, 32, 1)?;
+  expect(isAudioStreamValid(stream), "IsAudioStreamValid for a loaded stream");
+  expectInt(int64(stream.sampleRate()), 22050, "LoadAudioStream sample rate");
+  expectInt(int64(stream.sampleSize()), 32, "LoadAudioStream sample size");
+  expectInt(int64(stream.channels()), 1, "LoadAudioStream channels");
+
+  // Both halves of the buffer start empty. Data longer than a half is
+  // ignored, and each update fills one half.
+  expect(isAudioStreamProcessed(stream), "a new stream needs data");
+  updateAudioStream(stream, floats(SUB_BUFFER_FRAMES + 1));
+  updateAudioStream(stream, floats(SUB_BUFFER_FRAMES + 1));
+  expect(isAudioStreamProcessed(stream), "UpdateAudioStream ignores more frames than SetAudioStreamBufferSizeDefault sets");
+  updateAudioStream(stream, floats(SUB_BUFFER_FRAMES));
+  expect(isAudioStreamProcessed(stream), "one half of the buffer is still empty after one update");
+  updateAudioStream(stream, floats(SUB_BUFFER_FRAMES));
+  expect(!isAudioStreamProcessed(stream), "IsAudioStreamProcessed is false when both halves hold data");
+  expect(throwsRaylibError(() => { updateAudioStreamInt16(stream, [1, 2]); }), "UpdateAudioStreamInt16 rejects a 32-bit stream");
+
+  expect(!isAudioStreamPlaying(stream), "a loaded stream is not playing");
+  playAudioStream(stream);
+  expect(isAudioStreamPlaying(stream), "IsAudioStreamPlaying after PlayAudioStream");
+  expect(waitProcessed(stream), "a playing stream consumes its data");
+  pauseAudioStream(stream);
+  expect(!isAudioStreamPlaying(stream), "IsAudioStreamPlaying after PauseAudioStream");
+  resumeAudioStream(stream);
+  expect(isAudioStreamPlaying(stream), "IsAudioStreamPlaying after ResumeAudioStream");
+  setAudioStreamVolume(stream, 0.5);
+  setAudioStreamPitch(stream, 2);
+  setAudioStreamPan(stream, 0.25);
+  expect(throwsRaylibError(() => { setAudioStreamPitch(stream, 1e-30); }), "SetAudioStreamPitch rejects a pitch close to zero");
+  stopAudioStream(stream);
+  expect(!isAudioStreamPlaying(stream), "IsAudioStreamPlaying after StopAudioStream");
+  unloadAudioStream(stream);
+  expect(throwsRaylibError(() => { playAudioStream(stream); }), "an unloaded stream is rejected");
+  expect(throwsRaylibError(() => { stream.close(); }), "closing a stream twice is rejected");
+
+  // Other sample types, interleaved by channel.
+  let stereo = loadAudioStream(22050, 16, 2)?;
+  updateAudioStreamInt16(stereo, [1, -1, 2, -2]);
+  expect(isAudioStreamProcessed(stereo), "UpdateAudioStreamInt16 fills one half");
+  expect(throwsRaylibError(() => { updateAudioStreamInt16(stereo, [1, 2, 3]); }), "UpdateAudioStreamInt16 rejects a partial frame");
+  expect(throwsRaylibError(() => { updateAudioStream(stereo, [0, 0]); }), "UpdateAudioStream rejects a 16-bit stream");
+  stereo.close();
+  let bytes = loadAudioStream(8000, 8, 1)?;
+  updateAudioStreamUint8(bytes, [128, 128]);
+  updateAudioStreamUint8(bytes, [128]);
+  expect(!isAudioStreamProcessed(bytes), "UpdateAudioStreamUint8 fills the buffer");
+  bytes.close();
+  for (const size of [0, 24, 64]) {
+    expect(throwsRaylibError(() => { const _ = loadAudioStream(22050, uint32(size), 1); }), "LoadAudioStream rejects an unsupported sample size");
+  }
+  expect(throwsRaylibError(() => { const _ = loadAudioStream(22050, 16, 0); }), "LoadAudioStream rejects 0 channels");
+  expect(throwsRaylibError(() => { const _ = loadAudioStream(0, 16, 1); }), "LoadAudioStream rejects a sample rate of 0");
+  setAudioStreamBufferSizeDefault(0);
+
+  // Sounds hold stereo 32-bit samples; UpdateSound accepts up to the sound's
+  // length.
+  let wave = loadWaveFromMemory(".wav", makeWAV(2205))?;
+  let sound = loadSoundFromWave(wave)?;
+  wave.close();
+  const frames = int(sound.frameCount());
+  updateSound(sound, floats(frames * 2));
+  expect(throwsRaylibError(() => { updateSound(sound, floats(frames * 2 + 2)); }), "UpdateSound rejects more frames than the sound holds");
+  expect(throwsRaylibError(() => { updateSound(sound, floats(3)); }), "UpdateSound rejects a partial frame");
+  sound.close();
+  return ok();
+}

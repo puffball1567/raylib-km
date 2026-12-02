@@ -1,0 +1,156 @@
+// Verifies the Pong example through the public raylib-km API.
+//
+// Built with the raylib_memory tag, which renders with raylib's software
+// renderer into a memory framebuffer. Prints one line per failed check and
+// exits with status 1 when any check fails.
+
+import {
+  Color,
+  RaylibError,
+  Vector2,
+  beginDrawing,
+  closeWindow,
+  endDrawing,
+  exportImage,
+  getImageColor,
+  initWindow,
+  loadImageFromScreen,
+} from "../../raylib";
+import {
+  BALL_RADIUS,
+  Game,
+  PADDLE_HEIGHT,
+  PADDLE_WIDTH,
+  SCREEN_HEIGHT,
+  SCREEN_WIDTH,
+  WINNING_SCORE,
+  newGame,
+} from "../../examples/pong/game";
+import { BACKGROUND, BALL_COLOR, CPU_COLOR, PLAYER_COLOR, drawGame } from "../../examples/pong/render";
+import go fmt from "fmt";
+import go os from "os";
+
+let failures = 0;
+
+function expect(condition: boolean, message: bstring): void {
+  if (!condition) {
+    fmt.Println("FAIL:", message);
+    failures += 1;
+  }
+}
+
+function checkRules(): void {
+  let game = newGame();
+  expect(game.ball.x == float32(SCREEN_WIDTH) / 2, "new game serves from the center");
+  expect(game.velocity.x > 0, "new game serves toward the CPU");
+
+  // The player paddle stops at the top edge.
+  game.update(10, true, false);
+  expect(game.player.y == 0, "player paddle is clamped at the top edge");
+  game.update(10, false, true);
+  expect(game.player.y == float32(SCREEN_HEIGHT) - PADDLE_HEIGHT, "player paddle is clamped at the bottom edge");
+
+  // The ball bounces off the top wall.
+  game = newGame();
+  game.ball = Vector2 { x: 400, y: BALL_RADIUS + 1 };
+  game.velocity = Vector2 { x: 100, y: -200 };
+  game.update(0.05, false, false);
+  expect(game.velocity.y > 0, "ball bounces off the top wall");
+  expect(game.ball.y >= BALL_RADIUS, "ball stays inside the top wall");
+
+  // The ball bounces off the player paddle.
+  game = newGame();
+  game.ball = Vector2 { x: game.player.x + PADDLE_WIDTH + BALL_RADIUS + 2, y: game.player.y + PADDLE_HEIGHT / 2 };
+  game.velocity = Vector2 { x: -300, y: 0 };
+  game.update(0.02, false, false);
+  expect(game.velocity.x > 0, "ball bounces off the player paddle");
+
+  // A ball that leaves the right edge scores for the player and is served back.
+  game = newGame();
+  game.ball = Vector2 { x: float32(SCREEN_WIDTH) + BALL_RADIUS + 1, y: 20 };
+  game.velocity = Vector2 { x: 300, y: 0 };
+  game.update(0.01, false, false);
+  expect(game.playerScore == 1, "player scores when the ball leaves the right edge");
+  expect(game.ball.x == float32(SCREEN_WIDTH) / 2, "ball is served from the center after a point");
+  expect(game.velocity.x < 0, "ball is served toward the player after the player scores");
+
+  // A ball that leaves the left edge scores for the CPU.
+  game = newGame();
+  game.ball = Vector2 { x: -BALL_RADIUS - 1, y: 20 };
+  game.velocity = Vector2 { x: -300, y: 0 };
+  game.update(0.01, false, false);
+  expect(game.cpuScore == 1, "CPU scores when the ball leaves the left edge");
+
+  // The game stops once a side reaches the winning score.
+  game = newGame();
+  game.cpuScore = WINNING_SCORE;
+  const ballBefore = game.ball;
+  game.update(1, true, false);
+  expect(game.finished(), "game is finished at the winning score");
+  expect(game.ball == ballBefore, "finished game does not move the ball");
+}
+
+function pixel(color: Color): bstring {
+  return fmt.Sprintf("{%d %d %d %d}", color.r, color.g, color.b, color.a);
+}
+
+function checkRendering(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km pong test")?;
+  let game = newGame();
+  game.ball = Vector2 { x: 200, y: 300 };
+
+  beginDrawing();
+  drawGame(game);
+  endDrawing();
+
+  const image = loadImageFromScreen();
+  expect(image.width() == SCREEN_WIDTH && image.height() == SCREEN_HEIGHT, "frame has the screen size");
+
+  const background = getImageColor(image, 100, 400);
+  expect(background == BACKGROUND, "background pixel is " + pixel(background));
+  const player = getImageColor(image, int32(game.player.x + PADDLE_WIDTH / 2), int32(game.player.y + PADDLE_HEIGHT / 2));
+  expect(player == PLAYER_COLOR, "player paddle pixel is " + pixel(player));
+  const cpu = getImageColor(image, int32(game.cpu.x + PADDLE_WIDTH / 2), int32(game.cpu.y + PADDLE_HEIGHT / 2));
+  expect(cpu == CPU_COLOR, "CPU paddle pixel is " + pixel(cpu));
+  const ball = getImageColor(image, int32(game.ball.x), int32(game.ball.y));
+  expect(ball == BALL_COLOR, "ball pixel is " + pixel(ball));
+
+  const output = os.Getenv("RAYLIB_KM_FRAME");
+  if (output != "") {
+    expect(exportImage(image, output), "frame is exported");
+  }
+
+  // Using a released image is rejected instead of reaching raylib.
+  image.close();
+  let rejected = false;
+  try {
+    image.close();
+  } catch (err: RaylibError) {
+    rejected = true;
+  }
+  expect(rejected, "closing an image twice throws RaylibError");
+
+  rejected = false;
+  try {
+    const _ = image.width();
+  } catch (err: RaylibError) {
+    rejected = true;
+  }
+  expect(rejected, "reading a released image throws RaylibError");
+
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  checkRules();
+  const [err] = checkRendering();
+  if (err != nil) {
+    fmt.Println("FAIL:", err);
+    failures += 1;
+  }
+  if (failures != 0) {
+    os.Exit(1);
+  }
+  fmt.Println("ok");
+}

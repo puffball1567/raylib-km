@@ -1,0 +1,227 @@
+// 3D wireframes, planes, rays, grids and billboards, camera transforms, and
+// a few 2D drawing functions, checked on frames read back from the software
+// renderer.
+
+import {
+  BoundingBox,
+  Camera2D,
+  Camera3D,
+  CameraProjection,
+  Color,
+  Image,
+  MAROON,
+  NPatchInfo,
+  NPatchLayout,
+  RAYWHITE,
+  Ray,
+  WHITE,
+  beginDrawing,
+  beginMode3D,
+  clearBackground,
+  drawBillboard,
+  drawBillboardPro,
+  drawBillboardRec,
+  drawBoundingBox,
+  drawCapsuleWires,
+  drawCircle3D,
+  drawCubeWires,
+  drawCubeWiresV,
+  drawCylinderEx,
+  drawCylinderWires,
+  drawCylinderWiresEx,
+  drawFPS,
+  drawGrid,
+  drawLine3D,
+  drawPlane,
+  drawRay,
+  drawSphereWires,
+  drawTextureNPatch,
+  drawTriangleStrip3D,
+  endDrawing,
+  endMode3D,
+  genImageColor,
+  getCameraMatrix,
+  getCameraMatrix2D,
+  getFontDefault,
+  getImageColor,
+  getScreenToWorldRay,
+  getScreenToWorldRayEx,
+  getWorldToScreenEx,
+  loadImageFromScreen,
+  loadTextureFromImage,
+  measureTextEx,
+  setTextLineSpacing,
+  unloadTexture,
+} from "../../raylib";
+import { expect, expectNear, failureCount, keepFailedFrame, rec, v2, v3 } from "./check";
+
+const SHAPE = MAROON;
+const BACKGROUND = RAYWHITE;
+
+// The camera looks down the z axis from z = 10. At the origin one unit spans
+// about 29 pixels of the 240-pixel-high screen.
+const FRONT = Camera3D {
+  position: v3(0, 0, 10),
+  target: v3(0, 0, 0),
+  up: v3(0, 1, 0),
+  fovy: 45,
+  projection: CameraProjection.Perspective,
+};
+
+// The camera looks down the y axis onto the xz plane.
+const ABOVE = Camera3D {
+  position: v3(0, 10, 0),
+  target: v3(0, 0, 0),
+  up: v3(0, 0, -1),
+  fovy: 45,
+  projection: CameraProjection.Perspective,
+};
+
+function render(draw: () => void): Image {
+  beginDrawing();
+  clearBackground(BACKGROUND);
+  draw();
+  endDrawing();
+  return loadImageFromScreen();
+}
+
+// Reports whether any pixel within radius of (x, y) differs from the
+// background.
+function drawnNear(image: Image, x: int32, y: int32, radius: int32): boolean {
+  for (let py = y - radius; py <= y + radius; py++) {
+    for (let px = x - radius; px <= x + radius; px++) {
+      if (getImageColor(image, px, py) != BACKGROUND) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function closer(color: Color, target: Color, other: Color): boolean {
+  const dt = abs(int(color.r) - int(target.r)) + abs(int(color.g) - int(target.g)) + abs(int(color.b) - int(target.b));
+  const dOther = abs(int(color.r) - int(other.r)) + abs(int(color.g) - int(other.g)) + abs(int(color.b) - int(other.b));
+  return dt < dOther;
+}
+
+function abs(value: int): int {
+  if (value < 0) {
+    return -value;
+  }
+  return value;
+}
+
+// Checks a shape that covers the screen center and leaves the corner alone.
+function covers(name: string, camera: Camera3D, draw: () => void): void {
+  const before = failureCount();
+  const image = render(() => { beginMode3D(camera); draw(); endMode3D(); });
+  expect(closer(getImageColor(image, 160, 120), SHAPE, BACKGROUND), name + " covers the screen center");
+  expect(getImageColor(image, 5, 5) == BACKGROUND, name + " leaves the corner untouched");
+  if (failureCount() != before) {
+    keepFailedFrame(image, name);
+  }
+  image.close();
+}
+
+// Checks a wireframe that passes near (x, y) and leaves (emptyX, emptyY) and
+// the corner alone.
+function wires(name: string, camera: Camera3D, draw: () => void, x: int32, y: int32, emptyX: int32, emptyY: int32): void {
+  const before = failureCount();
+  const image = render(() => { beginMode3D(camera); draw(); endMode3D(); });
+  expect(drawnNear(image, x, y, 2), name + " draws its lines");
+  expect(getImageColor(image, emptyX, emptyY) == BACKGROUND && getImageColor(image, 5, 5) == BACKGROUND, name + " leaves the inside empty");
+  if (failureCount() != before) {
+    keepFailedFrame(image, name);
+  }
+  image.close();
+}
+
+function check3DLines(): void {
+  wires("DrawLine3D", FRONT, () => { drawLine3D(v3(-2, 0, 0), v3(2, 0, 0), SHAPE); }, 160, 120, 160, 160);
+  wires("DrawRay", FRONT, () => { drawRay(Ray { position: v3(-2, 0, 0), direction: v3(1, 0, 0) }, SHAPE); }, 160, 120, 160, 160);
+  // A circle of radius 2 in the xy plane, about 58 pixels around the center.
+  wires("DrawCircle3D", FRONT, () => { drawCircle3D(v3(0, 0, 0), 2, v3(0, 1, 0), 0, SHAPE); }, 218, 120, 160, 120);
+  // The front face of a 2-unit cube is 9 units from the camera, so its right
+  // edge is about 32 pixels right of the center.
+  wires("DrawCubeWires", FRONT, () => { drawCubeWires(v3(0, 0, 0), 2, 2, 2, SHAPE); }, 192, 120, 160, 120);
+  wires("DrawCubeWiresV", FRONT, () => { drawCubeWiresV(v3(0, 0, 0), v3(2, 2, 2), SHAPE); }, 192, 120, 160, 120);
+  wires("DrawBoundingBox", FRONT, () => { drawBoundingBox(BoundingBox { min: v3(-1, -1, -1), max: v3(1, 1, 1) }, SHAPE); }, 192, 120, 160, 120);
+  // Seen from above, the cylinder and the capsule are circles of radius 1
+  // around the screen center; their top is 1 unit closer than the origin.
+  wires("DrawCylinderWires", ABOVE, () => { drawCylinderWires(v3(0, -1, 0), 1, 1, 2, 16, SHAPE); }, 192, 120, 160, 120);
+  wires("DrawCylinderWiresEx", ABOVE, () => { drawCylinderWiresEx(v3(0, -1, 0), v3(0, 1, 0), 1, 1, 16, SHAPE); }, 192, 120, 160, 120);
+  wires("DrawSphereWires", FRONT, () => { drawSphereWires(v3(0, 0, 0), 2, 8, 8, SHAPE); }, 160, 120, 5, 120);
+  wires("DrawCapsuleWires", FRONT, () => { drawCapsuleWires(v3(0, -1, 0), v3(0, 1, 0), 1, 8, 8, SHAPE); }, 160, 120, 60, 120);
+  // A grid of 1-unit cells around the origin, seen from above.
+  wires("DrawGrid", ABOVE, () => { drawGrid(4, 1); }, 160, 120, 145, 105);
+}
+
+function check3DSurfaces(): Result<void> {
+  covers("DrawCylinderEx", FRONT, () => { drawCylinderEx(v3(-2, 0, 0), v3(2, 0, 0), 1, 1, 16, SHAPE); });
+  covers("DrawPlane", ABOVE, () => { drawPlane(v3(0, 0, 0), v2(4, 4), SHAPE); });
+  covers("DrawTriangleStrip3D", FRONT, () => { drawTriangleStrip3D([v3(-1, -1, 0), v3(1, -1, 0), v3(-1, 1, 0), v3(1, 1, 0)], SHAPE); });
+
+  const image = genImageColor(8, 8, SHAPE);
+  const texture = loadTextureFromImage(image)?;
+  image.close();
+  covers("DrawBillboard", FRONT, () => { drawBillboard(FRONT, texture, v3(0, 0, 0), 2, WHITE); });
+  covers("DrawBillboardRec", FRONT, () => { drawBillboardRec(FRONT, texture, rec(0, 0, 8, 8), v3(0, 0, 0), v2(2, 2), WHITE); });
+  covers("DrawBillboardPro", FRONT, () => { drawBillboardPro(FRONT, texture, rec(0, 0, 8, 8), v3(0, 0, 0), v3(0, 1, 0), v2(2, 2), v2(1, 1), 45, WHITE); });
+
+  // A nine-patch stretched over a 40x40 rectangle.
+  const patch = NPatchInfo { source: rec(0, 0, 8, 8), left: 2, top: 2, right: 2, bottom: 2, layout: NPatchLayout.NinePatch };
+  const frame = render(() => { drawTextureNPatch(texture, patch, rec(10, 10, 40, 40), v2(0, 0), 0, WHITE); });
+  expect(getImageColor(frame, 30, 30) == SHAPE && getImageColor(frame, 11, 11) == SHAPE && getImageColor(frame, 55, 30) == BACKGROUND, "DrawTextureNPatch fills the destination");
+  frame.close();
+  unloadTexture(texture);
+  return ok();
+}
+
+function checkTransforms(): void {
+  // A ray through the screen center points from the camera to the target.
+  const ray = getScreenToWorldRay(v2(160, 120), FRONT);
+  expectNear(float64(ray.direction.z), -1, 1e-3, "GetScreenToWorldRay direction");
+  expectNear(float64(ray.position.z), 10, 1e-3, "GetScreenToWorldRay starts at the camera");
+  const rayEx = getScreenToWorldRayEx(v2(50, 40), FRONT, 100, 80);
+  expectNear(float64(rayEx.direction.z), -1, 1e-3, "GetScreenToWorldRayEx through the center of the given size");
+  const right = getScreenToWorldRayEx(v2(100, 40), FRONT, 100, 80);
+  expect(right.direction.x > 0.1, "GetScreenToWorldRayEx points right for the right edge");
+  const projected = getWorldToScreenEx(v3(0, 0, 0), FRONT, 100, 80);
+  expectNear(float64(projected.x), 50, 0.5, "GetWorldToScreenEx x");
+  expectNear(float64(projected.y), 40, 0.5, "GetWorldToScreenEx y");
+
+  // The view matrix moves the camera position to the origin.
+  const view = getCameraMatrix(FRONT);
+  expectNear(float64(view.m0), 1, 1e-5, "GetCameraMatrix keeps the x axis");
+  expectNear(float64(view.m14), -10, 1e-4, "GetCameraMatrix translates by the camera distance");
+  const view2D = getCameraMatrix2D(Camera2D { offset: v2(10, 20), target: v2(0, 0), rotation: 0, zoom: 2 });
+  expect(view2D.m0 == 2 && view2D.m5 == 2 && view2D.m12 == 10 && view2D.m13 == 20, "GetCameraMatrix2D scales and offsets");
+}
+
+function check2D(): void {
+  const fps = render(() => { drawFPS(10, 10); });
+  let drawn = false;
+  for (let y: int32 = 10; y < 30 && !drawn; y++) {
+    for (let x: int32 = 10; x < 80 && !drawn; x++) {
+      drawn = getImageColor(fps, x, y) != BACKGROUND;
+    }
+  }
+  expect(drawn && getImageColor(fps, 200, 200) == BACKGROUND, "DrawFPS draws the frame rate");
+  fps.close();
+
+  // Each line break adds the font size and the line spacing.
+  const font = getFontDefault();
+  const normal = measureTextEx(font, "A\nA", 10, 1).y;
+  setTextLineSpacing(20);
+  const spaced = measureTextEx(font, "A\nA", 10, 1).y;
+  setTextLineSpacing(2);
+  expectNear(float64(spaced - normal), 18, 1e-3, "SetTextLineSpacing changes the line advance");
+}
+
+export function checkScene(): Result<void> {
+  check3DLines();
+  check3DSurfaces()?;
+  checkTransforms();
+  check2D();
+  return ok();
+}

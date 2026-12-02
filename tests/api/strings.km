@@ -1,0 +1,250 @@
+// Text copying, appending and formatting, and the String() methods that
+// format the module's structs and classes.
+
+import {
+  AnimatedImage,
+  AudioEffects,
+  AutomationEvent,
+  AutomationEventType,
+  BLUE,
+  BoundingBox,
+  Camera2D,
+  Camera3D,
+  CameraProjection,
+  ConfigFlags,
+  Color,
+  DecodedCodepoint,
+  FontAtlas,
+  Gesture,
+  GlyphInfo,
+  KeyboardKey,
+  LineCollision,
+  MaterialMap,
+  Matrix,
+  MeshData,
+  NPatchInfo,
+  NPatchLayout,
+  PixelFormat,
+  Quaternion,
+  Ray,
+  RayCollision,
+  Rectangle,
+  RED,
+  RaylibError,
+  RenderTexture,
+  Texture,
+  Transform,
+  Vector2,
+  Vector3,
+  Vector4,
+  VrDeviceInfo,
+  VrStereoConfig,
+  attachAudioMixedProcessor,
+  genImageColor,
+  genMeshCube,
+  getFontDefault,
+  loadAudioStream,
+  loadAutomationEventList,
+  loadMaterialDefault,
+  loadModelFromMesh,
+  loadMusicStreamFromMemory,
+  loadSoundFromWave,
+  loadWaveFromMemory,
+  setLoadFileDataCallback,
+  setTraceLogCallback,
+  textAppend,
+  textCopy,
+  textFormat,
+} from "../../raylib";
+import { expect, expectText, rec, throwsRaylibError, v2, v3 } from "./check";
+import { makeWAV } from "./waves";
+import go fmt from "fmt";
+import go strings from "strings";
+
+// A class of the program with its own String() method.
+class Score {
+  private value: int32;
+
+  constructor(value: int32) {
+    this.value = value;
+  }
+
+  public function String(): bstring {
+    return fmt.Sprintf("<%d points>", this.value);
+  }
+}
+
+// Checks that %v, %s and %+v all format value with its String() method, and
+// that the result is expected.
+function expectFormats(value: interface{}, expected: bstring, message: bstring): void {
+  expectText(textFormat("%v", value), expected, message + " (%v)");
+  expectText(textFormat("%s", value), expected, message + " (%s)");
+  expectText(textFormat("%+v", value), expected, message + " (%+v)");
+}
+
+function identity(): Matrix {
+  return Matrix { m0: 1, m4: 0, m8: 0, m12: 0, m1: 0, m5: 1, m9: 0, m13: 0, m2: 0, m6: 0, m10: 1, m14: 0, m3: 0, m7: 0, m11: 0, m15: 1 };
+}
+
+const IDENTITY_TEXT = "Matrix{m0: 1, m4: 0, m8: 0, m12: 0, m1: 0, m5: 1, m9: 0, m13: 0, m2: 0, m6: 0, m10: 1, m14: 0, m3: 0, m7: 0, m11: 0, m15: 1}";
+
+export function checkTextFunctions(): void {
+  expectText(textCopy("abc"), "abc", "TextCopy copies the text");
+  expectText(textCopy(""), "", "TextCopy copies empty text");
+  expectText(textCopy("é漢"), "é漢", "TextCopy copies UTF-8 bytes");
+  expect(throwsRaylibError(() => { const _ = textCopy("a\x00b"); }), "TextCopy rejects a NUL byte");
+  expect(throwsRaylibError(() => { const _ = textCopy(strings.Repeat("a", 1048577)); }), "TextCopy rejects text over 1 MiB");
+  expectText(textCopy(strings.Repeat("a", 1048576))[1048570:], "aaaaaa", "TextCopy copies 1 MiB of text");
+
+  expectText(textAppend("abc", "def"), "abcdef", "TextAppend appends at the end");
+  expectText(textAppend("", "def"), "def", "TextAppend to empty text");
+  expectText(textAppend("abc", ""), "abc", "TextAppend of empty text");
+  expect(throwsRaylibError(() => { const _ = textAppend("a\x00", "b"); }), "TextAppend rejects a NUL byte in the text");
+  expect(throwsRaylibError(() => { const _ = textAppend("a", "\x00b"); }), "TextAppend rejects a NUL byte in the appended text");
+  expectText(textAppend(strings.Repeat("a", 1048575), "b")[1048574:], "ab", "TextAppend joins 1 MiB of text");
+  expect(throwsRaylibError(() => { const _ = textAppend(strings.Repeat("a", 1048576), "b"); }), "TextAppend rejects a result over 1 MiB");
+
+  expectText(textFormat("Score: %02d", 7), "Score: 07", "TextFormat pads a number");
+  expectText(textFormat("%s=%.2f", "pi", 3.14159), "pi=3.14", "TextFormat formats text and a float");
+  expectText(textFormat("100%%"), "100%", "TextFormat writes a percent sign");
+  expectText(textFormat("plain"), "plain", "TextFormat without arguments");
+  expectText(textFormat("%[2]s %[1]s", "a", "b"), "b a", "TextFormat with explicit argument indexes");
+  expectText(textFormat("%i", 42), "%!i(int=42)", "TextFormat does not accept C's %i");
+  expectText(textFormat("%d"), "%!d(MISSING)", "TextFormat reports a missing argument");
+  expectFormats(new Score(7), "<7 points>", "TextFormat uses a class's String()");
+}
+
+function flags(values: ConfigFlags[]): ConfigFlags {
+  let bits: uint32 = 0;
+  for (const value of values) {
+    bits = bits | uint32(value);
+  }
+  return ConfigFlags(bits);
+}
+
+export function checkEnumText(): void {
+  expectFormats(KeyboardKey.A, "A", "KeyboardKey");
+  expectFormats(KeyboardKey.Enter, "Enter", "KeyboardKey with a longer name");
+  expectFormats(KeyboardKey(9999), "KeyboardKey(9999)", "KeyboardKey that names no member");
+  expectText(textFormat("%d", KeyboardKey.A), "65", "%d formats an enumeration as its number");
+  expectText(textFormat("%03d", KeyboardKey.A), "065", "%03d pads the number of an enumeration");
+  expectFormats(PixelFormat.UncompressedR8g8b8a8, "UncompressedR8g8b8a8", "PixelFormat");
+  expectFormats(AutomationEventType.InputKeyDown, "InputKeyDown", "AutomationEventType");
+  expectFormats(AutomationEventType(-1), "AutomationEventType(-1)", "AutomationEventType that names no member");
+  expectFormats(ConfigFlags.WindowHidden, "WindowHidden", "ConfigFlags member");
+  expectFormats(flags([ConfigFlags.WindowHidden, ConfigFlags.WindowResizable]), "WindowResizable|WindowHidden", "ConfigFlags combination");
+  expectFormats(ConfigFlags(0), "ConfigFlags(0)", "ConfigFlags without bits");
+  expectFormats(ConfigFlags(1), "ConfigFlags(1)", "ConfigFlags bit that names no member");
+  expectFormats(ConfigFlags(1 | 4), "ConfigFlags(5)", "ConfigFlags combination with a bit that names no member");
+  expectFormats(Gesture.None, "None", "Gesture None is a member");
+  expectFormats(Gesture(uint32(Gesture.Tap) | uint32(Gesture.Hold)), "Tap|Hold", "Gesture combination");
+  expectFormats([KeyboardKey.A, KeyboardKey(9999)], "[A KeyboardKey(9999)]", "an array of enumerations");
+}
+
+export function checkStructText(): void {
+  expectFormats(v2(1.5, 2), "Vector2{x: 1.5, y: 2}", "Vector2");
+  expectFormats(v3(1, -2, 0.25), "Vector3{x: 1, y: -2, z: 0.25}", "Vector3");
+  expectFormats(Vector4 { x: 1, y: 2, z: 3, w: 4 }, "Vector4{x: 1, y: 2, z: 3, w: 4}", "Vector4");
+  const rotation: Quaternion = Vector4 { x: 0, y: 0, z: 0, w: 1 };
+  expectFormats(rotation, "Vector4{x: 0, y: 0, z: 0, w: 1}", "Quaternion is formatted as Vector4");
+  expectFormats(identity(), IDENTITY_TEXT, "Matrix");
+  expectFormats(RED, "Color{r: 230, g: 41, b: 55, a: 255}", "Color");
+  expectFormats(rec(1, 2, 3, 4), "Rectangle{x: 1, y: 2, width: 3, height: 4}", "Rectangle");
+  const texture = Texture { id: 3, width: 64, height: 32, mipmaps: 1, format: PixelFormat.UncompressedR8g8b8a8 };
+  const textureText = "Texture{id: 3, width: 64, height: 32, mipmaps: 1, format: UncompressedR8g8b8a8}";
+  expectFormats(texture, textureText, "Texture names its pixel format");
+  const unknown = Texture { id: 0, width: 0, height: 0, mipmaps: 0, format: PixelFormat(99) };
+  expectFormats(unknown, "Texture{id: 0, width: 0, height: 0, mipmaps: 0, format: PixelFormat(99)}", "Texture with a pixel format that names no member");
+  expectFormats(RenderTexture { id: 5, texture: texture, depth: texture }, "RenderTexture{id: 5, texture: " + textureText + ", depth: " + textureText + "}", "RenderTexture formats nested textures");
+  expectFormats(NPatchInfo { source: rec(0, 0, 8, 8), left: 1, top: 2, right: 3, bottom: 4, layout: NPatchLayout.ThreePatchHorizontal }, "NPatchInfo{source: Rectangle{x: 0, y: 0, width: 8, height: 8}, left: 1, top: 2, right: 3, bottom: 4, layout: ThreePatchHorizontal}", "NPatchInfo");
+  expectFormats(Camera3D { position: v3(0, 10, 10), target: v3(0, 0, 0), up: v3(0, 1, 0), fovy: 45, projection: CameraProjection.Orthographic }, "Camera3D{position: Vector3{x: 0, y: 10, z: 10}, target: Vector3{x: 0, y: 0, z: 0}, up: Vector3{x: 0, y: 1, z: 0}, fovy: 45, projection: Orthographic}", "Camera3D");
+  expectFormats(Camera2D { offset: v2(160, 120), target: v2(0, 0), rotation: 0, zoom: 1 }, "Camera2D{offset: Vector2{x: 160, y: 120}, target: Vector2{x: 0, y: 0}, rotation: 0, zoom: 1}", "Camera2D");
+  expectFormats(MaterialMap { texture: texture, color: BLUE, value: 0.5 }, "MaterialMap{texture: " + textureText + ", color: Color{r: 0, g: 121, b: 241, a: 255}, value: 0.5}", "MaterialMap");
+  expectFormats(Transform { translation: v3(1, 2, 3), rotation: rotation, scale: v3(1, 1, 1) }, "Transform{translation: Vector3{x: 1, y: 2, z: 3}, rotation: Vector4{x: 0, y: 0, z: 0, w: 1}, scale: Vector3{x: 1, y: 1, z: 1}}", "Transform");
+  expectFormats(Ray { position: v3(0, 0, 0), direction: v3(0, 0, -1) }, "Ray{position: Vector3{x: 0, y: 0, z: 0}, direction: Vector3{x: 0, y: 0, z: -1}}", "Ray");
+  expectFormats(RayCollision { hit: true, distance: 2.5, point: v3(0, 0, -2.5), normal: v3(0, 0, 1) }, "RayCollision{hit: true, distance: 2.5, point: Vector3{x: 0, y: 0, z: -2.5}, normal: Vector3{x: 0, y: 0, z: 1}}", "RayCollision");
+  expectFormats(BoundingBox { min: v3(-1, -1, -1), max: v3(1, 1, 1) }, "BoundingBox{min: Vector3{x: -1, y: -1, z: -1}, max: Vector3{x: 1, y: 1, z: 1}}", "BoundingBox");
+
+  expectFormats(DecodedCodepoint { codepoint: 233, size: 2 }, "DecodedCodepoint{codepoint: 233, size: 2}", "DecodedCodepoint");
+  expectFormats(LineCollision { hit: false, point: v2(0, 0) }, "LineCollision{hit: false, point: Vector2{x: 0, y: 0}}", "LineCollision");
+  expectFormats(AutomationEvent { frame: 12, type: AutomationEventType.InputKeyDown, params: [65, 0, 0, 0] }, "AutomationEvent{frame: 12, type: InputKeyDown, params: [65 0 0 0]}", "AutomationEvent");
+  expectFormats(AutomationEvent { frame: 0, type: AutomationEventType(99), params: [] }, "AutomationEvent{frame: 0, type: AutomationEventType(99), params: []}", "AutomationEvent with a type that names no member");
+  const device = VrDeviceInfo { hResolution: 2160, vResolution: 1200, hScreenSize: 0.133793, vScreenSize: 0.0669, eyeToScreenDistance: 0.041, lensSeparationDistance: 0.07, interpupillaryDistance: 0.07, lensDistortionValues: [1, 0.22, 0.24, 0], chromaAbCorrection: [0.996, -0.004, 1.014, 0] };
+  expectFormats(device, "VrDeviceInfo{hResolution: 2160, vResolution: 1200, hScreenSize: 0.133793, vScreenSize: 0.0669, eyeToScreenDistance: 0.041, lensSeparationDistance: 0.07, interpupillaryDistance: 0.07, lensDistortionValues: [1 0.22 0.24 0], chromaAbCorrection: [0.996 -0.004 1.014 0]}", "VrDeviceInfo");
+  const stereo = VrStereoConfig { projection: [identity()], viewOffset: [], leftLensCenter: [0.25, 0.5], rightLensCenter: [0.75, 0.5], leftScreenCenter: [0.25, 0.5], rightScreenCenter: [0.75, 0.5], scale: [0.5, 1], scaleIn: [2, 1] };
+  expectFormats(stereo, "VrStereoConfig{projection: [" + IDENTITY_TEXT + "], viewOffset: [], leftLensCenter: [0.25 0.5], rightLensCenter: [0.75 0.5], leftScreenCenter: [0.25 0.5], rightScreenCenter: [0.75 0.5], scale: [0.5 1], scaleIn: [2 1]}", "VrStereoConfig formats its matrices");
+  expectFormats(AudioEffects { lowPass: 800, highPass: 0, delay: 0.25, feedback: 0.5, delayMix: 0.3 }, "AudioEffects{lowPass: 800, highPass: 0, delay: 0.25, feedback: 0.5, delayMix: 0.3}", "AudioEffects");
+  expectFormats(MeshData { vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0], texcoords: [], texcoords2: [], normals: [], tangents: [], colors: [255, 0, 0, 255], indices: [0, 1, 2] }, "MeshData{vertices: 9 values, texcoords: 0 values, texcoords2: 0 values, normals: 0 values, tangents: 0 values, colors: 4 values, indices: 3 values}", "MeshData shows the array lengths");
+
+  let image = genImageColor(4, 2, RED);
+  const imageText = "Image{width: 4, height: 2, mipmaps: 1, format: UncompressedR8g8b8a8}";
+  expectFormats(image, imageText, "Image");
+  expectFormats(GlyphInfo { value: 65, offsetX: 1, offsetY: 2, advanceX: 5, image: image }, "GlyphInfo{value: 65, offsetX: 1, offsetY: 2, advanceX: 5, image: " + imageText + "}", "GlyphInfo with an image");
+  expectFormats(GlyphInfo { value: 32, offsetX: 0, offsetY: 0, advanceX: 3, image: null }, "GlyphInfo{value: 32, offsetX: 0, offsetY: 0, advanceX: 3, image: null}", "GlyphInfo without an image");
+  expectFormats(FontAtlas { image: image, recs: [rec(0, 0, 1, 1), rec(1, 0, 1, 1)] }, "FontAtlas{image: " + imageText + ", recs: 2 values}", "FontAtlas shows the number of rectangles");
+  expectFormats(AnimatedImage { image: image, frames: 3 }, "AnimatedImage{image: " + imageText + ", frames: 3}", "AnimatedImage");
+  image.close();
+  expectFormats(image, "Image(closed)", "a closed Image");
+  expectFormats(AnimatedImage { image: image, frames: 3 }, "AnimatedImage{image: Image(closed), frames: 3}", "AnimatedImage with a closed image");
+
+  let files = setLoadFileDataCallback((fileName: bstring) => { return []; });
+  expectFormats(files, "FileCallback{error: null}", "FileCallback");
+  files.close();
+  expectFormats(files, "FileCallback(closed)", "a closed FileCallback");
+  let logs = setTraceLogCallback((level, text) => {});
+  expectFormats(logs, "TraceLogCallback{error: null}", "TraceLogCallback");
+  logs.close();
+  expectFormats(logs, "TraceLogCallback(closed)", "a closed TraceLogCallback");
+  expectFormats(new RaylibError("DrawText: no window"), "DrawText: no window", "RaylibError shows its message");
+}
+
+// Classes whose values need the window.
+export function checkResourceText(): Result<void> {
+  const font = getFontDefault();
+  expectFormats(font, textFormat("Font{baseSize: %d, glyphCount: %d, glyphPadding: %d}", font.baseSize(), font.glyphCount(), font.glyphPadding()), "the default Font");
+
+  let mesh = genMeshCube(1, 1, 1);
+  expectFormats(mesh, textFormat("Mesh{vertexCount: 24, triangleCount: 12, boneCount: 0, vaoId: %d}", mesh.vaoId()), "Mesh");
+  let model = loadModelFromMesh(mesh);
+  expectFormats(model, "Model{meshCount: 1, materialCount: 1}", "Model");
+  model.close();
+  expectFormats(model, "Model(closed)", "a closed Model");
+  expectFormats(mesh, "Mesh(closed)", "a Mesh owned by a closed Model");
+  let material = loadMaterialDefault();
+  expectFormats(material, "Material{}", "Material");
+  material.close();
+  expectFormats(material, "Material(closed)", "a closed Material");
+
+  let list = loadAutomationEventList("")?;
+  expectFormats(list, textFormat("AutomationEventList{capacity: %d, count: 0}", list.capacity()), "AutomationEventList");
+  list.close();
+  expectFormats(list, "AutomationEventList(closed)", "a closed AutomationEventList");
+  return ok();
+}
+
+// Audio classes, with the audio device open.
+export function checkAudioText(): Result<void> {
+  let wave = loadWaveFromMemory(".wav", makeWAV(2205))?;
+  expectFormats(wave, "Wave{frameCount: 2205, sampleRate: 22050, sampleSize: 16, channels: 1}", "Wave");
+  let sound = loadSoundFromWave(wave)?;
+  expectFormats(sound, textFormat("Sound{frameCount: %d}", sound.frameCount()), "Sound");
+  sound.close();
+  expectFormats(sound, "Sound(closed)", "a closed Sound");
+  wave.close();
+  expectFormats(wave, "Wave(closed)", "a closed Wave");
+
+  let music = loadMusicStreamFromMemory(".wav", makeWAV(2205))?;
+  expectFormats(music, textFormat("Music{frameCount: 2205, looping: true, ctxType: %d}", music.ctxType()), "Music");
+  music.close();
+  expectFormats(music, "Music(closed)", "a closed Music");
+  let stream = loadAudioStream(44100, 32, 2)?;
+  expectFormats(stream, "AudioStream{sampleRate: 44100, sampleSize: 32, channels: 2}", "AudioStream");
+  stream.close();
+  expectFormats(stream, "AudioStream(closed)", "a closed AudioStream");
+
+  let processor = attachAudioMixedProcessor((samples: float32[]) => {});
+  expectFormats(processor, "AudioCallback{error: null}", "AudioCallback");
+  processor.close();
+  expectFormats(processor, "AudioCallback(closed)", "a closed AudioCallback");
+  return ok();
+}

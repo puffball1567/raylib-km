@@ -1,0 +1,1146 @@
+// Handwritten parts of the public API. The generator appends this file to
+// raylib.km, so it can use the generated types, conversions, and check().
+
+// Opens the window and graphics context. Returns an error when raylib cannot
+// create them.
+export function initWindow(width: int32, height: int32, title: bstring): Result<void> {
+  const err = ffi.InitWindow(width, height, title);
+  if (ffi.HasStatus(err, ffi.StatusInitFailed)) {
+    return fail(new RaylibError(ffi.Describe(err)));
+  }
+  check(err);
+  return ok();
+}
+
+// Initializes the audio device and context. Returns an error when raylib
+// cannot open the device.
+export function initAudioDevice(): Result<void> {
+  const err = ffi.InitAudioDevice();
+  if (ffi.HasStatus(err, ffi.StatusInitFailed)) {
+    return fail(new RaylibError(ffi.Describe(err)));
+  }
+  check(err);
+  return ok();
+}
+
+// Set shader uniform value. value holds the components of one value of a
+// float uniform type (SHADER_UNIFORM_FLOAT to SHADER_UNIFORM_VEC4).
+export function setShaderValue(shader: Shader, locIndex: int32, value: float32[], uniformType: ShaderUniformDataType): void {
+  check(ffi.SetShaderValueFloat(shader.handle(), locIndex, value, int32(uniformType), 1));
+}
+
+// Set shader uniform value vector. values holds the components of count
+// values of a float uniform type.
+export function setShaderValueV(shader: Shader, locIndex: int32, values: float32[], uniformType: ShaderUniformDataType, count: int32): void {
+  check(ffi.SetShaderValueFloat(shader.handle(), locIndex, values, int32(uniformType), count));
+}
+
+// Set shader uniform value of an integer uniform type (SHADER_UNIFORM_INT to
+// SHADER_UNIFORM_IVEC4, or SHADER_UNIFORM_SAMPLER2D).
+export function setShaderValueInt(shader: Shader, locIndex: int32, value: int32[], uniformType: ShaderUniformDataType): void {
+  check(ffi.SetShaderValueInt(shader.handle(), locIndex, value, int32(uniformType), 1));
+}
+
+// Set shader uniform value vector of an integer uniform type.
+export function setShaderValueIntV(shader: Shader, locIndex: int32, values: int32[], uniformType: ShaderUniformDataType, count: int32): void {
+  check(ffi.SetShaderValueInt(shader.handle(), locIndex, values, int32(uniformType), count));
+}
+
+// Set shader uniform value of an unsigned integer uniform type
+// (SHADER_UNIFORM_UINT to SHADER_UNIFORM_UIVEC4).
+export function setShaderValueUint(shader: Shader, locIndex: int32, value: uint32[], uniformType: ShaderUniformDataType): void {
+  check(ffi.SetShaderValueUint(shader.handle(), locIndex, value, int32(uniformType), 1));
+}
+
+// Set shader uniform value vector of an unsigned integer uniform type.
+export function setShaderValueUintV(shader: Shader, locIndex: int32, values: uint32[], uniformType: ShaderUniformDataType, count: int32): void {
+  check(ffi.SetShaderValueUint(shader.handle(), locIndex, values, int32(uniformType), count));
+}
+
+// Splits a list of strings packed by the shim: every string is followed by a
+// NUL byte.
+function unpackStrings(packed: byte[]): bstring[] {
+  let list: bstring[] = [];
+  let start = 0;
+  for (let i = 0; i < len(packed); i++) {
+    if (packed[i] == 0) {
+      list = append(list, bstring(packed[start:i]));
+      start = i + 1;
+    }
+  }
+  return list;
+}
+
+// Load directory filepaths: the files and directories directly in dirPath.
+export function loadDirectoryFiles(dirPath: bstring): bstring[] {
+  const [result, err] = ffi.LoadDirectoryFiles(dirPath);
+  check(err);
+  return unpackStrings(result);
+}
+
+// Load directory filepaths with extension filtering and recursive directory
+// scan. The filter is a list of extensions such as ".png;.jpg". Use "*.*" to
+// include all files and directories, "FILES*" for files only and "DIRS*" for
+// directories only. An empty filter includes every file.
+export function loadDirectoryFilesEx(basePath: bstring, filter: bstring, scanSubdirs: boolean): bstring[] {
+  const [result, err] = ffi.LoadDirectoryFilesEx(basePath, filter, scanSubdirs);
+  check(err);
+  return unpackStrings(result);
+}
+
+// Load dropped filepaths. The list is cleared after it is read.
+export function loadDroppedFiles(): bstring[] {
+  const [result, err] = ffi.LoadDroppedFiles();
+  check(err);
+  return unpackStrings(result);
+}
+
+// Load text as separate lines ('\n').
+export function loadTextLines(text: bstring): bstring[] {
+  const [result, err] = ffi.LoadTextLines(text);
+  check(err);
+  return unpackStrings(result);
+}
+
+// Split text into multiple strings, using a delimiter byte. The text must be
+// shorter than 1024 bytes; at most 128 parts are returned.
+export function textSplit(text: bstring, delimiter: byte): bstring[] {
+  const [result, err] = ffi.TextSplit(text, delimiter);
+  check(err);
+  return unpackStrings(result);
+}
+
+// Join text strings with delimiter. The joined text must be shorter than 1024
+// bytes, and the strings must not contain NUL bytes.
+export function textJoin(textList: bstring[], delimiter: bstring): bstring {
+  let packed: byte[] = [];
+  for (const text of textList) {
+    for (let i = 0; i < len(text); i++) {
+      if (text[i] == 0) {
+        throw new RaylibError("TextJoin: a string contains a NUL byte");
+      }
+      packed = append(packed, text[i]);
+    }
+    packed = append(packed, 0);
+  }
+  const [result, err] = ffi.TextJoin(packed, delimiter);
+  check(err);
+  return result;
+}
+
+// Copy one string to another. The copy is returned. The text must not
+// contain NUL bytes and must be at most 1 MiB.
+export function textCopy(text: bstring): bstring {
+  const [result, err] = ffi.TextCopy(text);
+  check(err);
+  return result;
+}
+
+// Append text at the end of another. The joined text is returned. The texts
+// must not contain NUL bytes and together must be at most 1 MiB.
+export function textAppend(text: bstring, append: bstring): bstring {
+  const [result, err] = ffi.TextAppend(text, append);
+  check(err);
+  return result;
+}
+
+// Text formatting with variables. The format uses Kinmokusei's fmt.Sprintf
+// verbs, not C's: write %d for C's %i, and leave out length modifiers such as
+// the l in %ld. A value whose type has a String() method, such as the
+// structs and classes of this module, is formatted with that method by %v
+// and %s. A nullable value must be checked for null before it is passed.
+export function textFormat(format: bstring, ...args: interface{}[]): bstring {
+  return fmt.Sprintf(format, args...);
+}
+
+// A codepoint decoded from UTF-8 text, and the number of bytes it occupies.
+export struct DecodedCodepoint {
+  public codepoint: int32;
+  public size: int32;
+
+  // The value as text, such as DecodedCodepoint{codepoint: ...}, for
+  // fmt.Sprintf and textFormat.
+  public function String(): bstring {
+    return fmt.Sprintf("DecodedCodepoint{codepoint: %v, size: %v}", this.codepoint, this.size);
+  }
+}
+
+function decodedCodepoint(packed: uint64): DecodedCodepoint {
+  return DecodedCodepoint { codepoint: int32(uint32(packed & 0xffffffff)), size: int32(uint32(packed >> 32)) };
+}
+
+// Get the first codepoint of a UTF-8 text and its size in bytes. Invalid
+// sequences return '?' (0x3f).
+export function getCodepoint(text: bstring): DecodedCodepoint {
+  const [result, err] = ffi.GetCodepoint(text);
+  check(err);
+  return decodedCodepoint(result);
+}
+
+// Get the codepoint that ends at byte position index of a UTF-8 text and its
+// size in bytes. index is from 1 to the length of the text, and a UTF-8 lead
+// byte must come before it.
+export function getCodepointPrevious(text: bstring, index: int32): DecodedCodepoint {
+  const [result, err] = ffi.GetCodepointPrevious(text, index);
+  check(err);
+  return decodedCodepoint(result);
+}
+
+// Get the first codepoint of a UTF-8 text and its size in bytes, using
+// raylib's faster decoder. Invalid sequences return '?' (0x3f).
+export function getCodepointNext(text: bstring): DecodedCodepoint {
+  const [result, err] = ffi.GetCodepointNext(text);
+  check(err);
+  return decodedCodepoint(result);
+}
+
+// Encode a codepoint into UTF-8 bytes. Codepoints above 0x10ffff give an
+// empty result.
+export function codepointToUTF8(codepoint: int32): bstring {
+  const [result, err] = ffi.CodepointToUTF8(codepoint);
+  check(err);
+  return bstring(result);
+}
+
+// Update audio stream buffers with data. For a stream of 32-bit samples;
+// samples are interleaved by channel.
+export function updateAudioStream(stream: AudioStream, data: float32[]): void {
+  check(ffi.UpdateAudioStreamFloat(stream.handle(), data));
+}
+
+// Update audio stream buffers with data, for a stream of 16-bit samples.
+export function updateAudioStreamInt16(stream: AudioStream, data: int16[]): void {
+  check(ffi.UpdateAudioStreamInt16(stream.handle(), data));
+}
+
+// Update audio stream buffers with data, for a stream of 8-bit unsigned
+// samples.
+export function updateAudioStreamUint8(stream: AudioStream, data: byte[]): void {
+  check(ffi.UpdateAudioStreamUint8(stream.handle(), data));
+}
+
+// Update sound buffer with new data. Sounds hold 32-bit samples for the
+// device's two channels, interleaved; at most sound.frameCount() frames.
+export function updateSound(sound: Sound, data: float32[]): void {
+  check(ffi.UpdateSound(sound.handle(), data));
+}
+
+// Update GPU texture with new data. pixels holds the whole texture in its
+// format: exactly getPixelDataSize(width, height, format) bytes.
+export function updateTexture(texture: Texture, pixels: byte[]): void {
+  check(ffi.UpdateTexture(toTexture(texture), pixels));
+}
+
+// Update GPU texture rectangle with new data. rec covers whole pixels inside
+// the texture, and pixels holds exactly the bytes of that area in the
+// texture's format.
+export function updateTextureRec(texture: Texture, rec: Rectangle, pixels: byte[]): void {
+  check(ffi.UpdateTextureRec(toTexture(texture), toRectangle(rec), pixels));
+}
+
+// Update camera position for selected mode. Returns the updated camera; the
+// camera passed in is not changed.
+export function updateCamera(camera: Camera3D, mode: CameraMode): Camera3D {
+  const [result, err] = ffi.UpdateCamera(toCamera3D(camera), int32(mode));
+  check(err);
+  return fromCamera3D(result);
+}
+
+// Update camera movement/rotation. movement is forward, right and up;
+// rotation is yaw, pitch and roll in degrees; zoom moves towards the target.
+// Returns the updated camera; the camera passed in is not changed.
+export function updateCameraPro(camera: Camera3D, movement: Vector3, rotation: Vector3, zoom: float32): Camera3D {
+  const [result, err] = ffi.UpdateCameraPro(toCamera3D(camera), toVector3(movement), toVector3(rotation), zoom);
+  check(err);
+  return fromCamera3D(result);
+}
+
+// The result of checkCollisionLines. point is meaningful only when hit is
+// true.
+export struct LineCollision {
+  public hit: boolean;
+  public point: Vector2;
+
+  // The value as text, such as LineCollision{hit: ...}, for
+  // fmt.Sprintf and textFormat.
+  public function String(): bstring {
+    return fmt.Sprintf("LineCollision{hit: %v, point: %v}", this.hit, this.point);
+  }
+}
+
+// Check the collision between two lines defined by two points each.
+export function checkCollisionLines(startPos1: Vector2, endPos1: Vector2, startPos2: Vector2, endPos2: Vector2): LineCollision {
+  const [result, err] = ffi.CheckCollisionLines(toVector2(startPos1), toVector2(endPos1), toVector2(startPos2), toVector2(endPos2));
+  check(err);
+  return LineCollision { hit: result.Z != 0, point: Vector2 { x: result.X, y: result.Y } };
+}
+
+// Update mesh vertex data in GPU for a specific buffer index. index is the
+// buffer's shader attribute location (0 positions, 1 texcoords, 2 normals,
+// 3 colors, 4 tangents, 5 texcoords2, 6 indices); data and offset are in
+// bytes and must fit in the buffer. The mesh's vertex arrays are not changed.
+export function updateMeshBuffer(mesh: Mesh, index: int32, data: byte[], offset: int32): void {
+  check(ffi.UpdateMeshBuffer(mesh.handle(), index, data, offset));
+}
+
+// Load materials from model file (.mtl). Returns an error when the file cannot
+// be read or holds no materials. Close each material when it is no longer
+// needed.
+export function loadMaterials(fileName: bstring): Result<Material[]> {
+  const [result, err] = ffi.LoadMaterials(fileName);
+  if (ffi.HasStatus(err, ffi.StatusLoadFailed)) {
+    return fail(new RaylibError(ffi.Describe(err)));
+  }
+  check(err);
+  let materials: Material[] = [];
+  for (const handle of result) {
+    materials = append(materials, new Material(handle));
+  }
+  return ok(materials);
+}
+
+// Load model animations from file (.iqm, .gltf, .glb, .m3d). Returns an error
+// when the file cannot be read or holds no animations. Close each animation
+// when it is no longer needed.
+export function loadModelAnimations(fileName: bstring): Result<ModelAnimation[]> {
+  const [result, err] = ffi.LoadModelAnimations(fileName);
+  if (ffi.HasStatus(err, ffi.StatusLoadFailed)) {
+    return fail(new RaylibError(ffi.Describe(err)));
+  }
+  check(err);
+  let animations: ModelAnimation[] = [];
+  for (const handle of result) {
+    animations = append(animations, new ModelAnimation(handle));
+  }
+  return ok(animations);
+}
+
+// Unload one animation returned by loadModelAnimations; the same as
+// animation.close().
+export function unloadModelAnimations(animation: ModelAnimation): void {
+  check(ffi.UnloadModelAnimations(animation.handle()));
+}
+
+// Get the name of a model animation, at most 32 bytes.
+export function getModelAnimationName(animation: ModelAnimation): bstring {
+  const [result, err] = ffi.GetModelAnimationName(animation.handle());
+  check(err);
+  return result;
+}
+
+// Automation event types. raylib declares them privately in rcore.c; the
+// values match its AutomationEventType.
+export enum AutomationEventType: int32 {
+  None = 0,
+  InputKeyUp = 1,
+  InputKeyDown = 2,
+  InputKeyPressed = 3,
+  InputKeyReleased = 4,
+  InputMouseButtonUp = 5,
+  InputMouseButtonDown = 6,
+  InputMousePosition = 7,
+  InputMouseWheelMotion = 8,
+  InputGamepadConnect = 9,
+  InputGamepadDisconnect = 10,
+  InputGamepadButtonUp = 11,
+  InputGamepadButtonDown = 12,
+  InputGamepadAxisMotion = 13,
+  InputTouchUp = 14,
+  InputTouchDown = 15,
+  InputTouchPosition = 16,
+  InputGesture = 17,
+  WindowClose = 18,
+  WindowMaximize = 19,
+  WindowMinimize = 20,
+  WindowResize = 21,
+  ActionTakeScreenshot = 22,
+  ActionSetTargetFps = 23,
+}
+
+const AUTOMATION_EVENT_TYPE_NAMES: bstring[] = ["None", "InputKeyUp", "InputKeyDown", "InputKeyPressed", "InputKeyReleased", "InputMouseButtonUp", "InputMouseButtonDown", "InputMousePosition", "InputMouseWheelMotion", "InputGamepadConnect", "InputGamepadDisconnect", "InputGamepadButtonUp", "InputGamepadButtonDown", "InputGamepadAxisMotion", "InputTouchUp", "InputTouchDown", "InputTouchPosition", "InputGesture", "WindowClose", "WindowMaximize", "WindowMinimize", "WindowResize", "ActionTakeScreenshot", "ActionSetTargetFps"];
+
+// The member name for fmt.Sprintf and textFormat, or AutomationEventType(n)
+// for a value that names no member.
+public function String(this: AutomationEventType): bstring {
+  const index = int32(this);
+  if (index >= 0 && index < int32(len(AUTOMATION_EVENT_TYPE_NAMES))) {
+    return AUTOMATION_EVENT_TYPE_NAMES[index];
+  }
+  return fmt.Sprintf("AutomationEventType(%d)", index);
+}
+
+// Automation event. params holds up to four parameters; missing ones are 0.
+export struct AutomationEvent {
+  public frame: int32;
+  public type: AutomationEventType;
+  public params: int32[];
+
+  // The value as text, such as AutomationEvent{frame: ...}, for
+  // fmt.Sprintf and textFormat.
+  public function String(): bstring {
+    return fmt.Sprintf("AutomationEvent{frame: %v, type: %v, params: %v}", this.frame, this.type, this.params);
+  }
+}
+
+// Load automation events list from file. An empty file name gives an empty
+// list. Returns an error when the file cannot be read, holds more events
+// than a list (capacity()), or has a malformed event line.
+export function loadAutomationEventList(fileName: bstring): Result<AutomationEventList> {
+  const [result, err] = ffi.LoadAutomationEventList(fileName);
+  if (ffi.HasStatus(err, ffi.StatusLoadFailed)) {
+    return fail(new RaylibError(ffi.Describe(err)));
+  }
+  check(err);
+  return ok(new AutomationEventList(result));
+}
+
+// Set automation event list to record to. Closing the list stops recording.
+export function setAutomationEventList(list: AutomationEventList): void {
+  check(ffi.SetAutomationEventList(list.handle()));
+}
+
+// Get the events of an automation event list.
+export function getAutomationEvents(list: AutomationEventList): AutomationEvent[] {
+  const [values, err] = ffi.GetAutomationEvents(list.handle());
+  check(err);
+  let events: AutomationEvent[] = [];
+  for (let i = 0; i + 6 <= len(values); i += 6) {
+    events = append(events, AutomationEvent {
+      frame: values[i],
+      type: AutomationEventType(values[i + 1]),
+      params: [values[i + 2], values[i + 3], values[i + 4], values[i + 5]],
+    });
+  }
+  return events;
+}
+
+// Play a recorded automation event. Key, button, touch point, gamepad and
+// axis numbers must be within raylib's input state arrays.
+export function playAutomationEvent(event: AutomationEvent): void {
+  if (len(event.params) > 4) {
+    throw new RaylibError("PlayAutomationEvent: at most 4 parameters");
+  }
+  let params: int32[] = [0, 0, 0, 0];
+  for (let i = 0; i < len(event.params); i++) {
+    params[i] = event.params[i];
+  }
+  check(ffi.PlayAutomationEvent(event.frame, int32(event.type), params[0], params[1], params[2], params[3]));
+}
+
+// VrDeviceInfo, Head-Mounted-Display device parameters. lensDistortionValues
+// and chromaAbCorrection hold four values each.
+export struct VrDeviceInfo {
+  public hResolution: int32;
+  public vResolution: int32;
+  public hScreenSize: float32;
+  public vScreenSize: float32;
+  public eyeToScreenDistance: float32;
+  public lensSeparationDistance: float32;
+  public interpupillaryDistance: float32;
+  public lensDistortionValues: float32[];
+  public chromaAbCorrection: float32[];
+
+  // The value as text, such as VrDeviceInfo{hResolution: ...}, for
+  // fmt.Sprintf and textFormat.
+  public function String(): bstring {
+    return fmt.Sprintf("VrDeviceInfo{hResolution: %v, vResolution: %v, hScreenSize: %v, vScreenSize: %v, eyeToScreenDistance: %v, lensSeparationDistance: %v, interpupillaryDistance: %v, lensDistortionValues: %v, chromaAbCorrection: %v}", this.hResolution, this.vResolution, this.hScreenSize, this.vScreenSize, this.eyeToScreenDistance, this.lensSeparationDistance, this.interpupillaryDistance, this.lensDistortionValues, this.chromaAbCorrection);
+  }
+}
+
+// VrStereoConfig, VR stereo rendering configuration for simulator. projection
+// and viewOffset hold one matrix per eye; the other fields hold two values.
+export struct VrStereoConfig {
+  public projection: Matrix[];
+  public viewOffset: Matrix[];
+  public leftLensCenter: float32[];
+  public rightLensCenter: float32[];
+  public leftScreenCenter: float32[];
+  public rightScreenCenter: float32[];
+  public scale: float32[];
+  public scaleIn: float32[];
+
+  // The value as text, such as VrStereoConfig{projection: ...}, for
+  // fmt.Sprintf and textFormat.
+  public function String(): bstring {
+    return fmt.Sprintf("VrStereoConfig{projection: %v, viewOffset: %v, leftLensCenter: %v, rightLensCenter: %v, leftScreenCenter: %v, rightScreenCenter: %v, scale: %v, scaleIn: %v}", this.projection, this.viewOffset, this.leftLensCenter, this.rightLensCenter, this.leftScreenCenter, this.rightScreenCenter, this.scale, this.scaleIn);
+  }
+}
+
+// Matrices in C memory order: the fields m0, m4, m8, m12, m1, ... as declared.
+function appendMatrixFloats(values: float32[], m: Matrix): float32[] {
+  return append(values, m.m0, m.m4, m.m8, m.m12, m.m1, m.m5, m.m9, m.m13,
+    m.m2, m.m6, m.m10, m.m14, m.m3, m.m7, m.m11, m.m15);
+}
+
+function matrixFromFloats(v: float32[], i: int): Matrix {
+  return Matrix {
+    m0: v[i], m4: v[i + 1], m8: v[i + 2], m12: v[i + 3],
+    m1: v[i + 4], m5: v[i + 5], m9: v[i + 6], m13: v[i + 7],
+    m2: v[i + 8], m6: v[i + 9], m10: v[i + 10], m14: v[i + 11],
+    m3: v[i + 12], m7: v[i + 13], m11: v[i + 14], m15: v[i + 15],
+  };
+}
+
+function appendFixed(values: float32[], field: float32[], count: int, name: bstring): float32[] {
+  if (len(field) != count) {
+    throw new RaylibError("VR: " + name + " holds the wrong number of values");
+  }
+  let result = values;
+  for (const value of field) {
+    result = append(result, value);
+  }
+  return result;
+}
+
+function vrConfigFloats(config: VrStereoConfig): float32[] {
+  if (len(config.projection) != 2 || len(config.viewOffset) != 2) {
+    throw new RaylibError("VR: projection and viewOffset must hold 2 matrices");
+  }
+  let values: float32[] = [];
+  values = appendMatrixFloats(values, config.projection[0]);
+  values = appendMatrixFloats(values, config.projection[1]);
+  values = appendMatrixFloats(values, config.viewOffset[0]);
+  values = appendMatrixFloats(values, config.viewOffset[1]);
+  values = appendFixed(values, config.leftLensCenter, 2, "leftLensCenter");
+  values = appendFixed(values, config.rightLensCenter, 2, "rightLensCenter");
+  values = appendFixed(values, config.leftScreenCenter, 2, "leftScreenCenter");
+  values = appendFixed(values, config.rightScreenCenter, 2, "rightScreenCenter");
+  values = appendFixed(values, config.scale, 2, "scale");
+  values = appendFixed(values, config.scaleIn, 2, "scaleIn");
+  return values;
+}
+
+// Load VR stereo config for VR simulator device parameters. The resolutions
+// and screen sizes must be positive.
+export function loadVrStereoConfig(device: VrDeviceInfo): VrStereoConfig {
+  let values: float32[] = [device.hScreenSize, device.vScreenSize, device.eyeToScreenDistance,
+    device.lensSeparationDistance, device.interpupillaryDistance];
+  values = appendFixed(values, device.lensDistortionValues, 4, "lensDistortionValues");
+  values = appendFixed(values, device.chromaAbCorrection, 4, "chromaAbCorrection");
+  const [v, err] = ffi.LoadVrStereoConfig(device.hResolution, device.vResolution, values);
+  check(err);
+  return VrStereoConfig {
+    projection: [matrixFromFloats(v, 0), matrixFromFloats(v, 16)],
+    viewOffset: [matrixFromFloats(v, 32), matrixFromFloats(v, 48)],
+    leftLensCenter: [v[64], v[65]],
+    rightLensCenter: [v[66], v[67]],
+    leftScreenCenter: [v[68], v[69]],
+    rightScreenCenter: [v[70], v[71]],
+    scale: [v[72], v[73]],
+    scaleIn: [v[74], v[75]],
+  };
+}
+
+// Begin stereo rendering (requires VR simulator)
+export function beginVrStereoMode(config: VrStereoConfig): void {
+  check(ffi.BeginVrStereoMode(vrConfigFloats(config)));
+}
+
+// Unload VR stereo config. raylib 6.2 allocates nothing for it, so this only
+// checks the value.
+export function unloadVrStereoConfig(config: VrStereoConfig): void {
+  check(ffi.UnloadVrStereoConfig(vrConfigFloats(config)));
+}
+
+// Generate GPU mipmaps for a texture. Returns the texture with its updated
+// mipmap count; use it in place of the texture passed in, which no longer
+// matches the binding's record when the count changes. Accepts only textures
+// loaded through the binding, not the texture of a render texture.
+export function genTextureMipmaps(texture: Texture): Texture {
+  const [result, err] = ffi.GenTextureMipmaps(toTexture(texture));
+  check(err);
+  return fromTexture(result);
+}
+
+// Get Color from the bytes of one pixel in an uncompressed format. src holds
+// exactly getPixelDataSize(1, 1, format) bytes.
+export function getPixelColor(src: byte[], format: PixelFormat): Color {
+  const [result, err] = ffi.GetPixelColor(src, int32(format));
+  check(err);
+  return fromColor(result);
+}
+
+// Encode a Color as the bytes of one pixel in the given format. Supports the
+// 8-bit formats and the packed 16-bit formats (R5G6B5, R5G5B5A1, R4G4B4A4).
+export function setPixelColor(color: Color, format: PixelFormat): byte[] {
+  const [result, err] = ffi.SetPixelColor(toColor(color), int32(format));
+  check(err);
+  return result;
+}
+
+// The frames of an animated image, stacked vertically in one image: frame i
+// covers the rows from i * image.height() / frames.
+export struct AnimatedImage {
+  public image: Image;
+  public frames: int32;
+
+  // The value as text, such as AnimatedImage{image: ...}, for
+  // fmt.Sprintf and textFormat.
+  public function String(): bstring {
+    return fmt.Sprintf("AnimatedImage{image: %v, frames: %v}", this.image, this.frames);
+  }
+}
+
+function animatedImage(result: uint64[], err: error): Result<AnimatedImage> {
+  if (ffi.HasStatus(err, ffi.StatusLoadFailed)) {
+    return fail(new RaylibError(ffi.Describe(err)));
+  }
+  check(err);
+  return ok(AnimatedImage { image: new Image(result[0]), frames: int32(result[1]) });
+}
+
+// Load image sequence from file (frames appended to image.data). GIF files
+// give all their frames; other formats give one frame.
+export function loadImageAnim(fileName: bstring): Result<AnimatedImage> {
+  const [result, err] = ffi.LoadImageAnim(fileName);
+  return animatedImage(result, err);
+}
+
+// Load image sequence from memory buffer. fileType is the extension, such as
+// ".gif".
+export function loadImageAnimFromMemory(fileType: bstring, fileData: byte[]): Result<AnimatedImage> {
+  const [result, err] = ffi.LoadImageAnimFromMemory(fileType, fileData);
+  return animatedImage(result, err);
+}
+
+// A font glyph: its codepoint, the offsets and advance used when drawing it,
+// and its image. image is null for a glyph without pixels, such as one with
+// an empty outline. The image belongs to the caller; close it when it is no
+// longer needed.
+export struct GlyphInfo {
+  public value: int32;
+  public offsetX: int32;
+  public offsetY: int32;
+  public advanceX: int32;
+  public image: Image | null;
+
+  // The value as text, such as GlyphInfo{value: ...}, for
+  // fmt.Sprintf and textFormat.
+  public function String(): bstring {
+    let image: bstring = "null";
+    const glyphImage = this.image;
+    if (glyphImage != null) {
+      image = glyphImage.String();
+    }
+    return fmt.Sprintf("GlyphInfo{value: %v, offsetX: %v, offsetY: %v, advanceX: %v, image: %s}", this.value, this.offsetX, this.offsetY, this.advanceX, image);
+  }
+}
+
+function glyphsFrom(values: uint64[]): GlyphInfo[] {
+  let glyphs: GlyphInfo[] = [];
+  for (let i = 0; i + 4 < len(values); i += 5) {
+    let image: Image | null = null;
+    if (values[i] != 0) {
+      image = new Image(values[i]);
+    }
+    glyphs = append(glyphs, GlyphInfo {
+      value: int32(values[i + 1]),
+      offsetX: int32(values[i + 2]),
+      offsetY: int32(values[i + 3]),
+      advanceX: int32(values[i + 4]),
+      image: image,
+    });
+  }
+  return glyphs;
+}
+
+// Get glyph font info data for a codepoint (unicode character), fallback to
+// '?' if not found. The glyph image is a copy that belongs to the caller.
+export function getGlyphInfo(font: Font, codepoint: int32): GlyphInfo {
+  const [result, err] = ffi.GetGlyphInfo(font.handle(), codepoint);
+  check(err);
+  return glyphsFrom(result)[0];
+}
+
+// Load font data for further use. fileData is a TrueType or OpenType font;
+// an empty codepoints array selects the 95 ASCII glyphs from 32. Only the
+// glyphs the font has are returned. Returns an error when the data yields no
+// glyphs.
+export function loadFontData(fileData: byte[], fontSize: int32, codepoints: int32[], type: FontType): Result<GlyphInfo[]> {
+  const [result, err] = ffi.LoadFontData(fileData, fontSize, codepoints, int32(type));
+  if (ffi.HasStatus(err, ffi.StatusLoadFailed)) {
+    return fail(new RaylibError(ffi.Describe(err)));
+  }
+  check(err);
+  return ok(glyphsFrom(result));
+}
+
+// A font atlas image and the rectangle of each glyph in it, in the order of
+// the glyphs it was generated from.
+export struct FontAtlas {
+  public image: Image;
+  public recs: Rectangle[];
+
+  // The value as text, such as FontAtlas{image: ..., recs: 95 values}, for
+  // fmt.Sprintf and textFormat. Only the number of rectangles is shown.
+  public function String(): bstring {
+    return fmt.Sprintf("FontAtlas{image: %v, recs: %d values}", this.image, len(this.recs));
+  }
+}
+
+// Generate image font atlas using chars info. The glyph images must be
+// grayscale, as loadFontData gives them. packMethod is 0 for the basic
+// row-by-row packing and 1 for skyline packing. The atlas uses the gray and
+// alpha format.
+export function genImageFontAtlas(glyphs: GlyphInfo[], fontSize: int32, padding: int32, packMethod: int32): FontAtlas {
+  let images: uint64[] = [];
+  let values: int32[] = [];
+  for (const glyph of glyphs) {
+    let handle: uint64 = 0;
+    const image = glyph.image;
+    if (image != null) {
+      handle = image.handle();
+    }
+    images = append(images, handle);
+    values = append(values, glyph.value);
+  }
+  const [result, err] = ffi.GenImageFontAtlas(images, values, fontSize, padding, packMethod);
+  check(err);
+  let recs: Rectangle[] = [];
+  for (let i = 1; i + 3 < len(result); i += 4) {
+    recs = append(recs, Rectangle {
+      x: float32(int64(result[i])),
+      y: float32(int64(result[i + 1])),
+      width: float32(int64(result[i + 2])),
+      height: float32(int64(result[i + 3])),
+    });
+  }
+  return FontAtlas { image: new Image(result[0]), recs: recs };
+}
+
+// Set texture for a material map type. The material shows the texture
+// without taking it over: the texture cannot be unloaded while a material map
+// shows it, and it stays with its owner when the material is unloaded. A
+// texture that the material loaded itself, such as one named by an MTL file,
+// is unloaded when a map replaces it and no other map of the material shows
+// it.
+export function setMaterialTexture(material: Material, mapType: MaterialMapIndex, texture: Texture): void {
+  check(ffi.SetMaterialTexture(material.handle(), int32(mapType), toTexture(texture)));
+}
+
+// Set texture for a map of one of the model's materials, the counterpart of
+// assigning model.materials[materialIndex].maps[mapType].texture in C. The
+// texture is shown as with setMaterialTexture. A texture that the model loaded
+// itself is unloaded when a map replaces it and no other map of the model
+// shows it.
+export function setModelMaterialTexture(model: Model, materialIndex: int32, mapType: MaterialMapIndex, texture: Texture): void {
+  check(ffi.SetModelMaterialTexture(model.handle(), materialIndex, int32(mapType), toTexture(texture)));
+}
+
+// Vertex data for uploadMesh. vertices holds three coordinates per vertex.
+// The other attributes are empty or hold one entry per vertex: two values of
+// texcoords and texcoords2, three of normals, four of tangents, and four
+// color components. indices holds three vertex numbers per triangle; when it
+// is empty, every three vertices form a triangle.
+export struct MeshData {
+  public vertices: float32[];
+  public texcoords: float32[];
+  public texcoords2: float32[];
+  public normals: float32[];
+  public tangents: float32[];
+  public colors: byte[];
+  public indices: uint16[];
+
+  // The value as text, such as MeshData{vertices: 72 values, ...}, for
+  // fmt.Sprintf and textFormat. Only the number of values in each array is
+  // shown.
+  public function String(): bstring {
+    return fmt.Sprintf("MeshData{vertices: %d values, texcoords: %d values, texcoords2: %d values, normals: %d values, tangents: %d values, colors: %d values, indices: %d values}", len(this.vertices), len(this.texcoords), len(this.texcoords2), len(this.normals), len(this.tangents), len(this.colors), len(this.indices));
+  }
+}
+
+// Upload mesh vertex data in GPU and provide VAO/VBO ids. The binding copies
+// the data into a new mesh; dynamic selects buffers that updateMeshBuffer is
+// expected to change often. Coordinates are finite and within 65536, other
+// floats are finite, and a mesh has at most 16777216 vertices.
+export function uploadMesh(data: MeshData, dynamic: boolean): Mesh {
+  const [result, err] = ffi.UploadMesh(data.vertices, data.texcoords, data.texcoords2, data.normals, data.tangents, data.colors, data.indices, dynamic);
+  check(err);
+  return new Mesh(result);
+}
+
+// Load music stream from data. fileType is the file extension, such as
+// ".ogg". The binding keeps a copy of the data, which the stream reads while
+// it plays, until the music is unloaded.
+export function loadMusicStreamFromMemory(fileType: bstring, data: byte[]): Result<Music> {
+  const [result, err] = ffi.LoadMusicStreamFromMemory(fileType, data);
+  if (ffi.HasStatus(err, ffi.StatusLoadFailed)) {
+    return fail(new RaylibError(ffi.Describe(err)));
+  }
+  check(err);
+  return ok(new Music(result));
+}
+
+// Load sound alias, a new sound that shares the sample data of the source
+// and plays independently of it. The source and its aliases can be closed in
+// any order: the sample data stays until the last of them is closed.
+// updateSound on any of them changes the data of all.
+export function loadSoundAlias(source: Sound): Sound {
+  const [result, err] = ffi.LoadSoundAlias(source.handle());
+  check(err);
+  return new Sound(result);
+}
+
+// A file access callback installed with setLoadFileDataCallback,
+// setSaveFileDataCallback, setLoadFileTextCallback or
+// setSaveFileTextCallback. close() removes it and restores raylib's own file
+// access. One callback of each kind can be installed at a time.
+//
+// raylib calls the callback inside the binding call that reads or writes the
+// file, such as loadTexture. The callback must not call raylib-km functions:
+// the binding serializes its calls, so such a call waits forever.
+export class FileCallback {
+  private closeRegistration: () => error;
+  private registrationError: () => error;
+  private closed: boolean;
+
+  constructor(closeRegistration: () => error, registrationError: () => error) {
+    this.closeRegistration = closeRegistration;
+    this.registrationError = registrationError;
+    this.closed = false;
+  }
+
+  // Removes the callback.
+  public function close(): void {
+    check(this.closeRegistration());
+    this.closed = true;
+  }
+
+  // The first failure of the callback, such as an exception it threw, or
+  // null. After a failure raylib receives no data from the callback.
+  public function callbackError(): RaylibError | null {
+    const err = this.registrationError();
+    if (err == nil) {
+      return null;
+    }
+    return new RaylibError(ffi.Describe(err));
+  }
+
+  // The callback as text for fmt.Sprintf and textFormat: FileCallback{error: ...}
+  // with callbackError(), or FileCallback(closed) after close().
+  public function String(): bstring {
+    if (this.closed) {
+      return "FileCallback(closed)";
+    }
+    const failure = this.callbackError();
+    if (failure == null) {
+      return "FileCallback{error: null}";
+    }
+    return fmt.Sprintf("FileCallback{error: %q}", failure.message);
+  }
+}
+
+// Set custom file binary data loader. The callback returns the contents of
+// the file, or an empty array to let raylib read the file from the file
+// system. raylib reads image, sound, font and model files through it; music
+// streams read their files directly.
+export function setLoadFileDataCallback(callback: (fileName: bstring) => byte[]): FileCallback {
+  const [registration, err] = ffi.RegisterFileDataLoaderHook(callback);
+  check(err);
+  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Set custom file binary data saver. The callback receives every file that
+// raylib writes, such as exported images, and returns whether it was saved.
+export function setSaveFileDataCallback(callback: (fileName: bstring, data: byte[]) => boolean): FileCallback {
+  const [registration, err] = ffi.RegisterFileDataSaverHook(callback);
+  check(err);
+  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Set custom file text data loader. The callback returns the text of the
+// file, or an empty text to let raylib read the file from the file system.
+export function setLoadFileTextCallback(callback: (fileName: bstring) => bstring): FileCallback {
+  const [registration, err] = ffi.RegisterFileTextLoaderHook(callback);
+  check(err);
+  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Set custom file text data saver. The callback receives every text file
+// that raylib writes and returns whether it was saved.
+export function setSaveFileTextCallback(callback: (fileName: bstring, text: bstring) => boolean): FileCallback {
+  const [registration, err] = ffi.RegisterFileTextSaverHook(callback);
+  check(err);
+  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Effects that the binding applies on the audio thread, to a music stream
+// (setMusicEffects) or to the final mix (setMasterEffects). The samples pass
+// a low-pass filter, a high-pass filter and a feedback delay, in that order.
+// A cutoff or delay of 0 turns that stage off.
+export struct AudioEffects {
+  // Low-pass cutoff in Hz: 0, or from 10 to just below half the device
+  // sample rate.
+  public lowPass: float32;
+  // High-pass cutoff in Hz, in the same range as lowPass.
+  public highPass: float32;
+  // Delay in seconds, from 0 to 1.
+  public delay: float32;
+  // Part of the delayed signal fed back into the delay, from 0 to 0.95.
+  public feedback: float32;
+  // Part of the delayed signal added to the output, from 0 to 1.
+  public delayMix: float32;
+
+  // The value as text, such as AudioEffects{lowPass: ...}, for
+  // fmt.Sprintf and textFormat.
+  public function String(): bstring {
+    return fmt.Sprintf("AudioEffects{lowPass: %v, highPass: %v, delay: %v, feedback: %v, delayMix: %v}", this.lowPass, this.highPass, this.delay, this.feedback, this.delayMix);
+  }
+}
+
+function effectValues(effects: AudioEffects): float32[] {
+  return [effects.lowPass, effects.highPass, effects.delay, effects.feedback, effects.delayMix];
+}
+
+// Applies effects to a music stream, or changes the effects it has. The new
+// values take effect with the next block of samples, so they can change
+// every frame. Up to 16 music streams can have effects at a time.
+export function setMusicEffects(music: Music, effects: AudioEffects): void {
+  check(ffi.SetMusicEffects(music.handle(), effectValues(effects)));
+}
+
+// Removes the effects of a music stream. Unloading the stream removes them
+// too.
+export function clearMusicEffects(music: Music): void {
+  check(ffi.ClearMusicEffects(music.handle()));
+}
+
+// Applies effects to the final mix of all sounds and streams, or changes
+// them.
+export function setMasterEffects(effects: AudioEffects): void {
+  check(ffi.SetMasterEffects(effectValues(effects)));
+}
+
+// Removes the effects of the final mix.
+export function clearMasterEffects(): void {
+  check(ffi.ClearMasterEffects());
+}
+
+// Starts keeping the latest frames of the final mix, after the master
+// effects, for readAudioCapture. frames is from 1 to 65536. Starting again
+// discards the frames kept so far. Closing the audio device stops the
+// capture.
+export function startAudioCapture(frames: int32): void {
+  check(ffi.StartAudioCapture(frames));
+}
+
+// Stops the capture of the final mix.
+export function stopAudioCapture(): void {
+  check(ffi.StopAudioCapture());
+}
+
+// Returns the frames kept since the capture started, oldest first, as
+// interleaved left and right samples, up to the number of frames given to
+// startAudioCapture. Frames that the audio thread replaces during the call
+// come from the newer block.
+export function readAudioCapture(): float32[] {
+  const [result, err] = ffi.ReadAudioCapture();
+  check(err);
+  return result;
+}
+
+// Set icon for window (multiple images, RGBA 32bit). raylib uses the images
+// in R8G8B8A8 format and skips the others; at most 64 images. An empty array
+// restores the default icon.
+export function setWindowIcons(images: Image[]): void {
+  let handles: uint64[] = [];
+  for (const image of images) {
+    handles = append(handles, image.handle());
+  }
+  check(ffi.SetWindowIcons(handles));
+}
+
+// Get the native window handle as an integer, for passing to other native
+// libraries: HWND on Windows, NSWindow on macOS, the window ID on X11, or
+// wl_surface on Wayland. It is 0 when the platform has no window
+// system.
+export function getWindowHandle(): uint64 {
+  const [result, err] = ffi.GetWindowHandle();
+  check(err);
+  return result;
+}
+
+// Show trace log messages (LOG_TRACE to LOG_FATAL). text is written as it is,
+// not read as a format; format it with fmt.Sprintf. raylib ends the program
+// after a LOG_FATAL message.
+export function traceLog(logLevel: TraceLogLevel, text: bstring): void {
+  check(ffi.TraceLog(int32(logLevel), text));
+}
+
+// An installed log callback (setTraceLogCallback). Close it to restore
+// raylib's own output to the standard output.
+//
+// raylib logs on the main thread inside binding calls, and sometimes on the
+// audio thread, so the callback may run on another thread and at the same
+// time as other code; it must synchronize any state it shares. It must not
+// call raylib-km functions: the binding serializes its calls, so such a call
+// can wait forever.
+export class TraceLogCallback {
+  private closeRegistration: () => error;
+  private registrationError: () => error;
+  private closed: boolean;
+
+  constructor(closeRegistration: () => error, registrationError: () => error) {
+    this.closeRegistration = closeRegistration;
+    this.registrationError = registrationError;
+    this.closed = false;
+  }
+
+  // Removes the callback. It returns after every call of the callback that
+  // has started has finished.
+  public function close(): void {
+    check(this.closeRegistration());
+    this.closed = true;
+  }
+
+  // The first failure of the callback, such as an exception it threw, or
+  // null. After a failure the callback is no longer called.
+  public function callbackError(): RaylibError | null {
+    const err = this.registrationError();
+    if (err == nil) {
+      return null;
+    }
+    return new RaylibError(ffi.Describe(err));
+  }
+
+  // The callback as text for fmt.Sprintf and textFormat: TraceLogCallback{error: ...}
+  // with callbackError(), or TraceLogCallback(closed) after close().
+  public function String(): bstring {
+    if (this.closed) {
+      return "TraceLogCallback(closed)";
+    }
+    const failure = this.callbackError();
+    if (failure == null) {
+      return "TraceLogCallback{error: null}";
+    }
+    return fmt.Sprintf("TraceLogCallback{error: %q}", failure.message);
+  }
+}
+
+// Set custom trace log. The callback receives each message that passes the
+// level set by setTraceLogLevel, already formatted, in place of raylib's
+// output to the standard output. One callback can be installed at a time.
+export function setTraceLogCallback(callback: (logLevel: TraceLogLevel, text: bstring) => void): TraceLogCallback {
+  const [registration, err] = ffi.RegisterTraceLogHook((logLevel: int32, text: bstring) => { callback(TraceLogLevel(logLevel), text); });
+  check(err);
+  return new TraceLogCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// An installed audio callback or processor. Close it to remove it from raylib.
+//
+// raylib calls it on the audio thread, while it holds its audio lock, so it
+// runs at the same time as the program's other code and must synchronize any
+// state it shares. It must not call raylib-km functions: removing a callback
+// or most audio calls wait for the audio lock, and the binding serializes its
+// calls, so such a call can wait forever. Keep it short; the device waits for
+// its samples.
+export class AudioCallback {
+  private closeRegistration: () => error;
+  private registrationError: () => error;
+  private closed: boolean;
+
+  constructor(closeRegistration: () => error, registrationError: () => error) {
+    this.closeRegistration = closeRegistration;
+    this.registrationError = registrationError;
+    this.closed = false;
+  }
+
+  // Removes the callback. It returns after the callback has finished, if
+  // raylib was calling it. Unloading the stream, music or sound, or closing
+  // the audio device, also stops the callback; close it afterwards.
+  public function close(): void {
+    check(this.closeRegistration());
+    this.closed = true;
+  }
+
+  // The first failure of the callback, such as an exception it threw, or
+  // null. After a failure the callback is no longer run and the samples are
+  // left as raylib passed them.
+  public function callbackError(): RaylibError | null {
+    const err = this.registrationError();
+    if (err == nil) {
+      return null;
+    }
+    return new RaylibError(ffi.Describe(err));
+  }
+
+  // The callback as text for fmt.Sprintf and textFormat: AudioCallback{error: ...}
+  // with callbackError(), or AudioCallback(closed) after close().
+  public function String(): bstring {
+    if (this.closed) {
+      return "AudioCallback(closed)";
+    }
+    const failure = this.callbackError();
+    if (failure == null) {
+      return "AudioCallback{error: null}";
+    }
+    return fmt.Sprintf("AudioCallback{error: %q}", failure.message);
+  }
+}
+
+// Audio thread callback to request new data, for a stream of 32-bit float
+// samples (sampleSize 32). The callback fills samples, which holds the
+// requested frames with the stream's channels interleaved. A stream has one
+// callback at a time; it replaces updateAudioStream for that stream.
+export function setAudioStreamCallback(stream: AudioStream, callback: (samples: float32[]) => void): AudioCallback {
+  const [registration, err] = ffi.RegisterAudioStreamCallbackFloatHook(stream.handle(), callback);
+  check(err);
+  return new AudioCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// setAudioStreamCallback for a stream of 16-bit samples (sampleSize 16).
+export function setAudioStreamCallbackInt16(stream: AudioStream, callback: (samples: int16[]) => void): AudioCallback {
+  const [registration, err] = ffi.RegisterAudioStreamCallbackInt16Hook(stream.handle(), callback);
+  check(err);
+  return new AudioCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// setAudioStreamCallback for a stream of unsigned 8-bit samples (sampleSize
+// 8).
+export function setAudioStreamCallbackUint8(stream: AudioStream, callback: (samples: byte[]) => void): AudioCallback {
+  const [registration, err] = ffi.RegisterAudioStreamCallbackUint8Hook(stream.handle(), callback);
+  check(err);
+  return new AudioCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+function attachProcessor(target: uint64, kind: int32, processor: (samples: float32[]) => void): AudioCallback {
+  const [registration, err] = ffi.RegisterAudioStreamProcessorHook(target, kind, processor);
+  check(err);
+  return new AudioCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Attach audio stream processor to stream, receives frames x 2 samples as
+// 'float' (stereo). The processor changes samples in place; processors run
+// in the order they were attached. At most 16 stream processors in total.
+export function attachAudioStreamProcessor(stream: AudioStream, processor: (samples: float32[]) => void): AudioCallback {
+  return attachProcessor(stream.handle(), 0, processor);
+}
+
+// attachAudioStreamProcessor for the stream of a music stream.
+export function attachMusicStreamProcessor(music: Music, processor: (samples: float32[]) => void): AudioCallback {
+  return attachProcessor(music.handle(), 1, processor);
+}
+
+// attachAudioStreamProcessor for the stream of a sound.
+export function attachSoundStreamProcessor(sound: Sound, processor: (samples: float32[]) => void): AudioCallback {
+  return attachProcessor(sound.handle(), 2, processor);
+}
+
+// Detach audio stream processor from stream: the same as processor.close().
+export function detachAudioStreamProcessor(processor: AudioCallback): void {
+  processor.close();
+}
+
+// Attach audio stream processor to the entire audio pipeline, receives
+// frames x 2 samples as 'float' (stereo). At most 8 mixed processors.
+export function attachAudioMixedProcessor(processor: (samples: float32[]) => void): AudioCallback {
+  const [registration, err] = ffi.RegisterAudioMixedProcessorHook(processor);
+  check(err);
+  return new AudioCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Detach audio stream processor from the entire audio pipeline: the same as
+// processor.close().
+export function detachAudioMixedProcessor(processor: AudioCallback): void {
+  processor.close();
+}

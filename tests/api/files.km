@@ -1,0 +1,181 @@
+// File and directory functions, run inside a temporary directory.
+
+import {
+  RED,
+  changeDirectory,
+  exportImage,
+  exportImageToMemory,
+  genImageColor,
+  getImageColor,
+  loadFileData,
+  loadFileText,
+  loadImage,
+  saveFileData,
+  setLoadFileDataCallback,
+  setLoadFileTextCallback,
+  setSaveFileDataCallback,
+  setSaveFileTextCallback,
+  directoryExists,
+  fileCopy,
+  fileExists,
+  fileMove,
+  fileRemove,
+  fileRename,
+  fileTextFindIndex,
+  fileTextReplace,
+  getApplicationDirectory,
+  getDirectoryFileCount,
+  getDirectoryPath,
+  getFileExtension,
+  getFileLength,
+  getFileModTime,
+  getFileName,
+  getFileNameWithoutExt,
+  getPrevDirectoryPath,
+  getWorkingDirectory,
+  isFileExtension,
+  isFileHidden,
+  isFileNameValid,
+  isPathAbsolute,
+  isPathDirectory,
+  isPathFile,
+  makeDirectory,
+  saveFileText,
+} from "../../raylib";
+import { expect, expectInt, expectText, throwsRaylibError } from "./check";
+import go filepath from "path/filepath";
+
+export function checkFiles(directory: bstring): void {
+  const text = filepath.Join(directory, "notes.txt");
+  expect(saveFileText(text, "hello raylib"), "SaveFileText");
+  expect(fileExists(text), "FileExists finds the file");
+  expect(!fileExists(filepath.Join(directory, "missing.txt")), "FileExists rejects a missing file");
+  expectInt(int64(getFileLength(text)), 12, "GetFileLength");
+  expect(getFileModTime(text) > 0, "GetFileModTime");
+  expect(isFileExtension(text, ".txt"), "IsFileExtension matches");
+  expect(!isFileExtension(text, ".png"), "IsFileExtension rejects another extension");
+  expect(isPathFile(text), "IsPathFile for a file");
+  expect(!isPathFile(directory), "IsPathFile for a directory");
+  expect(isPathDirectory(directory), "IsPathDirectory for a directory");
+  expect(!isPathDirectory(text), "IsPathDirectory for a file");
+  expect(isPathAbsolute("/data/notes.txt"), "IsPathAbsolute for an absolute path");
+  expect(!isPathAbsolute("data/notes.txt"), "IsPathAbsolute for a relative path");
+  expect(!isPathAbsolute(""), "IsPathAbsolute for an empty path");
+  expect(isFileHidden("dir/.notes"), "IsFileHidden for a dot file");
+  expect(!isFileHidden("dir/notes.txt"), "IsFileHidden for a plain name");
+  expect(!isFileHidden(".."), "IsFileHidden for the parent directory");
+  expect(isFileNameValid("notes.txt"), "IsFileNameValid accepts a plain name");
+  expect(!isFileNameValid("bad:name?.txt"), "IsFileNameValid rejects reserved characters");
+
+  expectText(getFileExtension("dir/notes.txt"), ".txt", "GetFileExtension");
+  expectText(getFileExtension("dir/notes"), "", "GetFileExtension without an extension");
+  expectText(getFileName("dir/notes.txt"), "notes.txt", "GetFileName");
+  expectText(getFileNameWithoutExt("dir/notes.txt"), "notes", "GetFileNameWithoutExt");
+  expectText(getDirectoryPath("/data/dir/notes.txt"), "/data/dir", "GetDirectoryPath");
+  expectText(getPrevDirectoryPath("/data/dir"), "/data", "GetPrevDirectoryPath");
+  expect(getApplicationDirectory() != "", "GetApplicationDirectory");
+
+  expectInt(int64(fileTextFindIndex(text, "raylib")), 6, "FileTextFindIndex");
+  expectInt(int64(fileTextReplace(text, "raylib", "km")), 0, "FileTextReplace reports success");
+  expectInt(int64(fileTextFindIndex(text, "km")), 6, "FileTextReplace changes the file");
+  expect(fileTextReplace(filepath.Join(directory, "missing.txt"), "a", "b") != 0, "FileTextReplace reports a missing file");
+
+  const sub = filepath.Join(directory, "sub");
+  expectInt(int64(makeDirectory(sub)), 0, "MakeDirectory");
+  expect(directoryExists(sub), "DirectoryExists");
+
+  const copy = filepath.Join(sub, "copy.txt");
+  expectInt(int64(fileCopy(text, copy)), 0, "FileCopy reports success");
+  expect(fileExists(copy) && fileExists(text), "FileCopy keeps the source");
+  const renamed = filepath.Join(sub, "renamed.txt");
+  expectInt(int64(fileRename(copy, renamed)), 0, "FileRename");
+  expect(fileExists(renamed) && !fileExists(copy), "FileRename moves the name");
+  const moved = filepath.Join(sub, "moved.txt");
+  expectInt(int64(fileMove(renamed, moved)), 0, "FileMove reports success");
+  expect(fileExists(moved) && !fileExists(renamed), "FileMove removes the source");
+  expectInt(int64(fileTextFindIndex(moved, "km")), 6, "FileMove keeps the content");
+  expect(fileMove(renamed, moved) != 0, "FileMove reports a missing source");
+  expectInt(int64(fileRename(moved, renamed)), 0, "FileRename after FileMove");
+  expectInt(int64(fileRemove(renamed)), 0, "FileRemove");
+  expect(!fileExists(renamed), "FileRemove deletes the file");
+  expectInt(int64(getDirectoryFileCount(directory)), 2, "GetDirectoryFileCount");
+
+  const previous = getWorkingDirectory();
+  expect(changeDirectory(filepath.Join(directory, "missing")) != 0, "ChangeDirectory reports a missing directory");
+  expectInt(int64(changeDirectory(sub)), 0, "ChangeDirectory");
+  expectText(filepath.Base(getWorkingDirectory()), "sub", "GetWorkingDirectory after ChangeDirectory");
+  expectInt(int64(changeDirectory(previous)), 0, "ChangeDirectory back");
+}
+
+// File access callbacks: assets served from memory, writes captured in
+// memory, and raylib's own file access after close().
+export function checkFileCallbacks(directory: bstring): Result<void> {
+  const sprite = genImageColor(3, 2, RED);
+  const png = exportImageToMemory(sprite, ".png")?;
+  sprite.close();
+  const onDisk = filepath.Join(directory, "disk.txt");
+  expect(saveFileText(onDisk, "from disk"), "SaveFileText before the callbacks");
+
+  const loader = setLoadFileDataCallback((fileName: bstring): byte[] => {
+    if (fileName == "pack/sprite.png") {
+      return png;
+    }
+    if (fileName == "pack/broken") {
+      throw new Exception("broken pack");
+    }
+    return [];
+  });
+  expect(throwsRaylibError(() => { const _ = setLoadFileDataCallback((fileName: bstring): byte[] => []); }), "SetLoadFileDataCallback rejects a second callback");
+  const image = loadImage("pack/sprite.png")?;
+  expect(image.width() == 3 && getImageColor(image, 1, 1) == RED, "LoadImage reads through the callback");
+  image.close();
+  const disk = loadFileData(onDisk)?;
+  expectInt(int64(len(disk)), 9, "an empty result reads the file system");
+  const [_, missing] = loadFileData("pack/missing");
+  expect(missing != nil, "a file that neither the callback nor the file system has fails to load");
+  expect(loader.callbackError() == null, "CallbackError before a failure");
+  const [_, broken] = loadFileData("pack/broken");
+  expect(broken != nil && loader.callbackError() != null, "an exception in the callback fails the load and is kept");
+  loader.close();
+  const [_, closed] = loadImage("pack/sprite.png");
+  expect(closed != nil, "close() restores raylib's file access");
+  expect(throwsRaylibError(() => { loader.close(); }), "closing a callback twice is rejected");
+
+  let savedName: bstring = "";
+  let savedSize = 0;
+  const saver = setSaveFileDataCallback((fileName: bstring, data: byte[]): boolean => {
+    savedName = fileName;
+    savedSize = len(data);
+    return true;
+  });
+  const target = filepath.Join(directory, "captured.png");
+  const red = genImageColor(2, 2, RED);
+  expect(exportImage(red, target), "ExportImage writes through the callback");
+  red.close();
+  expect(savedName == target && savedSize > 0 && !fileExists(target), "the callback receives the file instead of the file system");
+  expect(saveFileData(filepath.Join(directory, "data.bin"), [1, 2, 3]) && savedSize == 3, "SaveFileData writes through the callback");
+  saver.close();
+
+  const textLoader = setLoadFileTextCallback((fileName: bstring): bstring => {
+    if (fileName == "pack/level.txt") {
+      return "level 1";
+    }
+    return "";
+  });
+  const level = loadFileText("pack/level.txt")?;
+  expectText(level, "level 1", "LoadFileText reads through the callback");
+  const fallback = loadFileText(onDisk)?;
+  expectText(fallback, "from disk", "an empty text reads the file system");
+  textLoader.close();
+
+  let savedText: bstring = "";
+  const textSaver = setSaveFileTextCallback((fileName: bstring, text: bstring): boolean => {
+    savedText = text;
+    return false;
+  });
+  expect(!saveFileText(filepath.Join(directory, "refused.txt"), "refused"), "SaveFileText returns the callback's result");
+  expectText(savedText, "refused", "the text callback receives the text");
+  textSaver.close();
+  expect(saveFileText(filepath.Join(directory, "after.txt"), "after") && fileExists(filepath.Join(directory, "after.txt")), "close() restores writing to the file system");
+  return ok();
+}

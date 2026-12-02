@@ -1,0 +1,105 @@
+// Verifies the public raylib-km API with raylib's software renderer.
+//
+// Built with the raylib_memory build tag. scripts/test_desktop.sh also runs it
+// in a real window with OpenGL, where it adds the checks in gpu.km. Prints one line per failed check
+// and exits with status 1 when any check fails.
+
+import { closeWindow, initWindow } from "../../raylib";
+import { checkImageAnim } from "./anim";
+import { checkArrayData, checkArrayDrawing } from "./arrays";
+import { checkAudio } from "./audio";
+import { checkAutomationEvents } from "./automation";
+import { checkInput, checkWindowClose } from "./input";
+import { checkFrame, configureWindow } from "./frame";
+import { failureCount, realWindow } from "./check";
+import { checkGpu } from "./gpu";
+import { checkData } from "./data";
+import { check3D, checkCameraUpdates, checkModes, checkShapes, checkVrStereo } from "./drawing";
+import { checkFileCallbacks, checkFiles } from "./files";
+import { checkFonts } from "./fonts";
+import { checkLogs } from "./logs";
+import { checkImageOperations } from "./imageops";
+import { checkImageTextures, checkImages } from "./images";
+import { checkDirectoryLists, checkDroppedFiles, checkTextLists } from "./lists";
+import { checkModelAnimations, checkModels } from "./models";
+import { checkCollisions, checkColors, checkPixelColors, checkRandom, checkSplines, checkText } from "./pure";
+import { checkRenderTextures, checkTextureFiles, checkTextureUpdates } from "./textures";
+import { checkScene } from "./scene";
+import { checkEnumText, checkResourceText, checkStructText, checkTextFunctions } from "./strings";
+import { checkWaves } from "./waves";
+import go fmt from "fmt";
+import go os from "os";
+
+const WIDTH: int32 = 320;
+const HEIGHT: int32 = 240;
+
+function run(directory: bstring): Result<void> {
+  checkColors();
+  checkText();
+  checkTextFunctions();
+  checkEnumText();
+  checkStructText();
+  checkRandom();
+  checkFiles(directory);
+  checkLogs(directory);
+  checkFileCallbacks(directory)?;
+  checkImages(directory)?;
+  checkImageOperations(directory)?;
+  checkImageAnim(directory)?;
+  checkArrayData(directory)?;
+  checkData(directory)?;
+  checkDirectoryLists(directory);
+  checkTextLists();
+  checkWaves(directory)?;
+  checkAudio(directory)?;
+
+  configureWindow();
+  initWindow(WIDTH, HEIGHT, "raylib-km API test")?;
+  checkCollisions();
+  checkPixelColors();
+  checkSplines();
+  checkShapes();
+  checkArrayDrawing();
+  checkModes();
+  check3D(WIDTH, HEIGHT);
+  checkCameraUpdates();
+  checkVrStereo();
+  checkScene()?;
+  checkRenderTextures()?;
+  checkTextureFiles(directory)?;
+  checkTextureUpdates()?;
+  checkImageTextures()?;
+  checkFonts(directory)?;
+  checkResourceText()?;
+  checkModels(directory)?;
+  checkModelAnimations(directory)?;
+  checkAutomationEvents(directory)?;
+  checkDroppedFiles();
+  checkFrame(directory, WIDTH, HEIGHT)?;
+  if (realWindow()) {
+    checkGpu(directory)?;
+  }
+  checkInput();
+  checkWindowClose();
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [directory, tempErr] = os.MkdirTemp("", "raylib-km-api-");
+  if (tempErr != nil) {
+    fmt.Println("FAIL:", tempErr);
+    os.Exit(1);
+  }
+  const [err] = run(directory);
+  const _ = os.RemoveAll(directory);
+  if (err != nil) {
+    fmt.Println("FAIL:", err);
+    os.Exit(1);
+  }
+  if (failureCount() != 0) {
+    fmt.Println(failureCount(), "checks failed");
+    os.Exit(1);
+  }
+  fmt.Println("ok");
+}

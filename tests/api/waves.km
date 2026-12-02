@@ -1,0 +1,121 @@
+// Wave data: loading, conversion, export and handle lifetime. The wave
+// functions need no window or audio device.
+
+import {
+  exportWave,
+  exportWaveAsCode,
+  fileExists,
+  isWaveValid,
+  loadFileText,
+  loadWave,
+  loadWaveFromMemory,
+  loadWaveSamples,
+  waveCopy,
+  waveCrop,
+  waveFormat,
+} from "../../raylib";
+import { expect, expectInt, expectNear, throwsRaylibError } from "./check";
+import go filepath from "path/filepath";
+import go strings from "strings";
+
+const FRAMES: int = 100;
+
+function appendWord(data: byte[], value: uint32, size: int): byte[] {
+  let result = data;
+  for (let i = 0; i < size; i++) {
+    result = append(result, byte((value >> uint32(8 * i)) & 0xff));
+  }
+  return result;
+}
+
+function appendText(data: byte[], text: bstring): byte[] {
+  let result = data;
+  for (let i = 0; i < len(text); i++) {
+    result = append(result, text[i]);
+  }
+  return result;
+}
+
+// A WAV file of FRAMES frames of 16-bit mono samples at 22050 Hz. Sample i is
+// i*100.
+function testWAV(): byte[] {
+  return makeWAV(FRAMES);
+}
+
+// A WAV file of the given number of frames of 16-bit mono samples at
+// 22050 Hz. Sample i is i*100, wrapping at 16 bits.
+export function makeWAV(frames: int): byte[] {
+  let data: byte[] = [];
+  data = appendText(data, "RIFF");
+  data = appendWord(data, uint32(36 + frames * 2), 4);
+  data = appendText(data, "WAVEfmt ");
+  data = appendWord(data, 16, 4);
+  data = appendWord(data, 1, 2);
+  data = appendWord(data, 1, 2);
+  data = appendWord(data, 22050, 4);
+  data = appendWord(data, 22050 * 2, 4);
+  data = appendWord(data, 2, 2);
+  data = appendWord(data, 16, 2);
+  data = appendText(data, "data");
+  data = appendWord(data, uint32(frames * 2), 4);
+  for (let i = 0; i < frames; i++) {
+    data = appendWord(data, uint32(i * 100), 2);
+  }
+  return data;
+}
+
+export function checkWaves(directory: bstring): Result<void> {
+  let wave = loadWaveFromMemory(".wav", testWAV())?;
+  expect(isWaveValid(wave), "IsWaveValid for a loaded wave");
+  expectInt(int64(wave.frameCount()), int64(FRAMES), "LoadWaveFromMemory frame count");
+  expectInt(int64(wave.sampleRate()), 22050, "LoadWaveFromMemory sample rate");
+  expectInt(int64(wave.sampleSize()), 16, "LoadWaveFromMemory sample size");
+  expectInt(int64(wave.channels()), 1, "LoadWaveFromMemory channels");
+  const [_, invalid] = loadWaveFromMemory(".wav", [0x31, 0x32]);
+  expect(invalid != nil, "LoadWaveFromMemory fails for data that is not a WAV file");
+
+  // 16-bit samples are normalized to [-1, 1].
+  const samples = loadWaveSamples(wave);
+  expectInt(int64(len(samples)), int64(FRAMES), "LoadWaveSamples count");
+  expectNear(float64(samples[0]), 0, 1e-6, "LoadWaveSamples first sample");
+  expectNear(float64(samples[99]), 9900.0 / 32768.0, 1e-6, "LoadWaveSamples last sample");
+
+  // Export and reload.
+  const wavPath = filepath.Join(directory, "wave.wav");
+  expect(exportWave(wave, wavPath), "ExportWave writes a WAV file");
+  let reloaded = loadWave(wavPath)?;
+  expectInt(int64(reloaded.frameCount()), int64(FRAMES), "LoadWave reads the exported frames");
+  reloaded.close();
+  const [_, missing] = loadWave(filepath.Join(directory, "missing.wav"));
+  expect(missing != nil, "LoadWave fails for a missing file");
+  expect(throwsRaylibError(() => { const _ = loadWave(filepath.Join(directory, "wave")); }), "LoadWave rejects a file name without an extension");
+  const codePath = filepath.Join(directory, "wave_data.h");
+  expect(exportWaveAsCode(wave, codePath), "ExportWaveAsCode writes a header");
+  const code = loadFileText(codePath)?;
+  expect(strings.Contains(code, "#define WAVE_DATA_FRAME_COUNT      100"), "ExportWaveAsCode writes the frame count");
+
+  // Copies are independent of the original.
+  let copy = waveCopy(wave);
+  waveCrop(copy, 10, 30);
+  expectInt(int64(copy.frameCount()), 20, "WaveCrop keeps the frame range");
+  expectInt(int64(wave.frameCount()), int64(FRAMES), "WaveCopy leaves the original unchanged");
+  waveCrop(copy, 0, 21);
+  expectInt(int64(copy.frameCount()), 20, "WaveCrop ignores a range outside the wave");
+  const cropped = loadWaveSamples(copy);
+  expectNear(float64(cropped[0]), 1000.0 / 32768.0, 1e-6, "WaveCrop keeps the samples of the range");
+  copy.close();
+  expect(throwsRaylibError(() => { const _ = copy.frameCount(); }), "a closed wave is rejected");
+  expect(throwsRaylibError(() => { copy.close(); }), "closing a wave twice is rejected");
+
+  // Format conversion.
+  waveFormat(wave, 44100, 32, 2);
+  expectInt(int64(wave.sampleRate()), 44100, "WaveFormat sample rate");
+  expectInt(int64(wave.sampleSize()), 32, "WaveFormat sample size");
+  expectInt(int64(wave.channels()), 2, "WaveFormat channels");
+  expectInt(int64(wave.frameCount()), int64(FRAMES * 2), "WaveFormat resamples the frames");
+  expect(throwsRaylibError(() => { waveFormat(wave, 44100, 24, 2); }), "WaveFormat rejects an unsupported sample size");
+  expect(throwsRaylibError(() => { waveFormat(wave, 0, 16, 1); }), "WaveFormat rejects a zero sample rate");
+  wave.close();
+  expect(fileExists(wavPath), "the exported WAV file remains after close");
+  return ok();
+}

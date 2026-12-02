@@ -1,0 +1,99 @@
+// The raylib API definition produced by raylib's rlparser tool.
+
+import go json from "encoding/json";
+import go os from "os";
+import go strings from "strings";
+
+export struct Param {
+  public Type: bstring;
+  public name: bstring;
+}
+
+export struct Field {
+  public Type: bstring;
+  public name: bstring;
+  public description: bstring;
+}
+
+export struct StructDef {
+  public name: bstring;
+  public description: bstring;
+  public fields: Field[];
+}
+
+export struct AliasDef {
+  public Type: bstring;
+  public name: bstring;
+  public description: bstring;
+}
+
+export struct EnumValue {
+  public name: bstring;
+  public value: int;
+  public description: bstring;
+}
+
+export struct EnumDef {
+  public name: bstring;
+  public description: bstring;
+  public values: EnumValue[];
+}
+
+export struct DefineDef {
+  public name: bstring;
+  public Type: bstring;
+  public value: json.RawMessage;
+  public description: bstring;
+}
+
+export struct FunctionDef {
+  public name: bstring;
+  public description: bstring;
+  public returnType: bstring;
+  public params: Param[];
+}
+
+export struct Api {
+  public defines: DefineDef[];
+  public structs: StructDef[];
+  public aliases: AliasDef[];
+  public enums: EnumDef[];
+  public functions: FunctionDef[];
+}
+
+export function loadApi(path: bstring): Result<Api> {
+  const data = os.ReadFile(path)?;
+  let api = Api { defines: [], structs: [], aliases: [], enums: [], functions: [] };
+  const decoder = json.NewDecoder(strings.NewReader(repairDescriptions(bstring(data))));
+  decoder.Decode(&api)?;
+  return ok(api);
+}
+
+// rlparser writes description strings without escaping embedded quotes; the
+// definition of raylib 6.0 is not valid JSON because of LoadDirectoryFilesEx.
+// Every description occupies one line, so the value between the opening and
+// closing quote of such a line is re-escaped.
+export function repairDescriptions(text: bstring): bstring {
+  const prefix = "\"description\": \"";
+  let lines = strings.Split(text, "\n");
+  for (const [index, line] of lines) {
+    const start = strings.Index(line, prefix);
+    if (start < 0) {
+      continue;
+    }
+    let suffix: bstring = "\"";
+    if (strings.HasSuffix(line, "\",")) {
+      suffix = "\",";
+    } else if (!strings.HasSuffix(line, "\"")) {
+      continue;
+    }
+    const valueStart = start + len(prefix);
+    const valueEnd = len(line) - len(suffix);
+    if (valueEnd < valueStart) {
+      continue;
+    }
+    const value = strings.ReplaceAll(strings.ReplaceAll(line[valueStart:valueEnd], "\\\"", "\""), "\"", "\\\"");
+    lines[index] = line[:valueStart] + value + suffix;
+  }
+  return strings.Join(lines, "\n");
+}

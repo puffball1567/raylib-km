@@ -1,0 +1,255 @@
+// CPU image functions and image handles.
+
+import {
+  BLANK,
+  BLUE,
+  GREEN,
+  Image,
+  PixelFormat,
+  RAYWHITE,
+  RED,
+  WHITE,
+  beginDrawing,
+  clearBackground,
+  drawTexture,
+  endDrawing,
+  exportImage,
+  genImageChecked,
+  genImageColor,
+  getImageAlphaBorder,
+  getImageColor,
+  imageAlphaCrop,
+  imageClearBackground,
+  imageColorGrayscale,
+  imageColorInvert,
+  imageColorReplace,
+  imageColorTint,
+  imageCopy,
+  imageCrop,
+  imageDrawImage,
+  imageDrawImageEx,
+  imageDrawImagePro,
+  imageDrawImageRec,
+  imageDrawCircle,
+  imageDrawLine,
+  imageDrawPixel,
+  imageDrawRectangle,
+  imageDrawText,
+  imageFlipHorizontal,
+  imageFlipVertical,
+  imageFormat,
+  imageFromImage,
+  imageMipmaps,
+  imageResize,
+  imageResizeCanvas,
+  imageResizeNN,
+  imageRotateCCW,
+  imageRotateCW,
+  imageText,
+  imageToPOT,
+  isImageValid,
+  loadImage,
+  loadImageFromScreen,
+  loadTextureFromImage,
+  unloadImage,
+  unloadTexture,
+} from "../../raylib";
+import { expect, expectColor, expectColorNear, rec, rgba, throwsRaylibError, v2 } from "./check";
+import go filepath from "path/filepath";
+
+function size(image: Image, width: int32, height: int32, message: string): void {
+  expect(image.width() == width && image.height() == height, message);
+}
+
+export function checkImages(directory: bstring): Result<void> {
+  let image = genImageColor(4, 3, RED);
+  expect(isImageValid(image), "GenImageColor returns a valid image");
+  size(image, 4, 3, "GenImageColor size");
+  expect(image.format() == PixelFormat.UncompressedR8g8b8a8, "GenImageColor format");
+  expectColor(getImageColor(image, 3, 2), RED, "GenImageColor fills the image");
+
+  const copy = imageCopy(image);
+  imageClearBackground(copy, BLUE);
+  expectColor(getImageColor(copy, 0, 0), BLUE, "ImageClearBackground");
+  expectColor(getImageColor(image, 0, 0), RED, "ImageCopy is independent of the source");
+  copy.close();
+
+  imageDrawPixel(image, 1, 1, BLUE);
+  expectColor(getImageColor(image, 1, 1), BLUE, "ImageDrawPixel");
+  imageDrawRectangle(image, 2, 0, 2, 2, GREEN);
+  expectColor(getImageColor(image, 3, 1), GREEN, "ImageDrawRectangle inside");
+  expectColor(getImageColor(image, 3, 2), RED, "ImageDrawRectangle outside");
+  imageDrawLine(image, 0, 2, 3, 2, BLUE);
+  expectColor(getImageColor(image, 2, 2), BLUE, "ImageDrawLine");
+
+  const part = imageFromImage(image, rec(1, 1, 2, 1));
+  size(part, 2, 1, "ImageFromImage size");
+  expectColor(getImageColor(part, 0, 0), BLUE, "ImageFromImage content");
+  part.close();
+
+  imageCrop(image, rec(1, 1, 2, 2));
+  size(image, 2, 2, "ImageCrop size");
+  expectColor(getImageColor(image, 0, 0), BLUE, "ImageCrop keeps the cropped content");
+  image.close();
+
+  // Geometry
+  image = genImageColor(2, 1, RED);
+  imageDrawPixel(image, 0, 0, GREEN);
+  imageFlipHorizontal(image);
+  expectColor(getImageColor(image, 1, 0), GREEN, "ImageFlipHorizontal");
+  imageRotateCW(image);
+  size(image, 1, 2, "ImageRotateCW swaps the size");
+  expectColor(getImageColor(image, 0, 1), GREEN, "ImageRotateCW moves the right pixel down");
+  imageRotateCCW(image);
+  size(image, 2, 1, "ImageRotateCCW swaps the size back");
+  expectColor(getImageColor(image, 1, 0), GREEN, "ImageRotateCCW restores the layout");
+  image.close();
+
+  image = genImageColor(1, 2, RED);
+  imageDrawPixel(image, 0, 0, GREEN);
+  imageFlipVertical(image);
+  expectColor(getImageColor(image, 0, 1), GREEN, "ImageFlipVertical");
+  imageResizeNN(image, 2, 4);
+  size(image, 2, 4, "ImageResizeNN size");
+  expectColor(getImageColor(image, 0, 3), GREEN, "ImageResizeNN keeps colors");
+  imageResizeCanvas(image, 4, 6, 1, 1, BLUE);
+  size(image, 4, 6, "ImageResizeCanvas size");
+  expectColor(getImageColor(image, 0, 0), BLUE, "ImageResizeCanvas fills the new area");
+  expectColor(getImageColor(image, 1, 4), GREEN, "ImageResizeCanvas offsets the content");
+  // Bilinear resizing blends neighboring pixels, so only the size and a
+  // pixel far from the color boundary are checked.
+  imageResize(image, 8, 12);
+  size(image, 8, 12, "ImageResize size");
+  expectColorNear(getImageColor(image, 0, 0), BLUE, "ImageResize keeps uniform areas");
+  image.close();
+
+  image = genImageColor(3, 3, RED);
+  imageToPOT(image, BLUE);
+  size(image, 4, 4, "ImageToPOT size");
+  expectColor(getImageColor(image, 3, 3), BLUE, "ImageToPOT fills the new area");
+  imageMipmaps(image);
+  expect(image.mipmaps() > 1, "ImageMipmaps generates mipmaps");
+  image.close();
+
+  // Colors
+  image = genImageColor(2, 2, RED);
+  imageColorInvert(image);
+  expectColor(getImageColor(image, 0, 0), rgba(25, 214, 200, 255), "ImageColorInvert");
+  imageColorReplace(image, rgba(25, 214, 200, 255), BLUE);
+  expectColor(getImageColor(image, 0, 0), BLUE, "ImageColorReplace");
+  image.close();
+  image = genImageColor(2, 2, WHITE);
+  imageColorTint(image, RED);
+  expectColor(getImageColor(image, 0, 0), RED, "ImageColorTint on white");
+  imageColorGrayscale(image);
+  expect(image.format() == PixelFormat.UncompressedGrayscale, "ImageColorGrayscale format");
+  const gray = getImageColor(image, 0, 0);
+  expect(gray.r == gray.g && gray.g == gray.b, "ImageColorGrayscale removes color");
+  imageFormat(image, PixelFormat.UncompressedR8g8b8a8);
+  expect(image.format() == PixelFormat.UncompressedR8g8b8a8, "ImageFormat");
+  image.close();
+
+  image = genImageChecked(4, 4, 2, 2, RED, BLUE);
+  expectColor(getImageColor(image, 0, 0), RED, "GenImageChecked first check");
+  expectColor(getImageColor(image, 2, 0), BLUE, "GenImageChecked second check");
+  image.close();
+
+  // Alpha
+  image = genImageColor(4, 4, BLANK);
+  imageDrawPixel(image, 1, 2, RED);
+  expect(getImageAlphaBorder(image, 0.5) == rec(1, 2, 1, 1), "GetImageAlphaBorder");
+  imageAlphaCrop(image, 0.5);
+  size(image, 1, 1, "ImageAlphaCrop");
+  image.close();
+
+  // Composition
+  let dst = genImageColor(4, 4, RED);
+  const src = genImageColor(2, 2, BLUE);
+  imageDrawImagePro(dst, src, rec(0, 0, 2, 2), rec(1, 1, 2, 2), v2(0, 0), 0, WHITE);
+  expectColor(getImageColor(dst, 1, 1), BLUE, "ImageDrawImagePro copies the source");
+  expectColor(getImageColor(dst, 0, 0), RED, "ImageDrawImagePro leaves the rest");
+  expect(throwsRaylibError(() => { imageDrawImagePro(dst, dst, rec(0, 0, 2, 2), rec(1, 1, 2, 2), v2(0, 0), 0, WHITE); }), "ImageDrawImagePro rejects the same image as source and destination");
+  expect(throwsRaylibError(() => { imageDrawImagePro(dst, src, rec(0, 0, 0, 2), rec(1, 1, 2, 2), v2(0, 0), 0, WHITE); }), "ImageDrawImagePro rejects an empty source rectangle");
+  imageDrawImagePro(dst, src, rec(0, 0, 2, 2), rec(0, 0, 4, 4), v2(0, 0), 0, WHITE);
+  expectColor(getImageColor(dst, 3, 3), BLUE, "ImageDrawImagePro scales the source");
+  dst.close();
+
+  dst = genImageColor(4, 4, RED);
+  imageDrawImage(dst, src, 2, 2, WHITE);
+  expectColor(getImageColor(dst, 3, 3), BLUE, "ImageDrawImage copies the source");
+  expectColor(getImageColor(dst, 1, 1), RED, "ImageDrawImage leaves the rest");
+  dst.close();
+
+  dst = genImageColor(4, 4, RED);
+  const halves = genImageColor(2, 1, BLUE);
+  imageDrawPixel(halves, 1, 0, GREEN);
+  imageDrawImageRec(dst, halves, rec(1, 0, 1, 1), v2(0, 0), WHITE);
+  expectColor(getImageColor(dst, 0, 0), GREEN, "ImageDrawImageRec copies the rectangle");
+  expectColor(getImageColor(dst, 1, 0), RED, "ImageDrawImageRec leaves the rest");
+  expect(throwsRaylibError(() => { imageDrawImageRec(dst, halves, rec(0, 0, -1, -1), v2(0, 0), WHITE); }), "ImageDrawImageRec rejects a negative rectangle");
+  halves.close();
+  dst.close();
+
+  dst = genImageColor(8, 8, RED);
+  imageDrawImageEx(dst, src, v2(0, 0), 0, 2, WHITE);
+  expectColor(getImageColor(dst, 3, 3), BLUE, "ImageDrawImageEx scales the source");
+  expectColor(getImageColor(dst, 4, 4), RED, "ImageDrawImageEx leaves the rest");
+  dst.close();
+  dst = genImageColor(8, 8, RED);
+  imageDrawImageEx(dst, src, v2(4, 0), 90, 1, WHITE);
+  expectColor(getImageColor(dst, 3, 1), BLUE, "ImageDrawImageEx rotates around the top-left corner");
+  expectColor(getImageColor(dst, 4, 1), RED, "ImageDrawImageEx rotation leaves the rest");
+  src.close();
+  dst.close();
+
+  // Files
+  image = genImageColor(3, 2, GREEN);
+  const path = filepath.Join(directory, "image.png");
+  expect(exportImage(image, path), "ExportImage");
+  image.close();
+  const loaded = loadImage(path)?;
+  size(loaded, 3, 2, "LoadImage size");
+  expectColor(getImageColor(loaded, 2, 1), GREEN, "LoadImage content");
+  const [_, missing] = loadImage(filepath.Join(directory, "missing.png"));
+  expect(missing != nil, "LoadImage reports a missing file as an error");
+
+  // Handles
+  loaded.close();
+  expect(throwsRaylibError(() => { unloadImage(loaded); }), "UnloadImage rejects a second unload");
+  expect(throwsRaylibError(() => { const _ = loaded.width(); }), "a released image is rejected");
+  const fresh = genImageColor(2, 2, RED);
+  expect(throwsRaylibError(() => { const _ = getImageColor(fresh, 2, 0); }), "GetImageColor rejects coordinates outside the image");
+  expect(throwsRaylibError(() => { const _ = getImageColor(new Image(fresh.handle() + (1 << 32)), 0, 0); }), "a handle of another generation is rejected");
+  fresh.close();
+  return ok();
+}
+
+// Image functions that need a window: text rendering and textures.
+export function checkImageTextures(): Result<void> {
+  const text = imageText("Hi", 20, RED);
+  expect(text.width() > 0 && text.height() > 0, "ImageText");
+  text.close();
+  const canvas = genImageColor(64, 32, WHITE);
+  imageDrawText(canvas, "Hi", 0, 0, 20, RED);
+  let found = false;
+  for (const y of 20) {
+    for (const x of 30) {
+      found = found || getImageColor(canvas, int32(x), int32(y)) == RED;
+    }
+  }
+  expect(found, "ImageDrawText draws glyphs");
+  canvas.close();
+
+  const source = genImageColor(8, 8, BLUE);
+  const texture = loadTextureFromImage(source)?;
+  source.close();
+  beginDrawing();
+  clearBackground(RAYWHITE);
+  drawTexture(texture, 0, 0, WHITE);
+  endDrawing();
+  const frame = loadImageFromScreen();
+  expectColor(getImageColor(frame, 4, 4), BLUE, "LoadTextureFromImage keeps the image content");
+  frame.close();
+  unloadTexture(texture);
+  return ok();
+}

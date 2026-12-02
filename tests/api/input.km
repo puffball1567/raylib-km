@@ -1,0 +1,224 @@
+// Input state: keyboard, mouse, gamepad, touch and gestures, driven by
+// playing automation events. raylib updates the previous key and touch
+// states when a frame ends (EndDrawing); the memory platform used for the
+// tests does not update the previous mouse and gamepad states, so their
+// release checks are not covered here.
+
+import {
+  AutomationEvent,
+  AutomationEventType,
+  GamepadAxis,
+  GamepadButton,
+  Gesture,
+  KeyboardKey,
+  MouseButton,
+  beginDrawing,
+  endDrawing,
+  disableCursor,
+  enableCursor,
+  getGestureDetected,
+  getScreenHeight,
+  getScreenWidth,
+  hideCursor,
+  isCursorHidden,
+  showCursor,
+  getGestureHoldDuration,
+  getGamepadAxisMovement,
+  getKeyPressed,
+  getMousePosition,
+  getMouseWheelMove,
+  getMouseWheelMoveV,
+  getMouseX,
+  getMouseY,
+  getTouchPosition,
+  getTouchX,
+  getTouchY,
+  isGamepadAvailable,
+  isGamepadButtonDown,
+  isGamepadButtonPressed,
+  isGamepadButtonUp,
+  isGestureDetected,
+  isKeyDown,
+  isKeyPressed,
+  isKeyReleased,
+  isKeyUp,
+  isMouseButtonDown,
+  isMouseButtonPressed,
+  isMouseButtonReleased,
+  isMouseButtonUp,
+  playAutomationEvent,
+  pollInputEvents,
+  setGesturesEnabled,
+  setMouseOffset,
+  setMousePosition,
+  setMouseScale,
+  windowShouldClose,
+} from "../../raylib";
+import { expect, expectInt, expectNear, v2 } from "./check";
+
+function play(type: AutomationEventType, params: int32[]): void {
+  playAutomationEvent(AutomationEvent { frame: 0, type: type, params: params });
+}
+
+function nextFrame(): void {
+  beginDrawing();
+  endDrawing();
+}
+
+export function checkInput(): void {
+  checkCursor();
+  checkKeyboard();
+  checkMouse();
+  checkGamepad();
+  checkTouch();
+  checkGestures();
+}
+
+// Disabling and enabling the cursor also moves it to the screen center.
+function checkCursor(): void {
+  hideCursor();
+  expect(isCursorHidden(), "HideCursor");
+  showCursor();
+  expect(!isCursorHidden(), "ShowCursor");
+  setMousePosition(3, 4);
+  disableCursor();
+  const center = v2(float32(getScreenWidth() / 2), float32(getScreenHeight() / 2));
+  expect(isCursorHidden() && getMousePosition() == center, "DisableCursor hides the cursor at the screen center");
+  setMousePosition(3, 4);
+  enableCursor();
+  expect(!isCursorHidden() && getMousePosition() == center, "EnableCursor shows the cursor at the screen center");
+}
+
+function checkKeyboard(): void {
+  nextFrame();
+  expect(isKeyUp(KeyboardKey.Space) && !isKeyDown(KeyboardKey.Space), "IsKeyUp before the key goes down");
+  expect(getKeyPressed() == KeyboardKey.Null, "GetKeyPressed without keys");
+
+  play(AutomationEventType.InputKeyDown, [int32(KeyboardKey.Space)]);
+  expect(isKeyDown(KeyboardKey.Space) && !isKeyUp(KeyboardKey.Space), "IsKeyDown after the key goes down");
+  expect(isKeyPressed(KeyboardKey.Space), "IsKeyPressed in the frame the key goes down");
+  expect(!isKeyReleased(KeyboardKey.Space), "IsKeyReleased while the key is down");
+  expect(getKeyPressed() == KeyboardKey.Space, "GetKeyPressed returns the pressed key");
+  expect(getKeyPressed() == KeyboardKey.Null, "GetKeyPressed returns each key once");
+
+  nextFrame();
+  expect(isKeyDown(KeyboardKey.Space) && !isKeyPressed(KeyboardKey.Space), "IsKeyPressed only in the first frame");
+
+  play(AutomationEventType.InputKeyUp, [int32(KeyboardKey.Space)]);
+  expect(isKeyReleased(KeyboardKey.Space) && isKeyUp(KeyboardKey.Space), "IsKeyReleased in the frame the key goes up");
+  nextFrame();
+  expect(!isKeyReleased(KeyboardKey.Space), "IsKeyReleased only in the first frame");
+
+  // PollInputEvents updates the previous states without ending a frame.
+  play(AutomationEventType.InputKeyDown, [int32(KeyboardKey.Enter)]);
+  expect(isKeyPressed(KeyboardKey.Enter), "IsKeyPressed before PollInputEvents");
+  pollInputEvents();
+  expect(isKeyDown(KeyboardKey.Enter) && !isKeyPressed(KeyboardKey.Enter), "PollInputEvents ends the press");
+  play(AutomationEventType.InputKeyUp, [int32(KeyboardKey.Enter)]);
+  pollInputEvents();
+}
+
+function checkMouse(): void {
+  play(AutomationEventType.InputMousePosition, [100, 50]);
+  expectInt(int64(getMouseX()), 100, "GetMouseX");
+  expectInt(int64(getMouseY()), 50, "GetMouseY");
+  expect(getMousePosition() == v2(100, 50), "GetMousePosition");
+  setMouseOffset(10, 20);
+  expect(getMousePosition() == v2(110, 70), "SetMouseOffset moves the reported position");
+  setMouseScale(2, 0.5);
+  expect(getMousePosition() == v2(220, 35) && getMouseX() == 220 && getMouseY() == 35, "SetMouseScale scales the reported position");
+  setMouseOffset(0, 0);
+  setMouseScale(1, 1);
+  setMousePosition(30, 40);
+  expect(getMousePosition() == v2(30, 40), "SetMousePosition");
+
+  play(AutomationEventType.InputMouseWheelMotion, [0, 3]);
+  expectNear(float64(getMouseWheelMove()), 3, 0, "GetMouseWheelMove");
+  expect(getMouseWheelMoveV() == v2(0, 3), "GetMouseWheelMoveV");
+  play(AutomationEventType.InputMouseWheelMotion, [-2, 1]);
+  expectNear(float64(getMouseWheelMove()), -2, 0, "GetMouseWheelMove returns the larger axis");
+  play(AutomationEventType.InputMouseWheelMotion, [0, 0]);
+
+  expect(isMouseButtonUp(MouseButton.Right) && !isMouseButtonDown(MouseButton.Right), "IsMouseButtonUp before the button goes down");
+  play(AutomationEventType.InputMouseButtonDown, [int32(MouseButton.Right)]);
+  expect(isMouseButtonDown(MouseButton.Right), "IsMouseButtonDown");
+  // raylib also reports the button as up while no touch with its index is
+  // down.
+  expect(isMouseButtonUp(MouseButton.Right), "IsMouseButtonUp counts the touch with the same index");
+  expect(isMouseButtonPressed(MouseButton.Right), "IsMouseButtonPressed after the button goes down");
+  expect(!isMouseButtonDown(MouseButton.Left), "other buttons stay up");
+  play(AutomationEventType.InputMouseButtonUp, [int32(MouseButton.Right)]);
+  expect(isMouseButtonUp(MouseButton.Right) && !isMouseButtonDown(MouseButton.Right) && !isMouseButtonPressed(MouseButton.Right), "IsMouseButtonUp after the button goes up");
+}
+
+function checkGamepad(): void {
+  expect(!isGamepadAvailable(1), "IsGamepadAvailable without a gamepad");
+  expectNear(float64(getGamepadAxisMovement(1, GamepadAxis.LeftX)), 0, 0, "GetGamepadAxisMovement without a gamepad");
+  play(AutomationEventType.InputGamepadConnect, [1]);
+  expect(isGamepadAvailable(1) && !isGamepadAvailable(0), "IsGamepadAvailable after the gamepad connects");
+
+  expect(isGamepadButtonUp(1, GamepadButton.RightFaceDown), "IsGamepadButtonUp before the button goes down");
+  play(AutomationEventType.InputGamepadButtonDown, [1, int32(GamepadButton.RightFaceDown)]);
+  expect(isGamepadButtonDown(1, GamepadButton.RightFaceDown) && !isGamepadButtonUp(1, GamepadButton.RightFaceDown), "IsGamepadButtonDown");
+  expect(isGamepadButtonPressed(1, GamepadButton.RightFaceDown), "IsGamepadButtonPressed after the button goes down");
+  expect(!isGamepadButtonDown(0, GamepadButton.RightFaceDown), "the button of another gamepad stays up");
+  play(AutomationEventType.InputGamepadButtonUp, [1, int32(GamepadButton.RightFaceDown)]);
+  expect(isGamepadButtonUp(1, GamepadButton.RightFaceDown), "IsGamepadButtonUp after the button goes up");
+
+  // Axis events carry the movement in units of 1/32768.
+  play(AutomationEventType.InputGamepadAxisMotion, [1, int32(GamepadAxis.LeftX), 16384]);
+  expectNear(float64(getGamepadAxisMovement(1, GamepadAxis.LeftX)), 0.5, 1e-6, "GetGamepadAxisMovement");
+  play(AutomationEventType.InputGamepadAxisMotion, [1, int32(GamepadAxis.LeftX), -32768]);
+  expectNear(float64(getGamepadAxisMovement(1, GamepadAxis.LeftX)), -1, 1e-6, "GetGamepadAxisMovement negative");
+  play(AutomationEventType.InputGamepadAxisMotion, [1, int32(GamepadAxis.LeftX), 0]);
+
+  play(AutomationEventType.InputGamepadDisconnect, [1]);
+  expect(!isGamepadAvailable(1), "IsGamepadAvailable after the gamepad disconnects");
+}
+
+function checkTouch(): void {
+  play(AutomationEventType.InputTouchPosition, [0, 12, 34]);
+  play(AutomationEventType.InputTouchPosition, [2, 56, 78]);
+  expect(getTouchPosition(0) == v2(12, 34) && getTouchX() == 12 && getTouchY() == 34, "GetTouchPosition, GetTouchX and GetTouchY of the first touch");
+  expect(getTouchPosition(2) == v2(56, 78), "GetTouchPosition of another touch");
+  // raylib reports a touch that starts as a press of the mouse button with
+  // the same index, until the frame ends.
+  play(AutomationEventType.InputTouchDown, [0]);
+  expect(isMouseButtonPressed(MouseButton.Left), "a touch that starts presses the left mouse button");
+  nextFrame();
+  expect(!isMouseButtonPressed(MouseButton.Left), "the touch press lasts one frame");
+  expect(isMouseButtonDown(MouseButton.Left), "a touch holds the left mouse button down");
+  play(AutomationEventType.InputTouchUp, [0]);
+  expect(isMouseButtonReleased(MouseButton.Left), "IsMouseButtonReleased when the touch ends");
+  nextFrame();
+  expect(!isMouseButtonReleased(MouseButton.Left), "the release lasts one frame");
+}
+
+function checkGestures(): void {
+  play(AutomationEventType.InputGesture, [int32(Gesture.Tap)]);
+  expect(isGestureDetected(Gesture.Tap) && getGestureDetected() == Gesture.Tap, "IsGestureDetected and GetGestureDetected for a tap");
+  expect(!isGestureDetected(Gesture.Drag), "IsGestureDetected for another gesture");
+  // A tap becomes a hold when the frame ends.
+  nextFrame();
+  expect(isGestureDetected(Gesture.Hold), "a tap becomes a hold in the next frame");
+  expect(getGestureHoldDuration() >= 0, "GetGestureHoldDuration while holding");
+  play(AutomationEventType.InputGesture, [int32(Gesture.SwipeLeft)]);
+  expect(isGestureDetected(Gesture.SwipeLeft), "IsGestureDetected for a swipe");
+  nextFrame();
+  expect(getGestureDetected() == Gesture.None, "a swipe ends with the frame");
+
+  setGesturesEnabled(Gesture.Drag);
+  play(AutomationEventType.InputGesture, [int32(Gesture.Tap)]);
+  expect(!isGestureDetected(Gesture.Tap) && getGestureDetected() == Gesture.None, "SetGesturesEnabled ignores disabled gestures");
+  play(AutomationEventType.InputGesture, [int32(Gesture.Drag)]);
+  expect(isGestureDetected(Gesture.Drag), "SetGesturesEnabled keeps enabled gestures");
+  setGesturesEnabled(Gesture(0x3ff));
+  play(AutomationEventType.InputGesture, [int32(Gesture.None)]);
+}
+
+// Run last: raylib keeps the close request until the window is closed.
+export function checkWindowClose(): void {
+  expect(!windowShouldClose(), "WindowShouldClose before a close request");
+  play(AutomationEventType.WindowClose, []);
+  expect(windowShouldClose(), "WindowShouldClose after a close request");
+}

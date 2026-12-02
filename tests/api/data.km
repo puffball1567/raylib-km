@@ -1,0 +1,164 @@
+// Functions that return memory allocated by raylib: file data, compression,
+// Base64, hashes, image colors, random sequences, codepoints and text.
+//
+// The binding copies each result and frees raylib's memory, so these checks
+// also run under AddressSanitizer through the FFI module tests.
+
+import {
+  BLUE,
+  RED,
+  compressData,
+  computeMD5,
+  computeSHA1,
+  computeSHA256,
+  decodeDataBase64,
+  decompressData,
+  encodeDataBase64,
+  exportImageToMemory,
+  genImageColor,
+  getImageColor,
+  getTextBetween,
+  imageDrawRectangle,
+  loadCodepoints,
+  loadFileData,
+  loadFileText,
+  loadImageColors,
+  loadImageFromMemory,
+  loadImagePalette,
+  loadRandomSequence,
+  loadUTF8,
+  saveFileData,
+  saveFileText,
+  textReplace,
+  textReplaceAlloc,
+  textReplaceBetween,
+  textReplaceBetweenAlloc,
+  textToCamel,
+  textToLower,
+  textToPascal,
+  textToSnake,
+  textToUpper,
+} from "../../raylib";
+import { expect, expectColor, expectInt, expectText, throwsRaylibError } from "./check";
+import go filepath from "path/filepath";
+
+const CHECK_INPUT: byte[] = [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39];
+
+function sameBytes(actual: byte[], expected: byte[]): boolean {
+  if (len(actual) != len(expected)) {
+    return false;
+  }
+  for (const [index, value] of expected) {
+    if (actual[index] != value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sameWords(actual: uint32[], expected: uint32[]): boolean {
+  if (len(actual) != len(expected)) {
+    return false;
+  }
+  for (const [index, value] of expected) {
+    if (actual[index] != value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function checkData(directory: bstring): Result<void> {
+  // Files.
+  const dataPath = filepath.Join(directory, "load.bin");
+  expect(saveFileData(dataPath, CHECK_INPUT), "SaveFileData for LoadFileData");
+  const loaded = loadFileData(dataPath)?;
+  expect(sameBytes(loaded, CHECK_INPUT), "LoadFileData returns the file's bytes");
+  const [_, missingData] = loadFileData(filepath.Join(directory, "missing.bin"));
+  expect(missingData != nil, "LoadFileData fails for a missing file");
+  const textPath = filepath.Join(directory, "load.txt");
+  expect(saveFileText(textPath, "line one\nline two"), "SaveFileText for LoadFileText");
+  const text = loadFileText(textPath)?;
+  expectText(text, "line one\nline two", "LoadFileText");
+  const [_, missingText] = loadFileText(filepath.Join(directory, "missing.txt"));
+  expect(missingText != nil, "LoadFileText fails for a missing file");
+
+  // Compression and Base64.
+  let repeated: byte[] = [];
+  for (const index of 1000) {
+    repeated = append(repeated, byte(index % 7));
+  }
+  const compressed = compressData(repeated);
+  expect(len(compressed) > 0 && len(compressed) < len(repeated), "CompressData shrinks repetitive data");
+  const decompressed = decompressData(compressed)?;
+  expect(sameBytes(decompressed, repeated), "DecompressData restores the data");
+  // raylib 6.2 reports no error for data that is not a DEFLATE stream; it
+  // returns the output decoded before the first invalid block.
+  const notCompressed = decompressData(CHECK_INPUT)?;
+  expectInt(int64(len(notCompressed)), 0, "DecompressData returns no data for data that is not compressed");
+  expectText(encodeDataBase64(CHECK_INPUT), "MTIzNDU2Nzg5", "EncodeDataBase64");
+  expectText(encodeDataBase64([0x31, 0x32]), "MTI=", "EncodeDataBase64 with padding");
+  const decoded = decodeDataBase64("MTIzNDU2Nzg5")?;
+  expect(sameBytes(decoded, CHECK_INPUT), "DecodeDataBase64");
+  expect(throwsRaylibError(() => { const _ = decodeDataBase64(""); }), "DecodeDataBase64 rejects empty text");
+  expect(throwsRaylibError(() => { const _ = decodeDataBase64("===="); }), "DecodeDataBase64 rejects text of padding only");
+
+  // Hashes, as raylib's 32-bit words.
+  expect(sameWords(computeMD5(CHECK_INPUT), [0x94e7f925, 0x38453b32, 0x1f18f585, 0x0b4d621b]), "ComputeMD5");
+  expect(sameWords(computeSHA1(CHECK_INPUT), [0xf7c3bc1d, 0x808e0473, 0x2adf6799, 0x65ccc34c, 0xa7ae3441]), "ComputeSHA1");
+  expect(sameWords(computeSHA256(CHECK_INPUT), [
+    0x15e2b0d3, 0xc33891eb, 0xb0f1ef60, 0x9ec41942, 0x0c20e320, 0xce94c65f, 0xbc8c3312, 0x448eb225,
+  ]), "ComputeSHA256");
+
+  // Images.
+  let image = genImageColor(3, 2, RED);
+  imageDrawRectangle(image, 0, 0, 1, 1, BLUE);
+  const colors = loadImageColors(image);
+  expectInt(int64(len(colors)), 6, "LoadImageColors returns every pixel");
+  expectColor(colors[0], BLUE, "LoadImageColors first pixel");
+  expectColor(colors[5], RED, "LoadImageColors last pixel");
+  const palette = loadImagePalette(image, 8);
+  expectInt(int64(len(palette)), 2, "LoadImagePalette finds two colors");
+  expect(throwsRaylibError(() => { const _ = loadImagePalette(image, 0); }), "LoadImagePalette rejects an empty palette size");
+  const png = exportImageToMemory(image, ".png")?;
+  const reloaded = loadImageFromMemory(".png", png)?;
+  expectColor(getImageColor(reloaded, 0, 0), BLUE, "ExportImageToMemory round trip");
+  expectColor(getImageColor(reloaded, 2, 1), RED, "ExportImageToMemory round trip last pixel");
+  reloaded.close();
+  const [_, unknownType] = exportImageToMemory(image, ".unknown");
+  expect(unknownType != nil, "ExportImageToMemory fails for an unknown file type");
+  image.close();
+
+  // Random sequences.
+  const sequence = loadRandomSequence(5, 1, 5);
+  expectInt(int64(len(sequence)), 5, "LoadRandomSequence length");
+  let seen = makeMap[int32, boolean]();
+  for (const value of sequence) {
+    expect(value >= 1 && value <= 5, "LoadRandomSequence stays in range");
+    seen[value] = true;
+  }
+  expectInt(int64(len(seen)), 5, "LoadRandomSequence does not repeat values");
+  expectInt(int64(len(loadRandomSequence(6, 1, 5))), 0, "LoadRandomSequence is empty when the range is too small");
+  expect(throwsRaylibError(() => { const _ = loadRandomSequence(4, -2147483647, 2147483647); }), "LoadRandomSequence rejects a range that overflows int");
+
+  // Codepoints and UTF-8.
+  const codepoints = loadCodepoints("あa");
+  expectInt(int64(len(codepoints)), 2, "LoadCodepoints count");
+  expectInt(int64(codepoints[0]), 0x3042, "LoadCodepoints decodes UTF-8");
+  expectText(loadUTF8([0x3042, 0x61]), "あa", "LoadUTF8");
+  expectText(loadUTF8([]), "", "LoadUTF8 of no codepoints");
+
+  // Text.
+  expectText(textToUpper("Raylib 6"), "RAYLIB 6", "TextToUpper");
+  expectText(textToLower("Raylib 6"), "raylib 6", "TextToLower");
+  expectText(textToPascal("hello_world"), "HelloWorld", "TextToPascal");
+  expectText(textToCamel("hello_world"), "helloWorld", "TextToCamel");
+  expectText(textToSnake("HelloWorld"), "hello_world", "TextToSnake");
+  expectText(textToPascal(""), "", "TextToPascal of empty text");
+  expectText(getTextBetween("a[xyz]b", "[", "]"), "xyz", "GetTextBetween");
+  expectText(textReplace("aXbX", "X", "yy"), "ayybyy", "TextReplace");
+  expectText(textReplaceAlloc("aXbX", "X", ""), "ab", "TextReplaceAlloc");
+  expectText(textReplaceBetween("a[b]c", "[", "]", "xyz"), "a[xyz]c", "TextReplaceBetween");
+  expectText(textReplaceBetweenAlloc("a[b]c", "[", "]", ""), "a[]c", "TextReplaceBetweenAlloc");
+  return ok();
+}

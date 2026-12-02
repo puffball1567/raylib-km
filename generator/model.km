@@ -1,0 +1,1227 @@
+// Resolution of raylib C types and classification of every API function.
+
+import { AliasDef, Api, EnumDef, FunctionDef } from "./api";
+import {
+  AFTER_CALL,
+  ARRAY_PARAMS,
+  AUDIO_REQUIRED,
+  BEFORE_CALL,
+  BOUNDED_FUNCTIONS,
+  CONSUMED_PARAMS,
+  ENUM_FIELDS,
+  ENUM_USES,
+  EXCLUDED,
+  UNNEEDED,
+  FALLIBLE_RESULTS,
+  HANDLE_SETTERS,
+  HANDLE_TYPES,
+  HANDWRITTEN,
+  NOTES,
+  NULLABLE_STRINGS,
+  OWNED_RELEASES,
+  OWNED_RESULTS,
+  PARAM_LIMITS,
+  PRECONDITIONS,
+  STRING_LIMITS,
+  RESOURCE_CREATORS,
+  RESOURCE_INSPECTORS,
+  RESOURCE_RELEASERS,
+  RESOURCE_TYPES,
+  RESULT_HOOKS,
+  SMOKE_EXCLUDED,
+  SMOKE_SAMPLES,
+  STATIC_TEXT_RESULTS,
+  UNSIGNED_ENUMS,
+  VALIDATORS,
+  WINDOW_REQUIRED,
+  WINDOWLESS,
+} from "./rules";
+import go errors from "errors";
+import go strings from "strings";
+
+export enum Kind {
+  Void,
+  Scalar,
+  Text,
+  Pod,
+  Enum,
+  Long,
+  // A struct kept in C and passed as a handle; the shim passes its value.
+  Handle,
+  // A pointer to a struct kept in C; the shim passes the stored value's address.
+  HandlePointer,
+  // A pointer and count pair read by raylib as an array. transport holds the
+  // element's manifest type and shim the C pointer type raylib declares.
+  Array,
+  // Memory returned by raylib and copied by the FFI wrapper. manifest is
+  // ownedBytes, ownedArray or ownedCString; transport holds the element's
+  // manifest type, empty for text; shim is the C type raylib returns.
+  Owned,
+}
+
+// A C type as it appears in one position of the binding.
+export struct Resolved {
+  public kind: Kind;
+  // Type name in the FFI manifest.
+  public manifest: bstring;
+  // Type name in the public Kinmokusei API.
+  public km: bstring;
+  // C type in the shim signature.
+  public shim: bstring;
+  // Fixed-width type that carries an enum across the FFI boundary.
+  public transport: bstring;
+}
+
+// A resolved type, or the reason it cannot be bound.
+struct Resolution {
+  public value: Resolved;
+  public reason: bstring;
+}
+
+function resolved(value: Resolved): Resolution {
+  return Resolution { value: value, reason: "" };
+}
+
+function unsupported(reason: bstring): Resolution {
+  return Resolution { value: Resolved { kind: Kind.Void, manifest: "", km: "", shim: "", transport: "" }, reason: reason };
+}
+
+// A plain struct type that holds GPU object IDs.
+export struct ResourceType {
+  public name: bstring;
+  // Suffix of the registry functions in ffi/rkm_resources.h.
+  public registry: bstring;
+  public validity: bstring;
+  public unload: bstring;
+}
+
+// A struct that contains pointers and is kept in C behind handles.
+export struct HandleType {
+  public name: bstring;
+  public description: bstring;
+  // Suffix of the generated handle table functions in ffi/rkm_api.c.
+  public registry: bstring;
+  public validity: bstring;
+  public unload: bstring;
+  // C function the shim calls to unload a stored value: unload, or the
+  // replacement named in HANDLE_TYPES.
+  public unloadCall: bstring;
+  // Scalar fields readable through generated accessor functions.
+  public fields: PodField[];
+  // Fields writable through generated setter functions; see HANDLE_SETTERS.
+  public setters: PodField[];
+}
+
+export struct BoundParam {
+  public name: bstring;
+  public Type: Resolved;
+  // Whether an empty string is passed to raylib as NULL; see NULLABLE_STRINGS.
+  public nullable: boolean;
+}
+
+export enum Status {
+  Generated,
+  Handwritten,
+  Unsupported,
+  // Not bound because the binding fulfills its purpose in another way.
+  Unneeded,
+}
+
+export struct Binding {
+  public definition: FunctionDef;
+  public status: Status;
+  public reason: bstring;
+  public params: BoundParam[];
+  public result: Resolved;
+  public requiresWindow: boolean;
+  // Whether the function needs an initialized audio device; see AUDIO_REQUIRED.
+  public requiresAudio: boolean;
+  public precondition: bstring;
+  public validator: bstring;
+  // Why the function is left out of the boundary-value test, if it is.
+  public smokeExcluded: bstring;
+  // "owned" or "borrowed" when the function returns a resource value.
+  public creates: bstring;
+  public releases: boolean;
+  public inspects: boolean;
+  // C statements run after the argument checks, before the call.
+  public beforeCall: bstring;
+  public afterCall: bstring;
+  // C conditions every argument must satisfy, in addition to precondition.
+  public argumentChecks: bstring[];
+  // C statements applied to a returned handle value before it is stored.
+  public resultHook: bstring;
+  // How the length of an Owned result is known; see OWNED_RESULTS.
+  public ownedLength: bstring;
+  // The int * count parameter of an Owned result, and its index among the C
+  // parameters.
+  public countParam: bstring;
+  public countIndex: int;
+  // An Owned result whose NULL value is returned as a failed Result.
+  public fallible: boolean;
+  // The C function that frees an Owned result; see OWNED_RELEASES. Empty
+  // selects the shim's MemFree wrapper for the element type.
+  public ownedRelease: bstring;
+  // Handle parameters whose value raylib takes over; see CONSUMED_PARAMS.
+  public consumes: bstring[];
+}
+
+export struct PodField {
+  public name: bstring;
+  public Type: Resolved;
+}
+
+export struct Pod {
+  public name: bstring;
+  public description: bstring;
+  public fields: PodField[];
+}
+
+export class Model {
+  public api: Api;
+  public pods: Pod[];
+  public aliases: AliasDef[];
+  public bindings: Binding[];
+  private podNames: Map<bstring, boolean>;
+  private aliasTargets: Map<bstring, bstring>;
+  private enumNames: Map<bstring, boolean>;
+  private enumUses: Map<bstring, bstring>;
+  private enumFields: Map<bstring, bstring>;
+  private usedEnumKeys: Map<bstring, boolean>;
+  private functionNames: Map<bstring, boolean>;
+  private handwritten: Map<bstring, bstring>;
+  private excluded: Map<bstring, bstring>;
+  private unneeded: Map<bstring, bstring>;
+  private windowless: Map<bstring, bstring>;
+  private windowlessPrefixes: bstring[];
+  private preconditions: Map<bstring, bstring>;
+  private validators: Map<bstring, bstring>;
+  private smokeExcluded: Map<bstring, bstring>;
+  private unsignedEnums: Map<bstring, bstring>;
+  private resourceTypes: Map<bstring, ResourceType>;
+  private creators: Map<bstring, bstring>;
+  private releasers: Map<bstring, bstring>;
+  private inspectors: Map<bstring, bstring>;
+  private beforeCalls: Map<bstring, bstring>;
+  private afterCalls: Map<bstring, bstring>;
+  private audioRequired: Map<bstring, bstring>;
+  private paramLimits: Map<bstring, bstring>;
+  private usedParamLimits: Map<bstring, boolean>;
+  private stringLimits: Map<bstring, bstring>;
+  private notes: Map<bstring, bstring>;
+  // Count parameter of each array pointer, keyed "Function.pointer".
+  private arrayCounts: Map<bstring, bstring>;
+  private staticTextResults: Map<bstring, bstring>;
+  private ownedResults: Map<bstring, bstring>;
+  private fallibleResults: Map<bstring, bstring>;
+  private ownedReleases: Map<bstring, bstring>;
+  public handles: HandleType[];
+  private handleTypes: Map<bstring, HandleType>;
+  private windowRequired: Map<bstring, bstring>;
+  private resultHooks: Map<bstring, bstring>;
+  private smokeSamples: Map<bstring, bstring>;
+  private boundedPrefixes: bstring[];
+  private usedStringLimits: Map<bstring, boolean>;
+  private nullableStrings: Map<bstring, boolean>;
+  private consumedParams: Map<bstring, boolean>;
+  private usedConsumedParams: Map<bstring, boolean>;
+  private usedNullableStrings: Map<bstring, boolean>;
+
+  constructor(api: Api) {
+    this.api = api;
+    this.pods = [];
+    this.aliases = [];
+    this.bindings = [];
+    this.podNames = makeMap[bstring, boolean]();
+    this.aliasTargets = makeMap[bstring, bstring]();
+    this.enumNames = makeMap[bstring, boolean]();
+    this.enumUses = makeMap[bstring, bstring]();
+    this.enumFields = makeMap[bstring, bstring]();
+    this.usedEnumKeys = makeMap[bstring, boolean]();
+    this.functionNames = makeMap[bstring, boolean]();
+    this.handwritten = makeMap[bstring, bstring]();
+    this.excluded = makeMap[bstring, bstring]();
+    this.unneeded = makeMap[bstring, bstring]();
+    this.windowless = makeMap[bstring, bstring]();
+    this.windowlessPrefixes = [];
+    this.preconditions = makeMap[bstring, bstring]();
+    this.validators = makeMap[bstring, bstring]();
+    this.smokeExcluded = makeMap[bstring, bstring]();
+    this.unsignedEnums = makeMap[bstring, bstring]();
+    this.resourceTypes = makeMap[bstring, ResourceType]();
+    this.creators = makeMap[bstring, bstring]();
+    this.releasers = makeMap[bstring, bstring]();
+    this.inspectors = makeMap[bstring, bstring]();
+    this.beforeCalls = makeMap[bstring, bstring]();
+    this.afterCalls = makeMap[bstring, bstring]();
+    this.audioRequired = makeMap[bstring, bstring]();
+    this.paramLimits = makeMap[bstring, bstring]();
+    this.usedParamLimits = makeMap[bstring, boolean]();
+    this.stringLimits = makeMap[bstring, bstring]();
+    this.notes = makeMap[bstring, bstring]();
+    this.arrayCounts = makeMap[bstring, bstring]();
+    this.staticTextResults = makeMap[bstring, bstring]();
+    this.ownedResults = makeMap[bstring, bstring]();
+    this.fallibleResults = makeMap[bstring, bstring]();
+    this.ownedReleases = makeMap[bstring, bstring]();
+    this.handles = [];
+    this.handleTypes = makeMap[bstring, HandleType]();
+    this.windowRequired = makeMap[bstring, bstring]();
+    this.resultHooks = makeMap[bstring, bstring]();
+    this.smokeSamples = makeMap[bstring, bstring]();
+    this.boundedPrefixes = [];
+    this.usedStringLimits = makeMap[bstring, boolean]();
+    this.nullableStrings = makeMap[bstring, boolean]();
+    this.consumedParams = makeMap[bstring, boolean]();
+    this.usedConsumedParams = makeMap[bstring, boolean]();
+    this.usedNullableStrings = makeMap[bstring, boolean]();
+  }
+
+  public function build(): Result<void> {
+    for (const alias of this.api.aliases) {
+      if (!strings.Contains(alias.name, "*")) {
+        this.aliasTargets[alias.name] = alias.Type;
+      }
+    }
+    for (const definition of this.api.enums) {
+      this.enumNames[definition.name] = true;
+    }
+    for (const definition of this.api.functions) {
+      this.functionNames[definition.name] = true;
+    }
+    this.readFunctionTable("HANDWRITTEN", HANDWRITTEN, false, this.handwritten)?;
+    this.readFunctionTable("EXCLUDED", EXCLUDED, true, this.excluded)?;
+    this.readFunctionTable("UNNEEDED", UNNEEDED, true, this.unneeded)?;
+    for (const [name, _] of this.unneeded) {
+      const [_, isExcluded] = this.excluded[name];
+      const [_, isHandwritten] = this.handwritten[name];
+      if (isExcluded || isHandwritten) {
+        return fail(errors.New("UNNEEDED: " + name + " is also in EXCLUDED or HANDWRITTEN"));
+      }
+    }
+    this.readFunctionTable("PRECONDITIONS", PRECONDITIONS, true, this.preconditions)?;
+    this.readFunctionTable("VALIDATORS", VALIDATORS, true, this.validators)?;
+    this.readFunctionTable("SMOKE_EXCLUDED", SMOKE_EXCLUDED, true, this.smokeExcluded)?;
+    this.readFunctionTable("RESOURCE_CREATORS", RESOURCE_CREATORS, true, this.creators)?;
+    this.readFunctionTable("RESOURCE_RELEASERS", RESOURCE_RELEASERS, false, this.releasers)?;
+    this.readFunctionTable("RESOURCE_INSPECTORS", RESOURCE_INSPECTORS, false, this.inspectors)?;
+    this.readFunctionTable("BEFORE_CALL", BEFORE_CALL, true, this.beforeCalls)?;
+    this.readFunctionTable("AFTER_CALL", AFTER_CALL, true, this.afterCalls)?;
+    this.readFunctionTable("AUDIO_REQUIRED", AUDIO_REQUIRED, false, this.audioRequired)?;
+    this.readFunctionTable("NOTES", NOTES, true, this.notes)?;
+    this.readArrayParams()?;
+    for (const entry of NULLABLE_STRINGS) {
+      this.nullableStrings[entry] = true;
+    }
+    for (const entry of CONSUMED_PARAMS) {
+      this.consumedParams[entry] = true;
+    }
+    this.readFunctionTable("STATIC_TEXT_RESULTS", STATIC_TEXT_RESULTS, false, this.staticTextResults)?;
+    this.readFunctionTable("OWNED_RESULTS", OWNED_RESULTS, true, this.ownedResults)?;
+    this.readFunctionTable("FALLIBLE_RESULTS", FALLIBLE_RESULTS, false, this.fallibleResults)?;
+    this.readFunctionTable("OWNED_RELEASES", OWNED_RELEASES, true, this.ownedReleases)?;
+    for (const [name, _] of this.ownedReleases) {
+      const [_, owned] = this.ownedResults[name];
+      if (!owned) {
+        return fail(errors.New("OWNED_RELEASES: " + name + " is not in OWNED_RESULTS"));
+      }
+    }
+    for (const [name, _] of this.fallibleResults) {
+      const [_, owned] = this.ownedResults[name];
+      if (!owned) {
+        return fail(errors.New("FALLIBLE_RESULTS: " + name + " is not in OWNED_RESULTS"));
+      }
+    }
+    for (const definition of this.api.functions) {
+      const [_, isStatic] = this.staticTextResults[definition.name];
+      if (isStatic && definition.returnType != "char *") {
+        return fail(errors.New("STATIC_TEXT_RESULTS: " + definition.name + " does not return char *"));
+      }
+    }
+    this.readFunctionTable("WINDOW_REQUIRED", WINDOW_REQUIRED, false, this.windowRequired)?;
+    this.readFunctionTable("RESULT_HOOKS", RESULT_HOOKS, true, this.resultHooks)?;
+    for (const [name, ownership] of this.creators) {
+      if (ownership != "owned" && ownership != "borrowed") {
+        return fail(errors.New("RESOURCE_CREATORS: expected owned or borrowed for " + name));
+      }
+    }
+    for (const entry of RESOURCE_TYPES) {
+      const parts = strings.SplitN(entry, "=", 2);
+      if (len(parts) != 2) {
+        return fail(errors.New("RESOURCE_TYPES: expected Type=registry|validity|unload: " + entry));
+      }
+      const details = strings.Split(parts[1], "|");
+      if (len(details) != 3 || !this.functionNames[details[1]] || !this.functionNames[details[2]]) {
+        return fail(errors.New("RESOURCE_TYPES: invalid entry " + entry));
+      }
+      this.resourceTypes[parts[0]] = ResourceType { name: parts[0], registry: details[0], validity: details[1], unload: details[2] };
+    }
+    for (const [name, check] of this.validators) {
+      if (!this.functionNames[check]) {
+        return fail(errors.New("VALIDATORS: unknown check function " + check + " for " + name));
+      }
+    }
+    for (const entry of WINDOWLESS) {
+      if (strings.HasSuffix(entry, "*")) {
+        const prefix = strings.TrimSuffix(entry, "*");
+        let matched = false;
+        for (const [name, _] of this.functionNames) {
+          matched = matched || strings.HasPrefix(name, prefix);
+        }
+        if (!matched) {
+          return fail(errors.New("WINDOWLESS: no function matches " + entry));
+        }
+        this.windowlessPrefixes = append(this.windowlessPrefixes, prefix);
+      } else if (!this.functionNames[entry]) {
+        return fail(errors.New("WINDOWLESS: unknown function " + entry));
+      } else {
+        this.windowless[entry] = "";
+      }
+    }
+    for (const name of UNSIGNED_ENUMS) {
+      if (!this.enumNames[name]) {
+        return fail(errors.New("UNSIGNED_ENUMS: unknown enum " + name));
+      }
+      this.unsignedEnums[name] = "";
+    }
+    for (const entry of PARAM_LIMITS) {
+      const parts = strings.SplitN(entry, "=", 2);
+      if (len(parts) != 2 || parts[1] == "") {
+        return fail(errors.New("PARAM_LIMITS: expected name=limit: " + entry));
+      }
+      this.paramLimits[parts[0]] = parts[1];
+    }
+    for (const entry of STRING_LIMITS) {
+      const parts = strings.SplitN(entry, "=", 2);
+      if (len(parts) != 2 || parts[1] == "") {
+        return fail(errors.New("STRING_LIMITS: expected name=limit: " + entry));
+      }
+      this.stringLimits[parts[0]] = parts[1];
+    }
+    this.readTable(ENUM_USES, this.enumUses)?;
+    this.readTable(ENUM_FIELDS, this.enumFields)?;
+    this.findPods()?;
+    this.findHandles()?;
+    for (const entry of BOUNDED_FUNCTIONS) {
+      const prefix = strings.TrimSuffix(entry, "*");
+      let matched = false;
+      for (const [name, _] of this.functionNames) {
+        matched = matched || (strings.HasSuffix(entry, "*") && strings.HasPrefix(name, prefix)) || name == entry;
+      }
+      if (!matched) {
+        return fail(errors.New("BOUNDED_FUNCTIONS: no function matches " + entry));
+      }
+      this.boundedPrefixes = append(this.boundedPrefixes, entry);
+    }
+    for (const entry of SMOKE_SAMPLES) {
+      const parts = strings.SplitN(entry, "=", 2);
+      const [_, isHandle] = this.handleTypes[parts[0]];
+      if (len(parts) != 2 || !isHandle) {
+        return fail(errors.New("SMOKE_SAMPLES: expected HandleType=expression: " + entry));
+      }
+      this.smokeSamples[parts[0]] = parts[1];
+    }
+    for (const handle of this.handles) {
+      if (this.smokeSamples[handle.name] == "") {
+        return fail(errors.New("SMOKE_SAMPLES: no sample for handle type " + handle.name));
+      }
+    }
+    for (const alias of this.api.aliases) {
+      if (this.podNames[alias.Type] && !strings.Contains(alias.name, "*")) {
+        this.aliases = append(this.aliases, alias);
+      }
+    }
+    for (const definition of this.api.functions) {
+      this.bindings = append(this.bindings, this.bind(definition));
+    }
+    this.checkResources()?;
+    for (const key of sortedKeys(this.paramLimits)) {
+      if (!this.usedParamLimits[key]) {
+        return fail(errors.New("PARAM_LIMITS entry does not match a generated parameter: " + key));
+      }
+    }
+    for (const key of sortedKeys(this.consumedParams)) {
+      if (!this.usedConsumedParams[key]) {
+        return fail(errors.New("CONSUMED_PARAMS entry does not match a handle parameter of a function that returns a handle: " + key));
+      }
+    }
+    for (const key of sortedKeys(this.nullableStrings)) {
+      if (!this.usedNullableStrings[key]) {
+        return fail(errors.New("NULLABLE_STRINGS entry does not match a generated string parameter: " + key));
+      }
+    }
+    for (const key of sortedKeys(this.stringLimits)) {
+      if (!this.usedStringLimits[key]) {
+        return fail(errors.New("STRING_LIMITS entry does not match a generated parameter: " + key));
+      }
+    }
+    for (const key of sortedKeys(this.enumUses)) {
+      if (!this.usedEnumKeys[key]) {
+        return fail(errors.New("enum table entry does not match a bound function: " + key));
+      }
+    }
+    for (const key of sortedKeys(this.enumFields)) {
+      if (!this.usedEnumKeys[key]) {
+        return fail(errors.New("enum field table entry does not match a POD struct field: " + key));
+      }
+    }
+    return ok();
+  }
+
+  private function readTable(entries: bstring[], target: Map<bstring, bstring>): Result<void> {
+    for (const entry of entries) {
+      const parts = strings.SplitN(entry, "=", 2);
+      if (len(parts) != 2 || !this.enumNames[parts[1]]) {
+        return fail(errors.New("invalid enum table entry: " + entry));
+      }
+      target[parts[0]] = parts[1];
+    }
+    return ok();
+  }
+
+  // Reports whether a POD struct contains a floating-point field, directly or
+  // through a nested struct.
+  public function hasFloat(name: bstring): boolean {
+    for (const pod of this.pods) {
+      if (pod.name != name) {
+        continue;
+      }
+      for (const field of pod.fields) {
+        if (field.Type.manifest == "float32" || field.Type.manifest == "float64") {
+          return true;
+        }
+        if (field.Type.kind == Kind.Pod && this.hasFloat(field.Type.manifest)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  public function note(name: bstring): bstring {
+    return this.notes[name];
+  }
+
+  public function resourceType(name: bstring): ResourceType {
+    return this.resourceTypes[name];
+  }
+
+  public function isResource(resolved: Resolved): boolean {
+    if (resolved.kind != Kind.Pod) {
+      return false;
+    }
+    const [_, found] = this.resourceTypes[resolved.manifest];
+    return found;
+  }
+
+  // Every generated function that returns a resource must be a listed
+  // creator, and every releaser must take exactly one resource.
+  private function checkResources(): Result<void> {
+    for (const binding of this.bindings) {
+      if (binding.status != Status.Generated) {
+        continue;
+      }
+      const name = binding.definition.name;
+      if (this.isResource(binding.result) && binding.creates == "") {
+        return fail(errors.New("RESOURCE_CREATORS: " + name + " returns a resource but is not listed"));
+      }
+      if (binding.creates != "" && !this.isResource(binding.result)) {
+        return fail(errors.New("RESOURCE_CREATORS: " + name + " does not return a resource"));
+      }
+      if (binding.releases && (len(binding.params) != 1 || (!this.isResource(binding.params[0].Type) && binding.params[0].Type.kind != Kind.Handle))) {
+        return fail(errors.New("RESOURCE_RELEASERS: " + name + " must take one resource or handle"));
+      }
+    }
+    for (const [name, _] of this.creators) {
+      if (!this.isGenerated(name)) {
+        return fail(errors.New("RESOURCE_CREATORS: " + name + " is not a generated function"));
+      }
+    }
+    for (const [name, _] of this.releasers) {
+      if (!this.isGenerated(name)) {
+        return fail(errors.New("RESOURCE_RELEASERS: " + name + " is not a generated function"));
+      }
+    }
+    return ok();
+  }
+
+  private function isGenerated(name: bstring): boolean {
+    for (const binding of this.bindings) {
+      if (binding.definition.name == name) {
+        return binding.status == Status.Generated;
+      }
+    }
+    return false;
+  }
+
+  // Reads a table keyed by function name. Entries carry a value after "="
+  // when withValue is set.
+  private function readFunctionTable(table: bstring, entries: bstring[], withValue: boolean, target: Map<bstring, bstring>): Result<void> {
+    for (const entry of entries) {
+      let name = entry;
+      let value: bstring = "";
+      if (withValue) {
+        const parts = strings.SplitN(entry, "=", 2);
+        if (len(parts) != 2 || parts[1] == "") {
+          return fail(errors.New(table + ": expected Name=Value: " + entry));
+        }
+        name = parts[0];
+        value = parts[1];
+      }
+      if (!this.functionNames[name]) {
+        return fail(errors.New(table + ": unknown function " + name));
+      }
+      const [_, duplicate] = target[name];
+      if (duplicate) {
+        return fail(errors.New(table + ": duplicate entry for " + name));
+      }
+      target[name] = value;
+    }
+    return ok();
+  }
+
+  // Each entry must name a pointer parameter that is directly followed by its
+  // int count parameter, so the binding never guesses which pointer is an array.
+  private function readArrayParams(): Result<void> {
+    for (const entry of ARRAY_PARAMS) {
+      const parts = strings.SplitN(entry, "=", 2);
+      const names = strings.SplitN(parts[0], ".", 2);
+      if (len(parts) != 2 || len(names) != 2) {
+        return fail(errors.New("ARRAY_PARAMS: expected Function.pointer=count: " + entry));
+      }
+      let found = false;
+      for (const definition of this.api.functions) {
+        if (definition.name != names[0]) {
+          continue;
+        }
+        for (const [index, param] of definition.params) {
+          if (param.name != names[1]) {
+            continue;
+          }
+          if (!strings.HasSuffix(param.Type, "*") || index + 1 >= len(definition.params)) {
+            return fail(errors.New("ARRAY_PARAMS: not a pointer followed by a count: " + entry));
+          }
+          const count = definition.params[index + 1];
+          if (count.name != parts[1] || count.Type != "int") {
+            return fail(errors.New("ARRAY_PARAMS: the next parameter is not int " + parts[1] + ": " + entry));
+          }
+          found = true;
+        }
+      }
+      if (!found) {
+        return fail(errors.New("ARRAY_PARAMS: no such parameter: " + entry));
+      }
+      this.arrayCounts[parts[0]] = parts[1];
+    }
+    return ok();
+  }
+
+  // Resolves a pointer result listed in OWNED_RESULTS.
+  private function ownedType(cType: bstring, length: bstring): Resolution {
+    if (strings.HasPrefix(length, "text")) {
+      if (cType != "char *") {
+        return unsupported("OWNED_RESULTS text result is not char *: `" + cType + "`");
+      }
+      return resolved(Resolved { kind: Kind.Owned, manifest: "ownedCString", km: "bstring", shim: cType, transport: "" });
+    }
+    const element = strings.TrimSpace(strings.TrimSuffix(cType, "*"));
+    switch (element) {
+      case "unsigned char" {
+        return resolved(Resolved { kind: Kind.Owned, manifest: "ownedBytes", km: "byte[]", shim: cType, transport: "byte" });
+      }
+      case "int" {
+        return resolved(Resolved { kind: Kind.Owned, manifest: "ownedArray", km: "int32[]", shim: cType, transport: "int32" });
+      }
+      case "unsigned int" {
+        return resolved(Resolved { kind: Kind.Owned, manifest: "ownedArray", km: "uint32[]", shim: cType, transport: "uint32" });
+      }
+      case "float" {
+        return resolved(Resolved { kind: Kind.Owned, manifest: "ownedArray", km: "float32[]", shim: cType, transport: "float32" });
+      }
+    }
+    const name = this.canonical(element);
+    if (this.podNames[name] && strings.HasSuffix(cType, "*")) {
+      return resolved(Resolved { kind: Kind.Owned, manifest: "ownedArray", km: name + "[]", shim: cType, transport: name });
+    }
+    return unsupported("OWNED_RESULTS element type `" + element + "`");
+  }
+
+  // Resolves the element of an array pointer listed in ARRAY_PARAMS.
+  private function arrayType(cType: bstring): Resolution {
+    const element = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(cType, "const "), "*"));
+    switch (element) {
+      case "unsigned char", "void" {
+        return resolved(Resolved { kind: Kind.Array, manifest: "borrowedBytes", km: "byte[]", shim: cType, transport: "byte" });
+      }
+      case "int" {
+        return resolved(Resolved { kind: Kind.Array, manifest: "borrowedArray", km: "int32[]", shim: cType, transport: "int32" });
+      }
+      case "float" {
+        return resolved(Resolved { kind: Kind.Array, manifest: "borrowedArray", km: "float32[]", shim: cType, transport: "float32" });
+      }
+    }
+    const name = this.canonical(element);
+    if (this.podNames[name]) {
+      return resolved(Resolved { kind: Kind.Array, manifest: "borrowedArray", km: name + "[]", shim: cType, transport: name });
+    }
+    return unsupported("Array element type `" + element + "`");
+  }
+
+  private function findHandles(): Result<void> {
+    for (const entry of HANDLE_TYPES) {
+      const parts = strings.SplitN(entry, "=", 2);
+      if (len(parts) != 2) {
+        return fail(errors.New("HANDLE_TYPES: expected Type=registry|validity|unload[|replacement]: " + entry));
+      }
+      const details = strings.Split(parts[1], "|");
+      const validity = this.functionNames[details[1]] || strings.HasPrefix(details[1], "rkm_");
+      if ((len(details) != 3 && len(details) != 4) || !validity || !this.functionNames[details[2]]) {
+        return fail(errors.New("HANDLE_TYPES: invalid entry " + entry));
+      }
+      // The unload function must release the handle: a generated releaser,
+      // or a handwritten function that does the same.
+      const [_, releases] = this.releasers[details[2]];
+      const [_, handwritten] = this.handwritten[details[2]];
+      if (!releases && !handwritten) {
+        return fail(errors.New("HANDLE_TYPES: " + details[2] + " must be listed in RESOURCE_RELEASERS or HANDWRITTEN"));
+      }
+      let found = false;
+      for (const definition of this.api.structs) {
+        if (definition.name != parts[0]) {
+          continue;
+        }
+        found = true;
+        let handle = HandleType {
+          name: definition.name,
+          description: definition.description,
+          registry: details[0],
+          validity: details[1],
+          unload: details[2],
+          unloadCall: details[len(details) - 1],
+          fields: [],
+          setters: [],
+        };
+        for (const field of definition.fields) {
+          if (scalarName(field.Type) == "") {
+            continue;
+          }
+          const key = definition.name + "." + field.name;
+          let fieldType = this.fieldType(field.Type);
+          const enumName = this.enumFields[key];
+          if (enumName != "") {
+            this.usedEnumKeys[key] = true;
+            fieldType = enumType(enumName, fieldType);
+          }
+          handle.fields = append(handle.fields, PodField { name: field.name, Type: fieldType });
+        }
+        for (const field of handle.fields) {
+          // The generated class also declares these members.
+          if (field.name == "ref" || field.name == "handle" || field.name == "close") {
+            return fail(errors.New("HANDLE_TYPES: field " + handle.name + "." + field.name + " collides with a member of the generated class"));
+          }
+          const accessor = accessorName(handle.name, field.name);
+          if (this.functionNames[accessor]) {
+            return fail(errors.New("HANDLE_TYPES: accessor " + accessor + " collides with a raylib function"));
+          }
+        }
+        this.handles = append(this.handles, handle);
+        this.handleTypes[handle.name] = handle;
+      }
+      if (!found) {
+        return fail(errors.New("HANDLE_TYPES: unknown struct " + parts[0]));
+      }
+    }
+    for (const entry of HANDLE_SETTERS) {
+      const [typeName, fieldName, separated] = strings.Cut(entry, ".");
+      let found = false;
+      for (let i = 0; i < len(this.handles) && separated; i++) {
+        if (this.handles[i].name != typeName) {
+          continue;
+        }
+        for (const field of this.handles[i].fields) {
+          if (field.name == fieldName && field.Type.kind != Kind.Enum) {
+            found = true;
+            this.handles[i].setters = append(this.handles[i].setters, field);
+          }
+        }
+        this.handleTypes[typeName] = this.handles[i];
+      }
+      if (!found) {
+        return fail(errors.New("HANDLE_SETTERS: no non-enum scalar field " + entry));
+      }
+      if (this.functionNames[setterName(typeName, fieldName)]) {
+        return fail(errors.New("HANDLE_SETTERS: setter " + setterName(typeName, fieldName) + " collides with a raylib function"));
+      }
+    }
+    return ok();
+  }
+
+  private function isBounded(name: bstring): boolean {
+    for (const entry of this.boundedPrefixes) {
+      if (strings.HasSuffix(entry, "*") && strings.HasPrefix(name, strings.TrimSuffix(entry, "*"))) {
+        return true;
+      }
+      if (entry == name) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public function smokeSample(name: bstring): bstring {
+    return this.smokeSamples[name];
+  }
+
+  public function handleType(name: bstring): HandleType {
+    return this.handleTypes[name];
+  }
+
+  private function isWindowless(name: bstring): boolean {
+    const [_, required] = this.windowRequired[name];
+    if (required) {
+      return false;
+    }
+    const [_, listed] = this.windowless[name];
+    if (listed) {
+      return true;
+    }
+    for (const prefix of this.windowlessPrefixes) {
+      if (strings.HasPrefix(name, prefix)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public function canonical(name: bstring): bstring {
+    const target = this.aliasTargets[name];
+    if (target != "") {
+      return target;
+    }
+    return name;
+  }
+
+  // A struct is POD when every field is a scalar or another POD struct.
+  private function findPods(): Result<void> {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const definition of this.api.structs) {
+        if (this.podNames[definition.name]) {
+          continue;
+        }
+        let pod = true;
+        for (const field of definition.fields) {
+          if (!this.podField(field.Type)) {
+            pod = false;
+          }
+        }
+        if (pod) {
+          this.podNames[definition.name] = true;
+          changed = true;
+        }
+      }
+    }
+    for (const definition of this.api.structs) {
+      if (!this.podNames[definition.name]) {
+        continue;
+      }
+      let pod = Pod { name: definition.name, description: definition.description, fields: [] };
+      for (const field of definition.fields) {
+        const key = definition.name + "." + field.name;
+        let fieldType = this.fieldType(field.Type);
+        const enumName = this.enumFields[key];
+        if (enumName != "") {
+          this.usedEnumKeys[key] = true;
+          fieldType = enumType(enumName, fieldType);
+        }
+        pod.fields = append(pod.fields, PodField { name: field.name, Type: fieldType });
+      }
+      this.pods = append(this.pods, pod);
+    }
+    return ok();
+  }
+
+  private function podField(cType: bstring): boolean {
+    if (scalarName(cType) != "") {
+      return true;
+    }
+    return this.podNames[this.canonical(cType)];
+  }
+
+  private function fieldType(cType: bstring): Resolved {
+    switch (cType) {
+      case "int" {
+        return Resolved { kind: Kind.Scalar, manifest: "cInt32", km: "int32", shim: "int", transport: "" };
+      }
+      case "unsigned int" {
+        return Resolved { kind: Kind.Scalar, manifest: "cUint32", km: "uint32", shim: "unsigned int", transport: "" };
+      }
+    }
+    const scalar = scalarName(cType);
+    if (scalar != "") {
+      return Resolved { kind: Kind.Scalar, manifest: scalar, km: scalar, shim: cType, transport: "" };
+    }
+    const name = this.canonical(cType);
+    return Resolved { kind: Kind.Pod, manifest: name, km: name, shim: name, transport: "" };
+  }
+
+  // Resolves a parameter or result type.
+  private function valueType(cType: bstring, result: boolean): Resolution {
+    switch (cType) {
+      case "void" {
+        if (result) {
+          return resolved(Resolved { kind: Kind.Void, manifest: "void", km: "void", shim: "void", transport: "" });
+        }
+        return unsupported("void parameter");
+      }
+      case "const char *" {
+        if (result) {
+          return resolved(Resolved { kind: Kind.Text, manifest: "cstring", km: "bstring", shim: "char *", transport: "" });
+        }
+        return resolved(Resolved { kind: Kind.Text, manifest: "cstring", km: "bstring", shim: "const char *", transport: "" });
+      }
+      case "long" {
+        if (result) {
+          return resolved(Resolved { kind: Kind.Long, manifest: "int64", km: "int64", shim: "int64_t", transport: "" });
+        }
+        return unsupported("long parameter");
+      }
+      case "int" {
+        return resolved(Resolved { kind: Kind.Scalar, manifest: "int32", km: "int32", shim: "int32_t", transport: "" });
+      }
+      case "unsigned int" {
+        return resolved(Resolved { kind: Kind.Scalar, manifest: "uint32", km: "uint32", shim: "uint32_t", transport: "" });
+      }
+    }
+    const scalar = scalarName(cType);
+    if (scalar != "") {
+      return resolved(Resolved { kind: Kind.Scalar, manifest: scalar, km: scalar, shim: cType, transport: "" });
+    }
+    const [handle, isHandle] = this.handleTypes[cType];
+    if (isHandle) {
+      return resolved(Resolved { kind: Kind.Handle, manifest: "uint64", km: handle.name, shim: "uint64_t", transport: "" });
+    }
+    if (!result && strings.HasSuffix(cType, " *")) {
+      const [pointed, isPointer] = this.handleTypes[strings.TrimSuffix(cType, " *")];
+      if (isPointer) {
+        return resolved(Resolved { kind: Kind.HandlePointer, manifest: "uint64", km: pointed.name, shim: "uint64_t", transport: "" });
+      }
+    }
+    const name = this.canonical(cType);
+    if (this.podNames[name]) {
+      return resolved(Resolved { kind: Kind.Pod, manifest: name, km: name, shim: name, transport: "" });
+    }
+    if (strings.Contains(cType, "*")) {
+      return unsupported("Pointer type `" + cType + "`");
+    }
+    if (cType == "...") {
+      return unsupported("Variadic arguments");
+    }
+    if (strings.HasSuffix(cType, "Callback")) {
+      return unsupported("Callback `" + cType + "`");
+    }
+    for (const definition of this.api.structs) {
+      if (definition.name == name) {
+        return unsupported("Structure containing pointers `" + cType + "`");
+      }
+    }
+    return unsupported("Unsupported type `" + cType + "`");
+  }
+
+  private function bind(definition: FunctionDef): Binding {
+    let binding = Binding {
+      definition: definition,
+      status: Status.Generated,
+      reason: "",
+      params: [],
+      result: Resolved { kind: Kind.Void, manifest: "void", km: "void", shim: "void", transport: "" },
+      requiresWindow: false,
+      requiresAudio: false,
+      precondition: this.preconditions[definition.name],
+      validator: this.validators[definition.name],
+      smokeExcluded: this.smokeExcluded[definition.name],
+      creates: this.creators[definition.name],
+      releases: false,
+      inspects: false,
+      beforeCall: this.beforeCalls[definition.name],
+      afterCall: this.afterCalls[definition.name],
+      argumentChecks: [],
+      resultHook: this.resultHooks[definition.name],
+      ownedLength: this.ownedResults[definition.name],
+      countParam: "",
+      countIndex: -1,
+      fallible: false,
+      ownedRelease: this.ownedReleases[definition.name],
+      consumes: [],
+    };
+    const [_, requiresAudio] = this.audioRequired[definition.name];
+    binding.requiresAudio = requiresAudio;
+    binding.requiresWindow = !requiresAudio && !this.isWindowless(definition.name);
+    const [_, fallible] = this.fallibleResults[definition.name];
+    binding.fallible = fallible;
+    const [_, lengthMode, _] = strings.Cut(binding.ownedLength, ":");
+    if (strings.HasPrefix(binding.ownedLength, "out:") || strings.HasPrefix(binding.ownedLength, "text:")) {
+      binding.countParam = lengthMode;
+    }
+    const [_, releases] = this.releasers[definition.name];
+    binding.releases = releases;
+    const [_, inspects] = this.inspectors[definition.name];
+    binding.inspects = inspects;
+    const [_, isHandwritten] = this.handwritten[definition.name];
+    if (isHandwritten) {
+      binding.status = Status.Handwritten;
+      return binding;
+    }
+    const unneeded = this.unneeded[definition.name];
+    if (unneeded != "") {
+      binding.status = Status.Unneeded;
+      binding.reason = unneeded;
+      return binding;
+    }
+    const excluded = this.excluded[definition.name];
+    if (excluded != "") {
+      binding.status = Status.Unsupported;
+      binding.reason = excluded;
+      return binding;
+    }
+    // Parameter and result types are all checked so that the reason names the
+    // first unsupported type in declaration order.
+    let skipCount: bstring = "";
+    for (const [index, param] of definition.params) {
+      if (param.name == skipCount) {
+        skipCount = "";
+        continue;
+      }
+      if (param.name == binding.countParam && binding.countParam != "") {
+        if (param.Type != "int *") {
+          binding.status = Status.Unsupported;
+          binding.reason = "Count parameter is not int *: `" + param.Type + "`";
+          binding.params = [];
+          return binding;
+        }
+        binding.countIndex = index;
+        continue;
+      }
+      const arrayKey = definition.name + "." + param.name;
+      const count = this.arrayCounts[arrayKey];
+      if (count != "") {
+        const element = this.arrayType(param.Type);
+        if (element.reason != "") {
+          binding.status = Status.Unsupported;
+          binding.reason = element.reason;
+          binding.params = [];
+          return binding;
+        }
+        binding.params = append(binding.params, BoundParam { name: param.name, Type: element.value, nullable: false });
+        skipCount = count;
+        continue;
+      }
+      const resolution = this.valueType(param.Type, false);
+      if (resolution.reason != "") {
+        binding.status = Status.Unsupported;
+        binding.reason = resolution.reason;
+        binding.params = [];
+        return binding;
+      }
+      const nullable = this.nullableStrings[arrayKey] && resolution.value.manifest == "cstring";
+      if (nullable) {
+        this.usedNullableStrings[arrayKey] = true;
+      }
+      binding.params = append(binding.params, BoundParam { name: param.name, Type: this.withEnum(definition.name + "." + param.name, resolution.value), nullable: nullable });
+    }
+    let returnType = definition.returnType;
+    const [_, staticText] = this.staticTextResults[definition.name];
+    if (staticText) {
+      returnType = "const char *";
+    }
+    let result = this.valueType(returnType, true);
+    if (binding.ownedLength != "") {
+      result = this.ownedType(returnType, binding.ownedLength);
+      if (result.reason == "" && binding.countParam != "" && binding.countIndex < 0) {
+        result = unsupported("OWNED_RESULTS count parameter `" + binding.countParam + "` is missing");
+      }
+    }
+    if (result.reason != "") {
+      binding.status = Status.Unsupported;
+      binding.reason = result.reason;
+      binding.params = [];
+      return binding;
+    }
+    binding.result = this.withEnum(definition.name + ".return", result.value);
+    for (const param of binding.params) {
+      const key = definition.name + "." + param.name;
+      if (this.consumedParams[key] && param.Type.kind == Kind.Handle && binding.result.kind == Kind.Handle) {
+        this.usedConsumedParams[key] = true;
+        binding.consumes = append(binding.consumes, param.name);
+      }
+    }
+    // A handle passed for modification must not also be passed as another
+    // argument: raylib may free or reallocate its data while reading the other.
+    let handleParams: bstring[] = [];
+    let modifies = false;
+    for (const param of binding.params) {
+      if (param.Type.kind == Kind.Handle || param.Type.kind == Kind.HandlePointer) {
+        handleParams = append(handleParams, param.name);
+        modifies = modifies || param.Type.kind == Kind.HandlePointer;
+      }
+    }
+    if (modifies) {
+      for (let i = 0; i < len(handleParams); i++) {
+        for (let j = i + 1; j < len(handleParams); j++) {
+          binding.argumentChecks = append(binding.argumentChecks, handleParams[i] + " != " + handleParams[j]);
+        }
+      }
+    }
+    for (const param of binding.params) {
+      if (param.Type.kind == Kind.Array) {
+        for (const check of this.arrayChecks(definition.name, param)) {
+          binding.argumentChecks = append(binding.argumentChecks, check);
+        }
+        continue;
+      }
+      const limit = this.paramLimits[param.name];
+      if (limit != "" && param.Type.manifest == "int32") {
+        this.usedParamLimits[param.name] = true;
+        binding.argumentChecks = append(binding.argumentChecks, param.name + " <= " + limit);
+      }
+      const stringLimit = this.stringLimits[param.name];
+      if (stringLimit != "" && param.Type.manifest == "cstring") {
+        this.usedStringLimits[param.name] = true;
+        binding.argumentChecks = append(binding.argumentChecks, "strlen(" + param.name + ") < " + stringLimit);
+      }
+      switch (param.Type.manifest) {
+        case "float32", "float64" {
+          binding.argumentChecks = append(binding.argumentChecks, "isfinite(" + param.name + ")");
+        }
+      }
+      if (param.Type.kind == Kind.Pod && this.hasFloat(param.Type.manifest)) {
+        binding.argumentChecks = append(binding.argumentChecks, "rkm_finite_" + param.Type.manifest + "(" + param.name + ")");
+      }
+      if (this.isBounded(definition.name)) {
+        switch (param.Type.kind) {
+          case Kind.Scalar {
+            switch (param.Type.manifest) {
+              case "int32" {
+                binding.argumentChecks = append(binding.argumentChecks, param.name + " >= -RKM_MAX_COORDINATE && " + param.name + " <= RKM_MAX_COORDINATE");
+              }
+              case "float32", "float64" {
+                binding.argumentChecks = append(binding.argumentChecks, "fabs(" + param.name + ") <= RKM_MAX_COORDINATE");
+              }
+            }
+          }
+          case Kind.Pod {
+            if (this.hasFloat(param.Type.manifest)) {
+              binding.argumentChecks = append(binding.argumentChecks, "rkm_bounded_" + param.Type.manifest + "(" + param.name + ")");
+            }
+          }
+        }
+      }
+    }
+    return binding;
+  }
+
+  // Arrays are limited to RKM_MAX_ARRAY_LENGTH elements, which also keeps the
+  // count within raylib's int. Floating-point elements get the same finite and
+  // coordinate checks as single arguments.
+  private function arrayChecks(name: bstring, param: BoundParam): bstring[] {
+    const length = param.name + "_length";
+    let checks: bstring[] = [length + " <= RKM_MAX_ARRAY_LENGTH"];
+    let element: bstring = "";
+    if (param.Type.transport == "float32") {
+      element = "float";
+    } else if (this.podNames[param.Type.transport] && this.hasFloat(param.Type.transport)) {
+      element = param.Type.transport;
+    }
+    if (element == "") {
+      return checks;
+    }
+    checks = append(checks, "rkm_finite_" + element + "_array(" + param.name + ", " + length + ")");
+    if (this.isBounded(name)) {
+      checks = append(checks, "rkm_bounded_" + element + "_array(" + param.name + ", " + length + ")");
+    }
+    return checks;
+  }
+
+  private function withEnum(key: bstring, resolved: Resolved): Resolved {
+    const enumName = this.enumUses[key];
+    if (enumName == "") {
+      return resolved;
+    }
+    this.usedEnumKeys[key] = true;
+    return enumType(enumName, resolved);
+  }
+
+  public function enumUnderlying(definition: EnumDef): bstring {
+    const [_, unsigned] = this.unsignedEnums[definition.name];
+    if (unsigned) {
+      return "uint32";
+    }
+    return "int32";
+  }
+}
+
+// Name of the generated function that reads a field of a handle type, such
+// as GetImageWidth.
+export function accessorName(typeName: bstring, field: bstring): bstring {
+  return "Get" + typeName + strings.ToUpper(field[:1]) + field[1:];
+}
+
+// Name of the generated function that sets a field of a handle type, such
+// as SetMusicLooping.
+// Name of the generated FFI function that reports whether a handle refers to a
+// stored value, for String() of the handle classes.
+export function openName(typeName: bstring): bstring {
+  return "Is" + typeName + "Open";
+}
+
+export function setterName(typeName: bstring, field: bstring): bstring {
+  return "Set" + typeName + strings.ToUpper(field[:1]) + field[1:];
+}
+
+function enumType(name: bstring, carrier: Resolved): Resolved {
+  return Resolved { kind: Kind.Enum, manifest: carrier.manifest, km: name, shim: carrier.shim, transport: carrier.km };
+}
+
+function scalarName(cType: bstring): bstring {
+  switch (cType) {
+    case "bool" {
+      return "boolean";
+    }
+    case "int" {
+      return "int32";
+    }
+    case "unsigned int" {
+      return "uint32";
+    }
+    case "float" {
+      return "float32";
+    }
+    case "double" {
+      return "float64";
+    }
+    case "unsigned char" {
+      return "byte";
+    }
+  }
+  return "";
+}
+
+export function sortedKeys<V>(values: Map<bstring, V>): bstring[] {
+  let keys: bstring[] = [];
+  for (const [key, _] of values) {
+    keys = append(keys, key);
+  }
+  sortStrings(keys);
+  return keys;
+}
+
+function sortStrings(values: bstring[]): void {
+  for (let i = 1; i < len(values); i++) {
+    for (let j = i; j > 0 && values[j] < values[j - 1]; j--) {
+      const swap = values[j];
+      values[j] = values[j - 1];
+      values[j - 1] = swap;
+    }
+  }
+}

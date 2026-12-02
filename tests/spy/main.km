@@ -1,0 +1,325 @@
+// Convention tests: checks that the public API passes its arguments to raylib
+// as the C API defines them. raylib's own behavior is not checked here.
+//
+// Built with the raylib_memory and raylib_spy build tags, which record every
+// raylib call made by the C shim (ffi/rkm_spy_log.h) as a line such as
+// "SetWindowPosition(3, 4)". Each check calls one function and looks for its
+// line in the record. Prints one line per failed check and exits with status
+// 1 when any check fails.
+
+import {
+  ConfigFlags,
+  GamepadButton,
+  KeyboardKey,
+  Matrix,
+  MouseCursor,
+  RED,
+  RaylibError,
+  TraceLogLevel,
+  Vector2,
+  VrStereoConfig,
+  beginVrStereoMode,
+  clearWindowState,
+  closeWindow,
+  disableEventWaiting,
+  drawMeshInstanced,
+  enableEventWaiting,
+  endVrStereoMode,
+  genImageColor,
+  genMeshCube,
+  genMeshTangents,
+  getCharPressed,
+  getClipboardImage,
+  getClipboardText,
+  getGamepadAxisCount,
+  getGamepadButtonPressed,
+  getGamepadName,
+  getGestureDragAngle,
+  getGestureDragVector,
+  getGesturePinchAngle,
+  getGesturePinchVector,
+  getMonitorPosition,
+  getWindowHandle,
+  getFontDefault,
+  imageDrawTextPro,
+  getMouseDelta,
+  getTouchPointCount,
+  getTouchPointId,
+  getWindowPosition,
+  initWindow,
+  isCursorOnScreen,
+  isFileDropped,
+  isGamepadButtonReleased,
+  isWindowResized,
+  isKeyPressedRepeat,
+  loadDroppedFiles,
+  loadMaterialDefault,
+  maximizeWindow,
+  minimizeWindow,
+  openURL,
+  restoreWindow,
+  setClipboardText,
+  setExitKey,
+  setGamepadMappings,
+  setGamepadVibration,
+  setMouseCursor,
+  setTraceLogLevel,
+  setWindowFocused,
+  setWindowIcon,
+  setWindowIcons,
+  setWindowMaxSize,
+  setWindowMinSize,
+  setWindowMonitor,
+  setWindowOpacity,
+  setWindowPosition,
+  setWindowSize,
+  setWindowState,
+  setWindowTitle,
+  swapScreenBuffer,
+  toggleBorderlessWindowed,
+  textAppend,
+  textCopy,
+  toggleFullscreen,
+  unloadMaterial,
+  unloadVrStereoConfig,
+} from "../../raylib";
+import go ffi from "github.com/puffball1567/raylib-km/ffi";
+import go fmt from "fmt";
+import go os from "os";
+import go strings from "strings";
+
+let failures = 0;
+
+function fail(message: bstring): void {
+  fmt.Println("FAIL:", message);
+  failures += 1;
+}
+
+// Runs action and returns the raylib calls it made.
+function recorded(action: () => void): bstring {
+  const _ = ffi.SpyTake();
+  action();
+  return ffi.SpyTake();
+}
+
+// Checks that action calls raylib with exactly the expected line.
+function expectCall(action: () => void, expected: bstring): void {
+  const record = recorded(action);
+  if (!strings.Contains("\n" + record, "\n" + expected + "\n")) {
+    fail(fmt.Sprintf("want %s, got %q", expected, record));
+  }
+}
+
+// Checks that action makes a call whose line starts with prefix and ends with
+// suffix, for arguments too long to write out.
+function expectCallParts(action: () => void, prefix: bstring, suffix: bstring): void {
+  const record = recorded(action);
+  for (const line of strings.Split(record, "\n")) {
+    if (strings.HasPrefix(line, prefix) && strings.HasSuffix(line, suffix)) {
+      return;
+    }
+  }
+  fail(fmt.Sprintf("want %s...%s, got %q", prefix, suffix, record));
+}
+
+function expect(condition: boolean, message: bstring): void {
+  if (!condition) {
+    fail(message);
+  }
+}
+
+function checkWindow(): void {
+  expectCall(() => { setWindowState(ConfigFlags.WindowAlwaysRun); }, "SetWindowState(256)");
+  expectCall(() => { clearWindowState(ConfigFlags.WindowAlwaysRun); }, "ClearWindowState(256)");
+  expectCall(() => { toggleFullscreen(); }, "ToggleFullscreen()");
+  expectCall(() => { toggleBorderlessWindowed(); }, "ToggleBorderlessWindowed()");
+  expectCall(() => { maximizeWindow(); }, "MaximizeWindow()");
+  expectCall(() => { minimizeWindow(); }, "MinimizeWindow()");
+  expectCall(() => { restoreWindow(); }, "RestoreWindow()");
+  expectCall(() => { setWindowTitle("spy title"); }, "SetWindowTitle(\"spy title\")");
+  expectCall(() => { setWindowPosition(3, 4); }, "SetWindowPosition(3, 4)");
+  expectCall(() => { setWindowMonitor(1); }, "SetWindowMonitor(1)");
+  expectCall(() => { setWindowMinSize(100, 80); }, "SetWindowMinSize(100, 80)");
+  expectCall(() => { setWindowMaxSize(640, 480); }, "SetWindowMaxSize(640, 480)");
+  expectCall(() => { setWindowSize(400, 300); }, "SetWindowSize(400, 300)");
+  expectCall(() => { setWindowOpacity(0.5); }, "SetWindowOpacity(0.5)");
+  expectCall(() => { setWindowFocused(); }, "SetWindowFocused()");
+  expectCall(() => { enableEventWaiting(); }, "EnableEventWaiting()");
+  expectCall(() => { disableEventWaiting(); }, "DisableEventWaiting()");
+  expectCall(() => { swapScreenBuffer(); }, "SwapScreenBuffer()");
+  expectCall(() => { setTraceLogLevel(TraceLogLevel.Warning); }, "SetTraceLogLevel(4)");
+  setTraceLogLevel(TraceLogLevel.Info);
+
+  // A 2x3 image in R8G8B8A8 format (7) with one mipmap level.
+  const icon = genImageColor(2, 3, RED);
+  const other = genImageColor(4, 4, RED);
+  expectCall(() => { setWindowIcon(icon); }, "SetWindowIcon({ptr, 2, 3, 1, 7})");
+  expectCall(() => { setWindowIcons([icon, other]); }, "SetWindowIcons(ptr, 2)");
+  expectCall(() => { setWindowIcons([]); }, "SetWindowIcons(NULL, 0)");
+  other.close();
+  let closed = false;
+  try {
+    setWindowIcons([icon, other]);
+  } catch (err: RaylibError) {
+    closed = true;
+  }
+  expect(closed, "SetWindowIcons rejects a closed image");
+  icon.close();
+
+  // The memory platform returns fixed values.
+  let position = Vector2 { x: -1, y: -1 };
+  expectCall(() => { position = getMonitorPosition(1); }, "GetMonitorPosition(1)");
+  expect(position == Vector2 { x: 0, y: 0 }, "GetMonitorPosition returns the platform's value");
+  expectCall(() => { position = getWindowPosition(); }, "GetWindowPosition()");
+  expect(position == Vector2 { x: 0, y: 0 }, "GetWindowPosition returns the platform's value");
+  let handle: uint64 = 1;
+  expectCall(() => { handle = getWindowHandle(); }, "GetWindowHandle()");
+  expect(handle == 0, "GetWindowHandle returns 0 without a window system");
+  let flag = true;
+  expectCall(() => { flag = isWindowResized(); }, "IsWindowResized()");
+  expect(!flag, "IsWindowResized returns the platform's value");
+  flag = true;
+  expectCall(() => { flag = isCursorOnScreen(); }, "IsCursorOnScreen()");
+  expect(!flag, "IsCursorOnScreen returns the platform's value");
+}
+
+function checkClipboard(): void {
+  expectCall(() => { setClipboardText("spy clip"); }, "SetClipboardText(\"spy clip\")");
+  // The memory platform returns NULL, which the binding returns as "".
+  let text: bstring = "x";
+  expectCall(() => { text = getClipboardText(); }, "GetClipboardText()");
+  expect(text == "", "GetClipboardText returns an empty string for NULL");
+  let rejected = false;
+  expectCall(() => {
+    try {
+      const _ = getClipboardImage();
+    } catch (err: RaylibError) {
+      rejected = true;
+    }
+  }, "GetClipboardImage()");
+  expect(rejected, "GetClipboardImage fails without an image");
+  let dropped = true;
+  expectCall(() => { dropped = isFileDropped(); }, "IsFileDropped()");
+  expect(!dropped, "IsFileDropped without drops");
+  expectCall(() => { const _ = loadDroppedFiles(); }, "LoadDroppedFiles()");
+}
+
+function checkInput(): void {
+  expectCall(() => { const _ = isKeyPressedRepeat(KeyboardKey.Space); }, "IsKeyPressedRepeat(32)");
+  expectCall(() => { const _ = getCharPressed(); }, "GetCharPressed()");
+  expectCall(() => { setExitKey(KeyboardKey.Q); }, "SetExitKey(81)");
+  setExitKey(KeyboardKey.Escape);
+  expectCall(() => { const _ = getGamepadName(1); }, "GetGamepadName(1)");
+  expectCall(() => { const _ = isGamepadButtonReleased(1, GamepadButton.RightFaceDown); }, "IsGamepadButtonReleased(1, 7)");
+  let button = GamepadButton.LeftFaceUp;
+  expectCall(() => { button = getGamepadButtonPressed(); }, "GetGamepadButtonPressed()");
+  expect(button == GamepadButton.Unknown, "GetGamepadButtonPressed without presses");
+  expectCall(() => { const _ = getGamepadAxisCount(2); }, "GetGamepadAxisCount(2)");
+  expectCall(() => { const _ = setGamepadMappings("spy mapping"); }, "SetGamepadMappings(\"spy mapping\")");
+  expectCall(() => { setGamepadVibration(1, 0.25, 0.5, 2); }, "SetGamepadVibration(1, 0.25, 0.5, 2)");
+  expectCall(() => { const _ = getMouseDelta(); }, "GetMouseDelta()");
+  expectCall(() => { setMouseCursor(MouseCursor.Crosshair); }, "SetMouseCursor(3)");
+  expectCall(() => { const _ = getTouchPointId(2); }, "GetTouchPointId(2)");
+  expectCall(() => { const _ = getTouchPointCount(); }, "GetTouchPointCount()");
+  expectCall(() => { const _ = getGestureDragVector(); }, "GetGestureDragVector()");
+  expectCall(() => { const _ = getGestureDragAngle(); }, "GetGestureDragAngle()");
+  expectCall(() => { const _ = getGesturePinchVector(); }, "GetGesturePinchVector()");
+  expectCall(() => { const _ = getGesturePinchAngle(); }, "GetGesturePinchAngle()");
+}
+
+const IDENTITY = Matrix {
+  m0: 1, m4: 0, m8: 0, m12: 0,
+  m1: 0, m5: 1, m9: 0, m13: 0,
+  m2: 0, m6: 0, m10: 1, m14: 0,
+  m3: 0, m7: 0, m11: 0, m15: 1,
+};
+
+// The fields of a matrix in declaration order: m0, m4, m8, m12, m1, ...
+const IDENTITY_TEXT = "{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}";
+
+// raylib 6.2 draws nothing in ImageDrawTextPro; the arguments still reach it.
+function checkImageText(): void {
+  const image = genImageColor(8, 8, RED);
+  expectCallParts(() => {
+    imageDrawTextPro(image, getFontDefault(), "spy", Vector2 { x: 1, y: 2 }, Vector2 { x: 3, y: 4 }, 45, 20, 2, RED);
+  }, "ImageDrawTextPro(ptr, {", "\"spy\", {1, 2}, {3, 4}, 45, 20, 2, {230, 41, 55, 255})");
+  image.close();
+}
+
+// TextCopy and TextAppend write into a buffer the binding allocates: an empty
+// buffer for TextCopy, and one holding the text for TextAppend.
+function checkTextBuffers(): void {
+  expectCall(() => { const _ = textCopy("spy copy"); }, "TextCopy(\"\", \"spy copy\")");
+  expectCall(() => { const _ = textAppend("spy ", "append"); }, "TextAppend(\"spy \", \"append\", ptr)");
+}
+
+// The spy build records OpenURL without starting a program.
+function checkOpenURL(): void {
+  expectCall(() => { openURL("https://example.com/a?b=1&c=%20d#e"); }, "OpenURL(\"https://example.com/a?b=1&c=%20d#e\")");
+  for (const url of ["ftp://example.com", "https://example.com/'x", "https://example.com/a b", "https://example.com/%PATH%", "https://example.com/%2", "https://example.com/`x`", "https://example.com/\"x"]) {
+    let rejected = false;
+    const record = recorded(() => {
+      try {
+        openURL(url);
+      } catch (err: RaylibError) {
+        rejected = true;
+      }
+    });
+    expect(rejected && !strings.Contains(record, "OpenURL("), "OpenURL rejects " + url);
+  }
+}
+
+function checkMeshes(): void {
+  const mesh = genMeshCube(1, 1, 1);
+  const material = loadMaterialDefault();
+  let moved = IDENTITY;
+  moved.m12 = 2;
+  expectCallParts(() => { drawMeshInstanced(mesh, material, [IDENTITY, moved]); }, "DrawMeshInstanced({24, 12, ", ", ptr, 2)");
+  expectCall(() => { genMeshTangents(mesh); }, "GenMeshTangents(ptr)");
+  unloadMaterial(material);
+  mesh.close();
+}
+
+function checkVrStereo(): void {
+  const config = VrStereoConfig {
+    projection: [IDENTITY, IDENTITY],
+    viewOffset: [IDENTITY, IDENTITY],
+    leftLensCenter: [0.25, 0.5],
+    rightLensCenter: [0.75, 0.5],
+    leftScreenCenter: [0.125, 0.5],
+    rightScreenCenter: [0.875, 0.5],
+    scale: [0.5, 0.625],
+    scaleIn: [2, 1.5],
+  };
+  const text = "{[" + IDENTITY_TEXT + ", " + IDENTITY_TEXT + "], [" + IDENTITY_TEXT + ", " + IDENTITY_TEXT + "], [0.25, 0.5], [0.75, 0.5], [0.125, 0.5], [0.875, 0.5], [0.5, 0.625], [2, 1.5]}";
+  expectCall(() => { beginVrStereoMode(config); }, "BeginVrStereoMode(" + text + ")");
+  expectCall(() => { endVrStereoMode(); }, "EndVrStereoMode()");
+  expectCall(() => { unloadVrStereoConfig(config); }, "UnloadVrStereoConfig(" + text + ")");
+}
+
+function run(): Result<void> {
+  initWindow(320, 240, "raylib-km convention test")?;
+  checkWindow();
+  checkClipboard();
+  checkInput();
+  checkImageText();
+  checkTextBuffers();
+  checkOpenURL();
+  checkMeshes();
+  checkVrStereo();
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Println("FAIL:", err);
+    os.Exit(1);
+  }
+  if (failures != 0) {
+    fmt.Println(failures, "checks failed");
+    os.Exit(1);
+  }
+  fmt.Println("ok");
+}

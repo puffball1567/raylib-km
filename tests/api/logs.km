@@ -1,0 +1,48 @@
+// raylib's log output: TraceLog, SetTraceLogLevel and SetTraceLogCallback.
+
+import {
+  TraceLogLevel,
+  loadFileText,
+  setTraceLogCallback,
+  setTraceLogLevel,
+  traceLog,
+} from "../../raylib";
+import { expect, throwsRaylibError } from "./check";
+import go filepath from "path/filepath";
+import go fmt from "fmt";
+import go slices from "slices";
+import go strings from "strings";
+
+export function checkLogs(directory: bstring): void {
+  let messages: bstring[] = [];
+  const logger = setTraceLogCallback((logLevel: TraceLogLevel, text: bstring) => {
+    messages = append(messages, fmt.Sprintf("%d %s", int32(logLevel), text));
+  });
+  expect(throwsRaylibError(() => { const _ = setTraceLogCallback((logLevel: TraceLogLevel, text: bstring) => {}); }), "SetTraceLogCallback accepts one callback at a time");
+
+  // The text is not read as a format.
+  traceLog(TraceLogLevel.Warning, "kept %d 100%");
+  expect(slices.Contains(messages, "4 kept %d 100%"), "TraceLog passes the text and level to the callback");
+
+  // raylib formats its own messages before the callback receives them.
+  const missing = filepath.Join(directory, "missing-log.txt");
+  const _ = loadFileText(missing);
+  let formatted = false;
+  for (const message of messages) {
+    formatted = formatted || (strings.HasPrefix(message, "4 ") && strings.Contains(message, missing));
+  }
+  expect(formatted, "SetTraceLogCallback receives formatted raylib messages");
+
+  setTraceLogLevel(TraceLogLevel.Error);
+  traceLog(TraceLogLevel.Warning, "below the level");
+  setTraceLogLevel(TraceLogLevel.Info);
+  expect(!slices.Contains(messages, "4 below the level"), "SetTraceLogLevel drops messages below the level");
+
+  expect(throwsRaylibError(() => { traceLog(TraceLogLevel.None, "none"); }) && throwsRaylibError(() => { traceLog(TraceLogLevel.All, "all"); }), "TraceLog rejects levels that are not message levels");
+
+  logger.close();
+  expect(logger.callbackError() == null, "the log callback did not fail");
+  const count = len(messages);
+  traceLog(TraceLogLevel.Info, "after close");
+  expect(len(messages) == count, "closing the log callback stops it");
+}

@@ -1,0 +1,79 @@
+# Runs scripts/test.sh on Linux, macOS and Windows.
+#
+# The checks use raylib's memory framebuffer platform and software renderer,
+# so no window system or GPU is needed. Window, monitor and input functions are
+# verified by the arguments the bindings pass to raylib (tests/spy). The tests
+# that need a real window (scripts/test_desktop.sh) are not run here.
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  KEIKA_VERSION: "0.4.13"
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            keika: linux_amd64
+          - os: macos-latest
+            keika: darwin_arm64
+          - os: windows-latest
+            keika: windows_amd64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The generated files are compared byte for byte, so keep LF line endings.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          cache: false
+
+      - name: Install X11 and OpenGL headers for the desktop build
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libx11-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxi-dev
+
+      - name: Install keika
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="keika_${KEIKA_VERSION}_${{ matrix.keika }}"
+          mkdir -p "$RUNNER_TEMP/keika"
+          cd "$RUNNER_TEMP/keika"
+          if [ "$RUNNER_OS" = Windows ]; then archive="$name.zip"; else archive="$name.tar.gz"; fi
+          gh release download "v$KEIKA_VERSION" -R puffball1567/kinmokusei -p "$archive" -p SHA256SUMS
+          grep " $archive\$" SHA256SUMS > archive.sha256
+          if [ "$RUNNER_OS" = macOS ]; then shasum -a 256 -c archive.sha256; else sha256sum -c archive.sha256; fi
+          if [ "$RUNNER_OS" = Windows ]; then unzip -q "$archive"; else tar xzf "$archive"; fi
+          echo "$RUNNER_TEMP/keika/$name" >> "$GITHUB_PATH"
+
+      - run: keika version
+
+      # .kinmokusei/ is not committed. The committed lock targets linux/amd64,
+      # so the other runners lock for their own target instead.
+      - name: Restore the dependency state
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            keika deps fetch --offline
+          else
+            keika deps lock --offline
+          fi
+
+      - run: scripts/test.sh

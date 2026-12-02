@@ -1,0 +1,185 @@
+// Audio device, sounds and music streams. The memory build plays audio
+// through miniaudio's null backend, which consumes samples in real time
+// without a sound device.
+
+import {
+  Music,
+  closeAudioDevice,
+  exportWave,
+  getMasterVolume,
+  getMusicTimeLength,
+  getMusicTimePlayed,
+  initAudioDevice,
+  isAudioDeviceReady,
+  isMusicStreamPlaying,
+  isMusicValid,
+  isSoundPlaying,
+  isSoundValid,
+  loadMusicStream,
+  loadMusicStreamFromMemory,
+  loadSound,
+  loadSoundFromWave,
+  loadWaveFromMemory,
+  pauseMusicStream,
+  pauseSound,
+  playMusicStream,
+  playSound,
+  resumeMusicStream,
+  resumeSound,
+  saveFileData,
+  seekMusicStream,
+  setMasterVolume,
+  setMusicPan,
+  setMusicPitch,
+  setMusicVolume,
+  setSoundPan,
+  setSoundPitch,
+  setSoundVolume,
+  stopMusicStream,
+  stopSound,
+  unloadMusicStream,
+  unloadSound,
+  updateMusicStream,
+} from "../../raylib";
+import { expect, expectNear, throwsRaylibError } from "./check";
+import { checkAudioEffects } from "./effects";
+import { checkAudioStreams } from "./streams";
+import { makeWAV } from "./waves";
+import { checkAudioText } from "./strings";
+import go filepath from "path/filepath";
+import go time from "time";
+
+// Two seconds at 22050 Hz, long enough to still be playing when checked.
+const AUDIO_FRAMES: int = 44100;
+
+// A stream of 0.1 seconds at 22050 Hz.
+const SHORT_FRAMES: int = 2205;
+const SHORT_SECONDS: float64 = 0.1;
+
+// Updates a playing music stream for the given time and reports whether it is
+// still playing at the end. A stopped stream ends the wait early.
+function playFor(music: Music, seconds: float64): boolean {
+  const deadline = time.Now().Add(time.Duration(seconds * float64(time.Second)));
+  while (time.Now().Before(deadline)) {
+    updateMusicStream(music);
+    if (!isMusicStreamPlaying(music)) {
+      return false;
+    }
+    time.Sleep(5 * time.Millisecond);
+  }
+  return isMusicStreamPlaying(music);
+}
+
+export function checkAudio(directory: bstring): Result<void> {
+  let wave = loadWaveFromMemory(".wav", makeWAV(AUDIO_FRAMES))?;
+  expect(!isAudioDeviceReady(), "the audio device is closed before InitAudioDevice");
+  expect(throwsRaylibError(() => { const _ = loadSoundFromWave(wave); }), "LoadSoundFromWave needs the audio device");
+  expect(throwsRaylibError(() => { closeAudioDevice(); }), "CloseAudioDevice needs the audio device");
+  initAudioDevice()?;
+  expect(isAudioDeviceReady(), "IsAudioDeviceReady after InitAudioDevice");
+  expect(throwsRaylibError(() => { const _ = initAudioDevice(); }), "InitAudioDevice rejects an open device");
+  checkAudioText()?;
+  setMasterVolume(0.5);
+  expectNear(float64(getMasterVolume()), 0.5, 1e-6, "SetMasterVolume");
+  setMasterVolume(1);
+
+  // Sounds.
+  let sound = loadSoundFromWave(wave)?;
+  expect(isSoundValid(sound), "IsSoundValid for a loaded sound");
+  expect(sound.frameCount() > 0, "LoadSoundFromWave converts the frames");
+  expect(!isSoundPlaying(sound), "a loaded sound is not playing");
+  playSound(sound);
+  expect(isSoundPlaying(sound), "IsSoundPlaying after PlaySound");
+  pauseSound(sound);
+  expect(!isSoundPlaying(sound), "IsSoundPlaying after PauseSound");
+  resumeSound(sound);
+  expect(isSoundPlaying(sound), "IsSoundPlaying after ResumeSound");
+  setSoundVolume(sound, 0.5);
+  setSoundPitch(sound, 1.5);
+  setSoundPan(sound, 0.25);
+  expect(throwsRaylibError(() => { setSoundPitch(sound, 1e-30); }), "SetSoundPitch rejects a pitch close to zero");
+  stopSound(sound);
+  expect(!isSoundPlaying(sound), "IsSoundPlaying after StopSound");
+  unloadSound(sound);
+  expect(throwsRaylibError(() => { playSound(sound); }), "an unloaded sound is rejected");
+
+  const path = filepath.Join(directory, "audio.wav");
+  expect(exportWave(wave, path), "ExportWave for LoadSound and LoadMusicStream");
+  wave.close();
+  let fileSound = loadSound(path)?;
+  expect(fileSound.frameCount() > 0, "LoadSound reads the file");
+  fileSound.close();
+  const [_, missingSound] = loadSound(filepath.Join(directory, "missing.wav"));
+  expect(missingSound != nil, "LoadSound fails for a missing file");
+
+  // Music streams.
+  let music = loadMusicStream(path)?;
+  expect(isMusicValid(music), "IsMusicValid for a loaded stream");
+  expect(music.looping(), "music streams loop by default");
+  expectNear(float64(getMusicTimeLength(music)), 2, 1e-3, "GetMusicTimeLength");
+  const [_, missingMusic] = loadMusicStream(filepath.Join(directory, "missing.wav"));
+  expect(missingMusic != nil, "LoadMusicStream fails for a missing file");
+  playMusicStream(music);
+  updateMusicStream(music);
+  expect(isMusicStreamPlaying(music), "IsMusicStreamPlaying after PlayMusicStream");
+  pauseMusicStream(music);
+  expect(!isMusicStreamPlaying(music), "IsMusicStreamPlaying after PauseMusicStream");
+  resumeMusicStream(music);
+  expect(isMusicStreamPlaying(music), "IsMusicStreamPlaying after ResumeMusicStream");
+  seekMusicStream(music, 1);
+  expectNear(float64(getMusicTimePlayed(music)), 1, 0.25, "GetMusicTimePlayed after SeekMusicStream");
+  expect(throwsRaylibError(() => { seekMusicStream(music, -1); }), "SeekMusicStream rejects a negative position");
+  expect(throwsRaylibError(() => { seekMusicStream(music, 3); }), "SeekMusicStream rejects a position after the end");
+  setMusicVolume(music, 0.5);
+  setMusicPitch(music, 0.5);
+  setMusicPan(music, -0.25);
+  stopMusicStream(music);
+  expect(!isMusicStreamPlaying(music), "IsMusicStreamPlaying after StopMusicStream");
+  music.close();
+
+  // A short stream keeps playing while it loops and stops at its end
+  // otherwise.
+  const shortPath = filepath.Join(directory, "short.wav");
+  expect(saveFileData(shortPath, makeWAV(SHORT_FRAMES)), "SaveFileData for a short stream");
+  let short = loadMusicStream(shortPath)?;
+  playMusicStream(short);
+  expect(playFor(short, 3 * SHORT_SECONDS), "a looping stream keeps playing after its end");
+  short.setLooping(false);
+  expect(!short.looping(), "SetMusicLooping clears the looping flag");
+  stopMusicStream(short);
+  playMusicStream(short);
+  expect(!playFor(short, 10 * SHORT_SECONDS), "a stream without looping stops at its end");
+  short.close();
+  expect(throwsRaylibError(() => { short.setLooping(true); }), "SetMusicLooping rejects a closed stream");
+
+  // A stream from data in memory plays through to its end after the
+  // caller's data has been overwritten.
+  let data = makeWAV(SHORT_FRAMES);
+  let memoryMusic = loadMusicStreamFromMemory(".wav", data)?;
+  for (let i = 0; i < len(data); i++) {
+    data[i] = 0;
+  }
+  expectNear(float64(getMusicTimeLength(memoryMusic)), SHORT_SECONDS, 1e-3, "LoadMusicStreamFromMemory reads the length");
+  memoryMusic.setLooping(false);
+  playMusicStream(memoryMusic);
+  expect(playFor(memoryMusic, SHORT_SECONDS / 2), "a stream from memory plays");
+  expect(!playFor(memoryMusic, 10 * SHORT_SECONDS), "a stream from memory stops at its end");
+  memoryMusic.close();
+  const [_, invalidMusic] = loadMusicStreamFromMemory(".wav", [1, 2, 3]);
+  expect(invalidMusic != nil, "LoadMusicStreamFromMemory fails for data that is not a WAV file");
+  expect(throwsRaylibError(() => { const _ = loadMusicStreamFromMemory(".wav", []); }), "LoadMusicStreamFromMemory rejects empty data");
+
+  checkAudioEffects()?;
+  checkAudioStreams()?;
+
+  // Closing the device unloads the remaining sounds and music.
+  let remaining = loadSound(path)?;
+  let remainingMusic = loadMusicStream(path)?;
+  closeAudioDevice();
+  expect(!isAudioDeviceReady(), "IsAudioDeviceReady after CloseAudioDevice");
+  initAudioDevice()?;
+  expect(throwsRaylibError(() => { playSound(remaining); }), "sounds do not outlive the audio device");
+  expect(throwsRaylibError(() => { unloadMusicStream(remainingMusic); }), "music does not outlive the audio device");
+  closeAudioDevice();
+  return ok();
+}

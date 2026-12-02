@@ -1,0 +1,1034 @@
+[
+  {
+    "name": "InitWindow",
+    "symbol": "rkm_InitWindow",
+    "parameters": [
+      {
+        "name": "width",
+        "type": "int32"
+      },
+      {
+        "name": "height",
+        "type": "int32"
+      },
+      {
+        "name": "title",
+        "type": "cstring"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "InitAudioDevice",
+    "symbol": "rkm_InitAudioDevice",
+    "parameters": [],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "SetShaderValueFloat",
+    "symbol": "rkm_SetShaderValueFloat",
+    "parameters": [
+      {
+        "name": "shader",
+        "type": "uint64"
+      },
+      {
+        "name": "locIndex",
+        "type": "int32"
+      },
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "float32"
+      },
+      {
+        "name": "uniformType",
+        "type": "int32"
+      },
+      {
+        "name": "count",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "SetShaderValueInt",
+    "symbol": "rkm_SetShaderValueInt",
+    "parameters": [
+      {
+        "name": "shader",
+        "type": "uint64"
+      },
+      {
+        "name": "locIndex",
+        "type": "int32"
+      },
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "int32"
+      },
+      {
+        "name": "uniformType",
+        "type": "int32"
+      },
+      {
+        "name": "count",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "SetShaderValueUint",
+    "symbol": "rkm_SetShaderValueUint",
+    "parameters": [
+      {
+        "name": "shader",
+        "type": "uint64"
+      },
+      {
+        "name": "locIndex",
+        "type": "int32"
+      },
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "uint32"
+      },
+      {
+        "name": "uniformType",
+        "type": "int32"
+      },
+      {
+        "name": "count",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "LoadDirectoryFiles",
+    "symbol": "rkm_LoadDirectoryFiles",
+    "parameters": [
+      {
+        "name": "dirPath",
+        "type": "cstring"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "LoadDirectoryFilesEx",
+    "symbol": "rkm_LoadDirectoryFilesEx",
+    "parameters": [
+      {
+        "name": "basePath",
+        "type": "cstring"
+      },
+      {
+        "name": "filter",
+        "type": "cstring"
+      },
+      {
+        "name": "scanSubdirs",
+        "type": "boolean"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "LoadDroppedFiles",
+    "symbol": "rkm_LoadDroppedFiles",
+    "parameters": [],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "LoadTextLines",
+    "symbol": "rkm_LoadTextLines",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "cstring"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "TextSplit",
+    "symbol": "rkm_TextSplit",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "cstring"
+      },
+      {
+        "name": "delimiter",
+        "type": "byte"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "TextJoin",
+    "symbol": "rkm_TextJoin",
+    "parameters": [
+      {
+        "name": "textList",
+        "type": "borrowedBytes"
+      },
+      {
+        "name": "delimiter",
+        "type": "cstring"
+      }
+    ],
+    "result": "cstring",
+    "convention": "statusOut"
+  },
+  {
+    "name": "TextCopy",
+    "symbol": "rkm_TextCopy",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "cstring"
+      }
+    ],
+    "result": "ownedCString",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_text"
+  },
+  {
+    "name": "TextAppend",
+    "symbol": "rkm_TextAppend",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "cstring"
+      },
+      {
+        "name": "append",
+        "type": "cstring"
+      }
+    ],
+    "result": "ownedCString",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_text"
+  },
+  {
+    "name": "GetCodepoint",
+    "symbol": "rkm_GetCodepoint",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "cstring"
+      }
+    ],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "GetCodepointNext",
+    "symbol": "rkm_GetCodepointNext",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "cstring"
+      }
+    ],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "CodepointToUTF8",
+    "symbol": "rkm_CodepointToUTF8",
+    "parameters": [
+      {
+        "name": "codepoint",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "UpdateAudioStreamFloat",
+    "symbol": "rkm_UpdateAudioStreamFloat",
+    "parameters": [
+      {
+        "name": "stream",
+        "type": "uint64"
+      },
+      {
+        "name": "data",
+        "type": "borrowedArray",
+        "element": "float32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "UpdateAudioStreamInt16",
+    "symbol": "rkm_UpdateAudioStreamInt16",
+    "parameters": [
+      {
+        "name": "stream",
+        "type": "uint64"
+      },
+      {
+        "name": "data",
+        "type": "borrowedArray",
+        "element": "int16"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "UpdateAudioStreamUint8",
+    "symbol": "rkm_UpdateAudioStreamUint8",
+    "parameters": [
+      {
+        "name": "stream",
+        "type": "uint64"
+      },
+      {
+        "name": "data",
+        "type": "borrowedBytes"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "UpdateSound",
+    "symbol": "rkm_UpdateSound",
+    "parameters": [
+      {
+        "name": "sound",
+        "type": "uint64"
+      },
+      {
+        "name": "data",
+        "type": "borrowedArray",
+        "element": "float32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "UpdateTexture",
+    "symbol": "rkm_UpdateTexture",
+    "parameters": [
+      {
+        "name": "texture",
+        "type": "Texture"
+      },
+      {
+        "name": "pixels",
+        "type": "borrowedBytes"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "UpdateTextureRec",
+    "symbol": "rkm_UpdateTextureRec",
+    "parameters": [
+      {
+        "name": "texture",
+        "type": "Texture"
+      },
+      {
+        "name": "rec",
+        "type": "Rectangle"
+      },
+      {
+        "name": "pixels",
+        "type": "borrowedBytes"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "UpdateCamera",
+    "symbol": "rkm_UpdateCamera",
+    "parameters": [
+      {
+        "name": "camera",
+        "type": "Camera3D"
+      },
+      {
+        "name": "mode",
+        "type": "int32"
+      }
+    ],
+    "result": "Camera3D",
+    "convention": "statusOut"
+  },
+  {
+    "name": "UpdateCameraPro",
+    "symbol": "rkm_UpdateCameraPro",
+    "parameters": [
+      {
+        "name": "camera",
+        "type": "Camera3D"
+      },
+      {
+        "name": "movement",
+        "type": "Vector3"
+      },
+      {
+        "name": "rotation",
+        "type": "Vector3"
+      },
+      {
+        "name": "zoom",
+        "type": "float32"
+      }
+    ],
+    "result": "Camera3D",
+    "convention": "statusOut"
+  },
+  {
+    "name": "CheckCollisionLines",
+    "symbol": "rkm_CheckCollisionLines",
+    "parameters": [
+      {
+        "name": "startPos1",
+        "type": "Vector2"
+      },
+      {
+        "name": "endPos1",
+        "type": "Vector2"
+      },
+      {
+        "name": "startPos2",
+        "type": "Vector2"
+      },
+      {
+        "name": "endPos2",
+        "type": "Vector2"
+      }
+    ],
+    "result": "Vector3",
+    "convention": "statusOut"
+  },
+  {
+    "name": "UpdateMeshBuffer",
+    "symbol": "rkm_UpdateMeshBuffer",
+    "parameters": [
+      {
+        "name": "mesh",
+        "type": "uint64"
+      },
+      {
+        "name": "index",
+        "type": "int32"
+      },
+      {
+        "name": "data",
+        "type": "borrowedBytes"
+      },
+      {
+        "name": "offset",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "LoadMaterials",
+    "symbol": "rkm_LoadMaterials",
+    "parameters": [
+      {
+        "name": "fileName",
+        "type": "cstring"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "uint64",
+    "resultRelease": "rkm_free_uint64"
+  },
+  {
+    "name": "LoadModelAnimations",
+    "symbol": "rkm_LoadModelAnimations",
+    "parameters": [
+      {
+        "name": "fileName",
+        "type": "cstring"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "uint64",
+    "resultRelease": "rkm_free_uint64"
+  },
+  {
+    "name": "UnloadModelAnimations",
+    "symbol": "rkm_UnloadModelAnimations",
+    "parameters": [
+      {
+        "name": "animation",
+        "type": "uint64"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "GetModelAnimationName",
+    "symbol": "rkm_GetModelAnimationName",
+    "parameters": [
+      {
+        "name": "animation",
+        "type": "uint64"
+      }
+    ],
+    "result": "cstring",
+    "convention": "statusOut"
+  },
+  {
+    "name": "SetAutomationEventList",
+    "symbol": "rkm_SetAutomationEventList",
+    "parameters": [
+      {
+        "name": "list",
+        "type": "uint64"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "LoadAutomationEventList",
+    "symbol": "rkm_LoadAutomationEventList",
+    "parameters": [
+      {
+        "name": "fileName",
+        "type": "cstring"
+      }
+    ],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "GetAutomationEvents",
+    "symbol": "rkm_GetAutomationEvents",
+    "parameters": [
+      {
+        "name": "list",
+        "type": "uint64"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "int32",
+    "resultRelease": "rkm_free_int32"
+  },
+  {
+    "name": "PlayAutomationEvent",
+    "symbol": "rkm_PlayAutomationEvent",
+    "parameters": [
+      {
+        "name": "frame",
+        "type": "int32"
+      },
+      {
+        "name": "eventType",
+        "type": "int32"
+      },
+      {
+        "name": "param0",
+        "type": "int32"
+      },
+      {
+        "name": "param1",
+        "type": "int32"
+      },
+      {
+        "name": "param2",
+        "type": "int32"
+      },
+      {
+        "name": "param3",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "LoadVrStereoConfig",
+    "symbol": "rkm_LoadVrStereoConfig",
+    "parameters": [
+      {
+        "name": "hResolution",
+        "type": "int32"
+      },
+      {
+        "name": "vResolution",
+        "type": "int32"
+      },
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "float32"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "float32",
+    "resultRelease": "rkm_free_float32"
+  },
+  {
+    "name": "BeginVrStereoMode",
+    "symbol": "rkm_BeginVrStereoMode",
+    "parameters": [
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "float32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "UnloadVrStereoConfig",
+    "symbol": "rkm_UnloadVrStereoConfig",
+    "parameters": [
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "float32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "GenTextureMipmaps",
+    "symbol": "rkm_GenTextureMipmaps",
+    "parameters": [
+      {
+        "name": "texture",
+        "type": "Texture"
+      }
+    ],
+    "result": "Texture",
+    "convention": "statusOut"
+  },
+  {
+    "name": "GetPixelColor",
+    "symbol": "rkm_GetPixelColor",
+    "parameters": [
+      {
+        "name": "src",
+        "type": "borrowedBytes"
+      },
+      {
+        "name": "format",
+        "type": "int32"
+      }
+    ],
+    "result": "Color",
+    "convention": "statusOut"
+  },
+  {
+    "name": "SetPixelColor",
+    "symbol": "rkm_SetPixelColor",
+    "parameters": [
+      {
+        "name": "color",
+        "type": "Color"
+      },
+      {
+        "name": "format",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "LoadImageAnim",
+    "symbol": "rkm_LoadImageAnim",
+    "parameters": [
+      {
+        "name": "fileName",
+        "type": "cstring"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "uint64",
+    "resultRelease": "rkm_free_uint64"
+  },
+  {
+    "name": "LoadImageAnimFromMemory",
+    "symbol": "rkm_LoadImageAnimFromMemory",
+    "parameters": [
+      {
+        "name": "fileType",
+        "type": "cstring"
+      },
+      {
+        "name": "fileData",
+        "type": "borrowedBytes"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "uint64",
+    "resultRelease": "rkm_free_uint64"
+  },
+  {
+    "name": "GetGlyphInfo",
+    "symbol": "rkm_GetGlyphInfo",
+    "parameters": [
+      {
+        "name": "font",
+        "type": "uint64"
+      },
+      {
+        "name": "codepoint",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "uint64",
+    "resultRelease": "rkm_free_uint64"
+  },
+  {
+    "name": "LoadFontData",
+    "symbol": "rkm_LoadFontData",
+    "parameters": [
+      {
+        "name": "fileData",
+        "type": "borrowedBytes"
+      },
+      {
+        "name": "fontSize",
+        "type": "int32"
+      },
+      {
+        "name": "codepoints",
+        "type": "borrowedArray",
+        "element": "int32"
+      },
+      {
+        "name": "fontType",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "uint64",
+    "resultRelease": "rkm_free_uint64"
+  },
+  {
+    "name": "GenImageFontAtlas",
+    "symbol": "rkm_GenImageFontAtlas",
+    "parameters": [
+      {
+        "name": "images",
+        "type": "borrowedArray",
+        "element": "uint64"
+      },
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "int32"
+      },
+      {
+        "name": "fontSize",
+        "type": "int32"
+      },
+      {
+        "name": "padding",
+        "type": "int32"
+      },
+      {
+        "name": "packMethod",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "uint64",
+    "resultRelease": "rkm_free_uint64"
+  },
+  {
+    "name": "SetMaterialTexture",
+    "symbol": "rkm_SetMaterialTexture",
+    "parameters": [
+      {
+        "name": "material",
+        "type": "uint64"
+      },
+      {
+        "name": "mapType",
+        "type": "int32"
+      },
+      {
+        "name": "texture",
+        "type": "Texture"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "SetModelMaterialTexture",
+    "symbol": "rkm_SetModelMaterialTexture",
+    "parameters": [
+      {
+        "name": "model",
+        "type": "uint64"
+      },
+      {
+        "name": "materialIndex",
+        "type": "int32"
+      },
+      {
+        "name": "mapType",
+        "type": "int32"
+      },
+      {
+        "name": "texture",
+        "type": "Texture"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "UploadMesh",
+    "symbol": "rkm_UploadMesh",
+    "parameters": [
+      {
+        "name": "vertices",
+        "type": "borrowedArray",
+        "element": "float32"
+      },
+      {
+        "name": "texcoords",
+        "type": "borrowedArray",
+        "element": "float32"
+      },
+      {
+        "name": "texcoords2",
+        "type": "borrowedArray",
+        "element": "float32"
+      },
+      {
+        "name": "normals",
+        "type": "borrowedArray",
+        "element": "float32"
+      },
+      {
+        "name": "tangents",
+        "type": "borrowedArray",
+        "element": "float32"
+      },
+      {
+        "name": "colors",
+        "type": "borrowedBytes"
+      },
+      {
+        "name": "indices",
+        "type": "borrowedArray",
+        "element": "uint16"
+      },
+      {
+        "name": "dynamic",
+        "type": "boolean"
+      }
+    ],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "LoadMusicStreamFromMemory",
+    "symbol": "rkm_LoadMusicStreamFromMemory",
+    "parameters": [
+      {
+        "name": "fileType",
+        "type": "cstring"
+      },
+      {
+        "name": "data",
+        "type": "borrowedBytes"
+      }
+    ],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "LoadSoundAlias",
+    "symbol": "rkm_LoadSoundAlias",
+    "parameters": [
+      {
+        "name": "source",
+        "type": "uint64"
+      }
+    ],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "SetMusicEffects",
+    "symbol": "rkm_SetMusicEffects",
+    "parameters": [
+      {
+        "name": "music",
+        "type": "uint64"
+      },
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "float32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "ClearMusicEffects",
+    "symbol": "rkm_ClearMusicEffects",
+    "parameters": [
+      {
+        "name": "music",
+        "type": "uint64"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "SetMasterEffects",
+    "symbol": "rkm_SetMasterEffects",
+    "parameters": [
+      {
+        "name": "values",
+        "type": "borrowedArray",
+        "element": "float32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "ClearMasterEffects",
+    "symbol": "rkm_ClearMasterEffects",
+    "parameters": [],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "StartAudioCapture",
+    "symbol": "rkm_StartAudioCapture",
+    "parameters": [
+      {
+        "name": "frames",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "StopAudioCapture",
+    "symbol": "rkm_StopAudioCapture",
+    "parameters": [],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "ReadAudioCapture",
+    "symbol": "rkm_ReadAudioCapture",
+    "parameters": [],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "float32",
+    "resultRelease": "rkm_free_float32"
+  },
+  {
+    "name": "SetWindowIcons",
+    "symbol": "rkm_SetWindowIcons",
+    "parameters": [
+      {
+        "name": "images",
+        "type": "borrowedArray",
+        "element": "uint64"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "GetCodepointPrevious",
+    "symbol": "rkm_GetCodepointPrevious",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "cstring"
+      },
+      {
+        "name": "index",
+        "type": "int32"
+      }
+    ],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "GetWindowHandle",
+    "symbol": "rkm_GetWindowHandle",
+    "parameters": [],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "TraceLog",
+    "symbol": "rkm_TraceLog",
+    "parameters": [
+      {
+        "name": "logLevel",
+        "type": "int32"
+      },
+      {
+        "name": "text",
+        "type": "cstring"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  }
+]

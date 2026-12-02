@@ -1,0 +1,46 @@
+// Pong: move with W/S or the arrow keys. First to five points wins.
+// Press R to restart.
+
+import {
+  KeyboardKey,
+  beginDrawing,
+  closeWindow,
+  endDrawing,
+  getFrameTime,
+  initWindow,
+  isKeyDown,
+  isKeyPressed,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, newGame } from "./game";
+import { drawGame } from "./render";
+import go fmt from "fmt";
+import go os from "os";
+
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Pong")?;
+  setTargetFPS(60);
+  let game = newGame();
+  while (!windowShouldClose()) {
+    if (isKeyPressed(KeyboardKey.R)) {
+      game = newGame();
+    }
+    const up = isKeyDown(KeyboardKey.W) || isKeyDown(KeyboardKey.Up);
+    const down = isKeyDown(KeyboardKey.S) || isKeyDown(KeyboardKey.Down);
+    game.update(getFrameTime(), up, down);
+    beginDrawing();
+    drawGame(game);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

@@ -1,0 +1,40 @@
+# Functions whose behavior is checked only in a real window with OpenGL, by
+# scripts/test_desktop.sh. It needs a display, so CI does not run it.
+# Format: FunctionName path/to/test
+BeginBlendMode tests/api/gpu.km
+EndBlendMode tests/api/gpu.km
+BeginScissorMode tests/api/gpu.km
+EndScissorMode tests/api/gpu.km
+DrawPoint3D tests/api/gpu.km
+DrawPoly tests/api/gpu.km
+LoadImageFromTexture tests/api/gpu.km
+SetTextureWrap tests/api/gpu.km
+GenTextureMipmaps tests/api/gpu.km
+LoadTextureCubemap tests/api/gpu.km
+IsModelValid tests/api/gpu.km
+IsMaterialValid tests/api/gpu.km
+UpdateMeshBuffer tests/api/gpu.km
+GetMonitorCount tests/api/gpu.km
+GetCurrentMonitor tests/api/gpu.km
+GetMonitorWidth tests/api/gpu.km
+GetMonitorHeight tests/api/gpu.km
+GetMonitorRefreshRate tests/api/gpu.km
+GetMonitorName tests/api/gpu.km
+SetWindowState tests/api/gpu.km
+ClearWindowState tests/api/gpu.km
+GetMonitorPhysicalWidth tests/api/gpu.km
+GetMonitorPhysicalHeight tests/api/gpu.km
+GetWindowScaleDPI tests/api/gpu.km
+GetKeyName tests/api/gpu.km
+BeginShaderMode tests/api/gpu.km
+EndShaderMode tests/api/gpu.km
+LoadShader tests/api/gpu.km
+LoadShaderFromMemory tests/api/gpu.km
+IsShaderValid tests/api/gpu.km
+GetShaderLocation tests/api/gpu.km
+GetShaderLocationAttrib tests/api/gpu.km
+SetShaderValue tests/api/gpu.km
+SetShaderValueV tests/api/gpu.km
+SetShaderValueMatrix tests/api/gpu.km
+SetShaderValueTexture tests/api/gpu.km
+UnloadShader tests/api/gpu.km

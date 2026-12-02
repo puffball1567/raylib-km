@@ -1,0 +1,111 @@
+// Assertions shared by the API tests. Each failed check prints one line.
+
+import { Color, Image, RaylibError, Rectangle, Vector2, Vector3, exportImage, getImageColor } from "../../raylib";
+import go fmt from "fmt";
+import go math from "math";
+import go os from "os";
+import go filepath from "path/filepath";
+import go strings from "strings";
+
+let failures = 0;
+
+// Reports whether the tests run in a real window with OpenGL
+// (scripts/test_desktop.sh) rather than on the memory platform with the
+// software renderer.
+export function realWindow(): boolean {
+  return os.Getenv("RAYLIB_KM_REAL_WINDOW") == "1";
+}
+
+export function failureCount(): int {
+  return failures;
+}
+
+export function expect(condition: boolean, message: bstring): void {
+  if (!condition) {
+    fmt.Println("FAIL:", message);
+    failures += 1;
+  }
+}
+
+export function expectNear(actual: float64, expected: float64, tolerance: float64, message: bstring): void {
+  expect(math.Abs(actual - expected) <= tolerance, fmt.Sprintf("%s: got %v, want %v", message, actual, expected));
+}
+
+export function expectText(actual: bstring, expected: bstring, message: bstring): void {
+  expect(actual == expected, fmt.Sprintf("%s: got %q, want %q", message, actual, expected));
+}
+
+export function expectInt(actual: int64, expected: int64, message: bstring): void {
+  expect(actual == expected, fmt.Sprintf("%s: got %d, want %d", message, actual, expected));
+}
+
+export function describeColor(color: Color): bstring {
+  return fmt.Sprintf("{%d %d %d %d}", color.r, color.g, color.b, color.a);
+}
+
+export function expectColor(actual: Color, expected: Color, message: bstring): void {
+  expect(actual == expected, message + ": got " + describeColor(actual) + ", want " + describeColor(expected));
+}
+
+// Compares colors allowing each channel to differ by one, for values computed
+// with floating-point arithmetic.
+export function expectColorNear(actual: Color, expected: Color, message: bstring): void {
+  const close = channelNear(actual.r, expected.r) && channelNear(actual.g, expected.g) &&
+    channelNear(actual.b, expected.b) && channelNear(actual.a, expected.a);
+  expect(close, message + ": got " + describeColor(actual) + ", want " + describeColor(expected));
+}
+
+function channelNear(a: byte, b: byte): boolean {
+  return int(a) - int(b) <= 1 && int(b) - int(a) <= 1;
+}
+
+// Reports whether a pixel within radius of (x, y) has the color. Rasterizers
+// may place edges half a pixel apart, so shape checks look at a neighborhood.
+export function colorNear(image: Image, x: int32, y: int32, radius: int32, color: Color): boolean {
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const px = x + dx;
+      const py = y + dy;
+      if (px >= 0 && py >= 0 && px < image.width() && py < image.height() && getImageColor(image, px, py) == color) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Runs action and reports whether it threw RaylibError.
+export function throwsRaylibError(action: () => void): boolean {
+  let thrown = false;
+  try {
+    action();
+  } catch (err: RaylibError) {
+    thrown = true;
+  }
+  return thrown;
+}
+
+export function v2(x: float32, y: float32): Vector2 {
+  return Vector2 { x: x, y: y };
+}
+
+export function v3(x: float32, y: float32, z: float32): Vector3 {
+  return Vector3 { x: x, y: y, z: z };
+}
+
+export function rec(x: float32, y: float32, width: float32, height: float32): Rectangle {
+  return Rectangle { x: x, y: y, width: width, height: height };
+}
+
+export function rgba(r: byte, g: byte, b: byte, a: byte): Color {
+  return Color { r: r, g: g, b: b, a: a };
+}
+
+// Saves the frame of a failed check as <name>.png in the directory named by
+// RAYLIB_KM_FAILED_FRAMES, if set.
+export function keepFailedFrame(image: Image, name: bstring): void {
+  const directory = os.Getenv("RAYLIB_KM_FAILED_FRAMES");
+  if (directory != "") {
+    const _ = exportImage(image, filepath.Join(directory, strings.ReplaceAll(name, " ", "_") + ".png"));
+  }
+}
