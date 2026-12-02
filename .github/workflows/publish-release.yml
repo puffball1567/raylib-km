@@ -1,0 +1,115 @@
+# Tags the exact main head and publishes a GitHub release.
+#
+# A version needs two tags: vX.Y.Z for the Kinmokusei package and ffi/vX.Y.Z
+# for the Go module in ffi/. The release notes are read from
+# release/vX.Y.Z.md.
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version tag to publish, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Tag main and publish the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate the release request
+        env:
+          RELEASE_TAG: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Run Publish release from the main branch."
+            exit 1
+          fi
+
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Version must be a tag such as v0.1.0."
+            exit 1
+          fi
+
+          if ! grep -qx "version = \"${RELEASE_TAG#v}\"" kinmokusei.toml; then
+            echo "::error::kinmokusei.toml does not declare version ${RELEASE_TAG#v}."
+            exit 1
+          fi
+
+          if ! grep -qx "\"github.com/puffball1567/raylib-km/ffi\" = \"${RELEASE_TAG}\"" kinmokusei.toml; then
+            echo "::error::kinmokusei.toml does not depend on the ffi module ${RELEASE_TAG}."
+            exit 1
+          fi
+
+          if [ ! -f "release/${RELEASE_TAG}.md" ]; then
+            echo "::error::release/${RELEASE_TAG}.md is missing."
+            exit 1
+          fi
+
+      - name: Tag the exact main head
+        env:
+          RELEASE_TAG: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          git fetch --force origin \
+            "+refs/heads/main:refs/remotes/origin/main" \
+            "+refs/tags/*:refs/tags/*"
+
+          main_sha=$(git rev-parse origin/main)
+          if [ "$main_sha" != "$GITHUB_SHA" ]; then
+            echo "::error::main advanced after this workflow was dispatched. Run it again from the current main head."
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for tag in "$RELEASE_TAG" "ffi/$RELEASE_TAG"; do
+            if git show-ref --verify --quiet "refs/tags/$tag"; then
+              tag_sha=$(git rev-list -n 1 "refs/tags/$tag")
+              if [ "$tag_sha" != "$main_sha" ]; then
+                echo "::error::$tag already points to a different commit."
+                exit 1
+              fi
+              echo "$tag already points to main at $main_sha."
+            else
+              git tag -a "$tag" "$main_sha" -m "raylib-km $tag"
+              git push origin "refs/tags/$tag:refs/tags/$tag"
+            fi
+          done
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "The release $RELEASE_TAG already exists."
+          else
+            gh release create "$RELEASE_TAG" --verify-tag \
+              --title "raylib-km $RELEASE_TAG" --notes-file "release/$RELEASE_TAG.md"
+          fi
+
+          {
+            echo "## raylib-km ${RELEASE_TAG}"
+            echo
+            echo "Tagged main at \`${GITHUB_SHA}\` as \`${RELEASE_TAG}\` and \`ffi/${RELEASE_TAG}\`."
+          } >> "$GITHUB_STEP_SUMMARY"

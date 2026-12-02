@@ -58,7 +58,8 @@ renderer, and the arguments passed to raylib. `scripts/test_desktop.sh` runs
 the public API tests in a hidden real window with OpenGL and silent audio; it
 needs a display.
 
-Examples are in `examples/`.
+Examples are in `examples/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
+branch and release workflow.
 
 ## License
 

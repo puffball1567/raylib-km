@@ -18,6 +18,7 @@ env:
 
 jobs:
   test:
+    name: test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -77,3 +78,19 @@ jobs:
           fi
 
       - run: scripts/test.sh
+
+  # The single check that the branch rulesets require.
+  required:
+    name: Required tests
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every platform to pass
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::The tests did not pass on every platform ($RESULT)."
+            exit 1
+          fi
