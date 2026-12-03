@@ -15,6 +15,7 @@ files can still reach raylib bugs; do not load untrusted files.
 
 | Functions | raylib 6.2 behavior | raylib-km |
 |---|---|---|
+| `LoadFileText`, `LoadFileData` and every function that loads a file | Sizes the buffer with `ftell`, which is meaningless for a directory: `LoadFileText` allocates one byte and asks `fread` for 4 GiB | Reads files itself, accepting only regular files and sizing the buffer from the file system |
 | `GetDirectoryPath` | Reads out of bounds for empty text; overflows a static buffer for long paths | Rejects empty text and long paths |
 | `IsGamepadButtonPressed`, `GetTouchPosition` and other input functions | Negative indices read out of bounds | Checks indices |
 | `LoadImageRaw` | The header size check overflows `int`, so a large header size reads out of bounds | Checks sizes in 64 bits |
