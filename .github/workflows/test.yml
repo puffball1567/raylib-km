@@ -30,6 +30,7 @@ jobs:
           - os: windows-latest
             keika: windows_amd64
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
