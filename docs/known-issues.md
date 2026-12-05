@@ -81,6 +81,7 @@ These affect only the memory configuration (`raylib_memory`).
 
 | Issue | raylib-km |
 |---|---|
+| On macOS, `GetTime` always returns 0, so `WaitTime` and the frame limit of `EndDrawing` wait forever | Reads the monotonic clock itself |
 | Read-back images have red and blue swapped | Builds with `RLSW_FRAMEBUFFER_OUTPUT_BGRA=0` |
 | Read-back screen images are upside down | Flips them back |
 | The scissor area is flipped vertically | Not corrected |
