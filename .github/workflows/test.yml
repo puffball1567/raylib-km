@@ -30,6 +30,7 @@ jobs:
           - os: windows-latest
             keika: windows_amd64
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -37,9 +38,9 @@ jobs:
       # The generated files are compared byte for byte, so keep LF line endings.
       - run: git config --global core.autocrlf false
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: "1.26.x"
           cache: false

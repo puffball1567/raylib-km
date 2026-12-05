@@ -10,6 +10,12 @@ import (
 	"fmt"
 )
 
+// raylib reads files through the shim's loaders, which accept only regular
+// files (rkm_files.c).
+func init() {
+	C.rkm_files_install()
+}
+
 // Status codes reported by the checked shim. The values come from
 // rkm_shim.h so that the C and Go definitions cannot diverge.
 const (
