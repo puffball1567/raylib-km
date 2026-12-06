@@ -37,10 +37,10 @@ fi
 
 # Runs a command, hiding raylib's INFO and WARNING log lines, and fails with
 # the command's status. A command that runs longer than
-# RAYLIB_KM_TEST_TIMEOUT seconds (default 900) is stopped with SIGQUIT, which
+# RAYLIB_KM_TEST_TIMEOUT seconds (default 300) is stopped with SIGQUIT, which
 # makes Go programs print the stack of every goroutine, and its whole output
 # is shown.
-test_timeout=${RAYLIB_KM_TEST_TIMEOUT:-900}
+test_timeout=${RAYLIB_KM_TEST_TIMEOUT:-300}
 run_quiet() {
   log="$test_dir/run.log"
   "$@" > "$log" 2>&1 &
