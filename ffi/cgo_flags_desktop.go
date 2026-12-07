@@ -9,7 +9,7 @@ package ffi
 #cgo linux CFLAGS: -D_GLFW_X11
 #cgo linux LDFLAGS: -lGL -lX11
 #cgo darwin CFLAGS: -x objective-c -Wno-deprecated-declarations
-#cgo darwin LDFLAGS: -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreFoundation
+#cgo darwin LDFLAGS: -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreFoundation -framework QuartzCore
 #cgo windows LDFLAGS: -lopengl32
 */
 import "C"

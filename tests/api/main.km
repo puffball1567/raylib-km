@@ -4,14 +4,14 @@
 // in a real window with OpenGL, where it adds the checks in gpu.km. Prints one line per failed check
 // and exits with status 1 when any check fails.
 
-import { closeWindow, initWindow } from "../../raylib";
+import { closeWindow, getTime, initWindow } from "../../raylib";
 import { checkImageAnim } from "./anim";
 import { checkArrayData, checkArrayDrawing } from "./arrays";
 import { checkAudio } from "./audio";
 import { checkAutomationEvents } from "./automation";
 import { checkInput, checkWindowClose } from "./input";
 import { checkFrame, configureWindow } from "./frame";
-import { failureCount, realWindow } from "./check";
+import { expect, failureCount, realWindow } from "./check";
 import { checkGpu } from "./gpu";
 import { checkData } from "./data";
 import { check3D, checkCameraUpdates, checkModes, checkShapes, checkVrStereo } from "./drawing";
@@ -81,6 +81,13 @@ function run(directory: bstring): Result<void> {
   }
   checkInput();
   checkWindowClose();
+  const closedAt = getTime();
+  closeWindow();
+
+  // GetTime counts from InitWindow, also when a window is opened again.
+  configureWindow();
+  initWindow(WIDTH, HEIGHT, "raylib-km API test")?;
+  expect(closedAt > 1 && getTime() < closedAt - 1, "GetTime restarts with InitWindow");
   closeWindow();
   return ok();
 }
