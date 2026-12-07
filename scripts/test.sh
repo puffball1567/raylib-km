@@ -36,10 +36,30 @@ if [ "$(go env GOOS)" != linux ]; then
 fi
 
 # Runs a command, hiding raylib's INFO and WARNING log lines, and fails with
-# the command's status.
+# the command's status. Pass a built program, not a build command. A command
+# that runs longer than RAYLIB_KM_TEST_TIMEOUT seconds (default 300) is
+# stopped with SIGQUIT, which makes Go programs print the stack of every
+# goroutine, and its whole output is shown.
+test_timeout=${RAYLIB_KM_TEST_TIMEOUT:-300}
 run_quiet() {
   log="$test_dir/run.log"
-  if "$@" > "$log" 2>&1; then
+  "$@" > "$log" 2>&1 &
+  pid=$!
+  waited=0
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$waited" -ge "$test_timeout" ]; then
+      echo "timed out after ${test_timeout}s: $*" >&2
+      kill -QUIT "$pid" 2>/dev/null || true
+      sleep 5
+      kill -KILL "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      cat "$log" >&2
+      return 1
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  if wait "$pid"; then
     grep -v -e '^INFO:' -e '^WARNING:' "$log" || true
   else
     status=$?
@@ -95,12 +115,14 @@ fi
 echo "== FFI module: desktop, memory and call-recording builds"
 (cd ffi && go vet ./... && go vet -tags raylib_memory ./... && go vet -tags "raylib_memory raylib_spy" ./...)
 
+# The test binary is built first, so that the time limit of run_quiet covers
+# only the checks and not the compilation of raylib.
 echo "== FFI module: shim and boundary-value checks"
-(cd ffi && run_quiet go test -count=1 -tags raylib_memory ./...)
+(cd ffi && go test -c -o "$test_dir/ffi.test$exe" -tags raylib_memory . && run_quiet "$test_dir/ffi.test$exe")
 
 if [ "${RAYLIB_KM_SKIP_ASAN:-}" != 1 ]; then
   echo "== FFI module: shim and boundary-value checks with AddressSanitizer"
-  (cd ffi && run_quiet go test -count=1 -asan -tags raylib_memory ./...)
+  (cd ffi && go test -c -o "$test_dir/ffi-asan.test$exe" -asan -tags raylib_memory . && run_quiet "$test_dir/ffi-asan.test$exe")
 fi
 
 echo "== Pong example: desktop build"

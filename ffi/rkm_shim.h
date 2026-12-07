@@ -101,6 +101,9 @@ int32_t rkm_file_text_loader_add(RkmFileTextLoaderFn fn, RkmFileTextLoaderReleas
 int32_t rkm_file_text_loader_remove(RkmFileTextLoaderFn fn, RkmFileTextLoaderReleaseFn release, void *context);
 int32_t rkm_file_text_saver_add(RkmFileTextSaverFn fn, void *context);
 int32_t rkm_file_text_saver_remove(RkmFileTextSaverFn fn, void *context);
+// Installs the shim's file loaders in raylib; called once at package
+// initialization.
+void rkm_files_install(void);
 
 // raylib's log output (rkm_log.c).
 typedef void (*RkmTraceLogFn)(int32_t logLevel, const char *text, void *context);

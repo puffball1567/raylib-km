@@ -84,19 +84,24 @@ export function checkFrame(directory: bstring, width: int32, height: int32): Res
   expect(getTime() - waitStart >= 0.025, "WaitTime waits for the given time");
   expect(throwsRaylibError(() => { waitTime(-1); }) && throwsRaylibError(() => { waitTime(math.NaN()); }), "WaitTime rejects negative and NaN times");
 
-  // At 20 frames per second each frame takes about 50 ms.
+  // At 20 frames per second each frame takes at least 50 ms; the system can
+  // sleep longer. GetFPS averages the last 30 frame times it captured, so 31
+  // frames replace the earlier frames, including the first, shorter one after
+  // SetTargetFPS. Its result is compared with the measured frame times.
   setTargetFPS(20);
   let fps: int32 = 0;
-  // GetFPS averages the frame times it sees; the first frame after
-  // SetTargetFPS is shorter.
-  for (const _ of 12) {
+  let total = 0.0;
+  for (let i = 0; i < 31; i++) {
     beginDrawing();
     endDrawing();
     fps = getFPS();
+    if (i > 0) {
+      total += float64(getFrameTime());
+    }
   }
-  const frameTime = getFrameTime();
-  expect(frameTime >= 0.04 && frameTime < 0.2, "GetFrameTime with SetTargetFPS 20");
-  expect(fps >= 15 && fps <= 25, "GetFPS with SetTargetFPS 20");
+  const average = total / 30;
+  expect(average >= 0.045, "GetFrameTime with SetTargetFPS 20");
+  expect(math.Abs(float64(fps) - 1 / average) <= 1, "GetFPS with SetTargetFPS 20");
   setTargetFPS(0);
 
   expectInt(int64(getRenderWidth()), int64(width), "GetRenderWidth");

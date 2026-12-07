@@ -1756,10 +1756,13 @@ func mainThreadChecks() []string {
 	if got, err := TextReplaceBetweenAlloc(long+"[b]", "[", "]", "x"); err != nil || got != long+"[x]" {
 		c.fail("TextReplaceBetweenAlloc long: got %.20q, %v", got, err)
 	}
-	many := strings.Repeat("a", 1<<20)
-	_, err = TextReplace(many, "a", strings.Repeat("b", 4096))
+	// 1024 matches replaced by 2048 bytes give a result of 2 MiB. Few long
+	// replacements keep the check fast under AddressSanitizer, whose strstr
+	// check reads the rest of the text on every call.
+	many := strings.Repeat("a", 1024)
+	_, err = TextReplace(many, "a", strings.Repeat("b", 2048))
 	c.status("TextReplace result longer than the limit", err, StatusInvalidArgument)
-	_, err = TextReplaceAlloc(many, "a", "bb")
+	_, err = TextReplaceAlloc(many, "a", strings.Repeat("b", 2048))
 	c.status("TextReplaceAlloc result longer than the limit", err, StatusInvalidArgument)
 	if got, err := TextReplaceAlloc(strings.Repeat("ab", 1000), "b", "cc"); err != nil || got != strings.Repeat("acc", 1000) {
 		c.fail("TextReplaceAlloc: got %.20q (%d bytes), %v", got, len(got), err)

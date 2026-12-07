@@ -44,6 +44,7 @@ import {
 } from "../../raylib";
 import { expect, expectInt, expectText, throwsRaylibError } from "./check";
 import go filepath from "path/filepath";
+import go runtime from "runtime";
 
 export function checkFiles(directory: bstring): void {
   const text = filepath.Join(directory, "notes.txt");
@@ -58,12 +59,24 @@ export function checkFiles(directory: bstring): void {
   expect(!isPathFile(directory), "IsPathFile for a directory");
   expect(isPathDirectory(directory), "IsPathDirectory for a directory");
   expect(!isPathDirectory(text), "IsPathDirectory for a file");
-  expect(isPathAbsolute("/data/notes.txt"), "IsPathAbsolute for an absolute path");
+  // Windows paths start with a drive letter or \\, and hidden files are
+  // marked by a file attribute instead of a leading dot.
+  if (runtime.GOOS == "windows") {
+    expect(isPathAbsolute("C:/data/notes.txt"), "IsPathAbsolute for an absolute path");
+    expect(!isPathAbsolute("/data/notes.txt"), "IsPathAbsolute for a path without a drive");
+    expect(!isFileHidden(filepath.Join(directory, ".notes")), "IsFileHidden for a dot file without the hidden attribute");
+  } else {
+    expect(isPathAbsolute("/data/notes.txt"), "IsPathAbsolute for an absolute path");
+    expect(isFileHidden("dir/.notes"), "IsFileHidden for a dot file");
+  }
   expect(!isPathAbsolute("data/notes.txt"), "IsPathAbsolute for a relative path");
   expect(!isPathAbsolute(""), "IsPathAbsolute for an empty path");
-  expect(isFileHidden("dir/.notes"), "IsFileHidden for a dot file");
   expect(!isFileHidden("dir/notes.txt"), "IsFileHidden for a plain name");
   expect(!isFileHidden(".."), "IsFileHidden for the parent directory");
+  const [_, directoryText] = loadFileText(directory);
+  expect(directoryText != nil, "LoadFileText rejects a directory");
+  const [_, directoryData] = loadFileData(directory);
+  expect(directoryData != nil, "LoadFileData rejects a directory");
   expect(isFileNameValid("notes.txt"), "IsFileNameValid accepts a plain name");
   expect(!isFileNameValid("bad:name?.txt"), "IsFileNameValid rejects reserved characters");
 
