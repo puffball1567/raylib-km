@@ -19,7 +19,7 @@ the C examples and cheatsheet, with raylib's function names in lowerCamelCase.
 
 ## Requirements
 
-- Kinmokusei 0.4.6 or later with its Go toolchain. Tested with 0.4.13.
+- Kinmokusei 0.4.15 or later with its Go toolchain.
 - A C compiler for cgo: GCC or Clang on Linux, the Xcode command line tools
   on macOS, MinGW-w64 GCC on Windows.
 - On Linux, the X11 and OpenGL development headers. On Debian and Ubuntu:
@@ -37,7 +37,7 @@ Add the package to a Kinmokusei application, and enable cgo in its
 `kinmokusei.toml`:
 
 ```sh
-keika deps add github.com/puffball1567/raylib-km@v0.1.0
+keika deps add github.com/puffball1567/raylib-km@v0.1.1
 ```
 
 ```toml
