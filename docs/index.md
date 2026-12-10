@@ -4,6 +4,11 @@ raylib-km binds [raylib](https://www.raylib.com/) 6.2 for
 [Kinmokusei](https://github.com/puffball1567/kinmokusei). Programs read like
 the C examples and cheatsheet, with raylib's function names in lowerCamelCase.
 
+![The Pong example played by two computer players](images/pong.gif)
+
+The Pong example (`examples/pong`), rendered by raylib-km with raylib's
+software renderer.
+
 - **Complete:** all 619 functions of raylib 6.2 are covered. 603 are bound
   and 16 are not needed because the binding manages raylib's memory
   ([coverage](coverage.md)).

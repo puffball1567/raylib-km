@@ -99,6 +99,7 @@ echo "== Kinmokusei sources"
 "$keika_command" check raylib.km
 "$keika_command" check examples/pong/main.km
 "$keika_command" check examples/basic_window/main.km
+"$keika_command" check tools/pong_gif/main.km
 "$keika_command" check tests/pong/main.km
 "$keika_command" check tests/api/main.km
 "$keika_command" check tests/spy/main.km
