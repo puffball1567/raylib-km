@@ -35,7 +35,7 @@ mkdir "$program_dir"
   echo
   echo "go 1.23"
   echo
-  echo "require github.com/puffball1567/raylib-km/ffi v0.1.0"
+  echo "require github.com/puffball1567/raylib-km/ffi v0.1.1"
   echo
   echo "replace github.com/puffball1567/raylib-km/ffi => $project_dir/ffi"
 } > "$program_dir/go.mod"
