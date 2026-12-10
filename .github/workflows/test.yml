@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  KEIKA_VERSION: "0.4.13"
+  KEIKA_VERSION: "0.4.15"
 
 jobs:
   test:
