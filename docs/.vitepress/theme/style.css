@@ -1,0 +1,46 @@
+/* Colors from raylib's palette: DARKBLUE and MAROON, the paddles of the Pong
+   example, on RAYWHITE. */
+:root {
+  --rkm-blue: #0052ac;
+  --rkm-maroon: #be2137;
+  --rkm-raywhite: #f5f5f5;
+
+  --vp-c-brand-1: #0052ac;
+  --vp-c-brand-2: #1f6cc4;
+  --vp-c-brand-3: #4a8ad6;
+  --vp-c-brand-soft: rgba(0, 82, 172, 0.12);
+  --vp-c-bg-alt: var(--rkm-raywhite);
+  --vp-button-brand-bg: var(--vp-c-brand-1);
+  --vp-button-brand-hover-bg: var(--vp-c-brand-2);
+  --vp-button-brand-active-bg: var(--vp-c-brand-2);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, var(--rkm-blue) 30%, var(--rkm-maroon));
+  --vp-home-hero-image-background-image: none;
+}
+
+.dark {
+  --vp-c-brand-1: #7aaef0;
+  --vp-c-brand-2: #5b97e4;
+  --vp-c-brand-3: #3d7fd6;
+  --vp-c-brand-soft: rgba(122, 174, 240, 0.16);
+  --vp-c-bg-alt: #161618;
+  --vp-home-hero-name-background: linear-gradient(120deg, #7aaef0 30%, #f07a8a);
+  --vp-button-brand-bg: #1f6cc4;
+  --vp-button-brand-hover-bg: #3d7fd6;
+  --vp-button-brand-active-bg: #3d7fd6;
+}
+
+/* The Pong animation on the home page keeps its pixel look. */
+.VPHero .image-src {
+  max-width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+  image-rendering: pixelated;
+}
+
+@media (min-width: 960px) {
+  .VPHero .image-src {
+    max-width: 440px;
+  }
+}

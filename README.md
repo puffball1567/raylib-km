@@ -3,7 +3,7 @@
 [raylib](https://www.raylib.com/) 6.2 bindings for
 [Kinmokusei](https://github.com/puffball1567/kinmokusei).
 
-![The Pong example played by two computer players](docs/images/pong.gif)
+![The Pong example played by two computer players](docs/public/images/pong.gif)
 
 The Pong example (`examples/pong`), rendered by raylib-km with raylib's
 software renderer.
@@ -35,7 +35,8 @@ function run(): Result<void> {
 
 <https://puffball1567.github.io/raylib-km/>
 
-- [Getting started](docs/index.md)
+- [Installation](docs/installation.md)
+- [Getting started](docs/getting-started.md)
 - [Guide](docs/guide.md)
 - [API reference](docs/api/index.md)
 - [Known raylib 6.2 issues](docs/known-issues.md)
@@ -64,7 +65,7 @@ the public API tests in a hidden real window with OpenGL and silent audio; it
 needs a display.
 
 `scripts/pong_gif.sh` regenerates the Pong animation above
-(`docs/images/pong.gif`); it needs ffmpeg.
+(`docs/public/images/pong.gif`); it needs ffmpeg.
 
 Examples are in `examples/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
 branch and release workflow.

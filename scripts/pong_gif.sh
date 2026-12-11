@@ -1,6 +1,6 @@
 #!/bin/sh
-# Regenerates docs/images/pong.gif, the Pong animation shown in the README and
-# the documentation.
+# Regenerates docs/public/images/pong.gif, the Pong animation shown in the
+# README and the documentation.
 #
 # tools/pong_gif/main.km plays the Pong example with two computer players and
 # writes each frame. It is built with raylib's memory framebuffer platform and
@@ -36,8 +36,8 @@ mkdir "$program_dir" "$work_dir/frames"
 }
 
 # Half size keeps the file small; the palette is built from the frames.
-mkdir -p docs/images
+mkdir -p docs/public/images
 ffmpeg -loglevel error -y -framerate 30 -i "$work_dir/frames/frame-%04d.png" \
   -vf "scale=400:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=32[p];[b][p]paletteuse=dither=none" \
-  -loop 0 docs/images/pong.gif
-echo "wrote docs/images/pong.gif"
+  -loop 0 docs/public/images/pong.gif
+echo "wrote docs/public/images/pong.gif"
