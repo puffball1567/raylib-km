@@ -10,6 +10,7 @@ const sidebar = [
       { text: "Overview", link: "/" },
       { text: "Installation", link: "/installation" },
       { text: "Getting started", link: "/getting-started" },
+      { text: "Tutorial: Coin catcher", link: "/tutorial" },
     ],
   },
   {
@@ -54,6 +55,7 @@ export default defineConfig({
     logo: { src: "/favicon.svg", alt: "" },
     nav: [
       { text: "Getting started", link: "/getting-started" },
+      { text: "Tutorial", link: "/tutorial" },
       { text: "Guide", link: "/guide" },
       { text: "API", link: "/api/" },
       {

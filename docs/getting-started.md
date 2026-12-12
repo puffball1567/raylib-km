@@ -105,6 +105,8 @@ require shipping the notices, but other dependencies may.
 
 ## Next steps
 
+- The [tutorial](tutorial.md) builds a small game step by step from this
+  window.
 - The [guide](guide.md) explains where raylib-km differs from raylib's C API:
   errors, resources, text and arrays.
 - The [API reference](api/index.md) lists every function with its raylib name.

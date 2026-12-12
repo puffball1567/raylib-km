@@ -1,0 +1,97 @@
+import {
+  DARKBLUE,
+  DARKGRAY, // [!code ++]
+  GOLD,
+  KeyboardKey,
+  ORANGE,
+  RAYWHITE,
+  Rectangle,
+  Vector2,
+  beginDrawing,
+  checkCollisionCircleRec, // [!code ++]
+  clearBackground,
+  closeWindow,
+  drawCircleV,
+  drawRectangleRec,
+  drawText, // [!code ++]
+  endDrawing,
+  getFrameTime,
+  getRandomValue,
+  initWindow,
+  isKeyDown,
+  setTargetFPS,
+  windowShouldClose,
+} from "raylib-km";
+import go fmt from "fmt";
+import go os from "os";
+import go strconv from "strconv"; // [!code ++]
+
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 450;
+const BASKET_WIDTH: float32 = 80;
+const BASKET_HEIGHT: float32 = 20;
+const BASKET_SPEED: float32 = 420;
+const COIN_RADIUS: float32 = 10;
+
+struct Coin {
+  position: Vector2;
+  speed: float32;
+}
+
+// A new coin starts just above the window, at a random column and speed.
+function newCoin(): Coin {
+  const x = getRandomValue(int32(COIN_RADIUS), SCREEN_WIDTH - int32(COIN_RADIUS));
+  return Coin {
+    position: Vector2 { x: float32(x), y: -COIN_RADIUS },
+    speed: float32(getRandomValue(120, 220)),
+  };
+}
+
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Coin catcher")?;
+  setTargetFPS(60);
+  let basket = Rectangle {
+    x: (float32(SCREEN_WIDTH) - BASKET_WIDTH) / 2,
+    y: float32(SCREEN_HEIGHT) - 40,
+    width: BASKET_WIDTH,
+    height: BASKET_HEIGHT,
+  };
+  let coin = newCoin();
+  let score = 0; // [!code ++]
+  while (!windowShouldClose()) {
+    const dt = getFrameTime();
+    if (isKeyDown(KeyboardKey.Left) || isKeyDown(KeyboardKey.A)) {
+      basket.x -= BASKET_SPEED * dt;
+    }
+    if (isKeyDown(KeyboardKey.Right) || isKeyDown(KeyboardKey.D)) {
+      basket.x += BASKET_SPEED * dt;
+    }
+    basket.x = min(max(basket.x, 0), float32(SCREEN_WIDTH) - BASKET_WIDTH);
+
+    coin.position.y += coin.speed * dt;
+    if (checkCollisionCircleRec(coin.position, COIN_RADIUS, basket)) { // [!code ++]
+      score += 1; // [!code ++]
+      coin = newCoin(); // [!code ++]
+    } else if (coin.position.y - COIN_RADIUS > float32(SCREEN_HEIGHT)) { // [!code ++]
+      coin = newCoin();
+    }
+
+    beginDrawing();
+    clearBackground(RAYWHITE);
+    drawCircleV(coin.position, COIN_RADIUS, ORANGE);
+    drawCircleV(coin.position, COIN_RADIUS - 3, GOLD);
+    drawRectangleRec(basket, DARKBLUE);
+    drawText("Score: " + strconv.Itoa(score), 10, 10, 20, DARKGRAY); // [!code ++]
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

@@ -1,0 +1,60 @@
+import {
+  DARKBLUE,
+  KeyboardKey, // [!code ++]
+  RAYWHITE,
+  Rectangle,
+  beginDrawing,
+  clearBackground,
+  closeWindow,
+  drawRectangleRec,
+  endDrawing,
+  getFrameTime, // [!code ++]
+  initWindow,
+  isKeyDown, // [!code ++]
+  setTargetFPS,
+  windowShouldClose,
+} from "raylib-km";
+import go fmt from "fmt";
+import go os from "os";
+
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 450;
+const BASKET_WIDTH: float32 = 80;
+const BASKET_HEIGHT: float32 = 20;
+const BASKET_SPEED: float32 = 420; // [!code ++]
+
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Coin catcher")?;
+  setTargetFPS(60);
+  let basket = Rectangle { // [!code ++]
+    x: (float32(SCREEN_WIDTH) - BASKET_WIDTH) / 2,
+    y: float32(SCREEN_HEIGHT) - 40,
+    width: BASKET_WIDTH,
+    height: BASKET_HEIGHT,
+  };
+  while (!windowShouldClose()) {
+    const dt = getFrameTime(); // [!code ++]
+    if (isKeyDown(KeyboardKey.Left) || isKeyDown(KeyboardKey.A)) { // [!code ++]
+      basket.x -= BASKET_SPEED * dt; // [!code ++]
+    } // [!code ++]
+    if (isKeyDown(KeyboardKey.Right) || isKeyDown(KeyboardKey.D)) { // [!code ++]
+      basket.x += BASKET_SPEED * dt; // [!code ++]
+    } // [!code ++]
+    basket.x = min(max(basket.x, 0), float32(SCREEN_WIDTH) - BASKET_WIDTH); // [!code ++]
+
+    beginDrawing();
+    clearBackground(RAYWHITE);
+    drawRectangleRec(basket, DARKBLUE);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

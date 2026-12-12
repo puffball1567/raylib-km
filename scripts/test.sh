@@ -104,6 +104,20 @@ echo "== Kinmokusei sources"
 "$keika_command" check tests/api/main.km
 "$keika_command" check tests/spy/main.km
 
+echo "== Documentation code"
+# The documentation's programs import the package as "raylib-km", as an
+# application does. Each is checked from a directory inside the project that
+# imports raylib.km by its relative path instead.
+snippet_dir="$project_dir/.build/docs-snippets"
+rm -rf "$snippet_dir"
+for snippet in docs/snippets/*/*.km; do
+  name=$(basename "$(dirname "$snippet")")-$(basename "$snippet" .km)
+  mkdir -p "$snippet_dir/$name"
+  sed 's#from "raylib-km"#from "../../../raylib"#' "$snippet" > "$snippet_dir/$name/main.km"
+  "$keika_command" check "$snippet_dir/$name/main.km"
+done
+rm -rf "$snippet_dir"
+
 echo "== Generated FFI matches the manifest"
 mkdir "$test_dir/ffi"
 cp ffi/manifest.json ffi/rkm_shim.h "$test_dir/ffi/"

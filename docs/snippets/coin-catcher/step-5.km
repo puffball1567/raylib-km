@@ -1,0 +1,119 @@
+import {
+  DARKBLUE,
+  DARKGRAY,
+  GOLD,
+  KeyboardKey,
+  ORANGE,
+  RAYWHITE,
+  Rectangle,
+  Vector2,
+  beginDrawing,
+  checkCollisionCircleRec,
+  clearBackground,
+  closeWindow,
+  drawCircleV,
+  drawRectangleRec,
+  drawText,
+  endDrawing,
+  getFrameTime,
+  getRandomValue,
+  initWindow,
+  isKeyDown,
+  setTargetFPS,
+  windowShouldClose,
+} from "raylib-km";
+import go fmt from "fmt";
+import go os from "os";
+import go strconv from "strconv";
+
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 450;
+const BASKET_WIDTH: float32 = 80;
+const BASKET_HEIGHT: float32 = 20;
+const BASKET_SPEED: float32 = 420;
+const COIN_RADIUS: float32 = 10;
+
+struct Coin {
+  position: Vector2;
+  speed: float32;
+}
+
+// A new coin starts just above the window, at a random column and speed.
+function newCoin(): Coin {
+  const x = getRandomValue(int32(COIN_RADIUS), SCREEN_WIDTH - int32(COIN_RADIUS));
+  return Coin {
+    position: Vector2 { x: float32(x), y: -COIN_RADIUS },
+    speed: float32(getRandomValue(120, 220)),
+  };
+}
+
+struct Game {
+  basket: Rectangle;
+  coin: Coin;
+  score: int;
+
+  // Advances the game by dt seconds. left and right are the player's keys.
+  pointer function update(dt: float32, left: boolean, right: boolean): void {
+    if (left) {
+      this.basket.x -= BASKET_SPEED * dt;
+    }
+    if (right) {
+      this.basket.x += BASKET_SPEED * dt;
+    }
+    this.basket.x = min(max(this.basket.x, 0), float32(SCREEN_WIDTH) - BASKET_WIDTH);
+
+    this.coin.position.y += this.coin.speed * dt;
+    if (checkCollisionCircleRec(this.coin.position, COIN_RADIUS, this.basket)) {
+      this.score += 1;
+      this.coin = newCoin();
+    } else if (this.coin.position.y - COIN_RADIUS > float32(SCREEN_HEIGHT)) {
+      this.coin = newCoin();
+    }
+  }
+}
+
+function newGame(): Game {
+  return Game {
+    basket: Rectangle {
+      x: (float32(SCREEN_WIDTH) - BASKET_WIDTH) / 2,
+      y: float32(SCREEN_HEIGHT) - 40,
+      width: BASKET_WIDTH,
+      height: BASKET_HEIGHT,
+    },
+    coin: newCoin(),
+    score: 0,
+  };
+}
+
+function drawGame(game: Game): void {
+  clearBackground(RAYWHITE);
+  drawCircleV(game.coin.position, COIN_RADIUS, ORANGE);
+  drawCircleV(game.coin.position, COIN_RADIUS - 3, GOLD);
+  drawRectangleRec(game.basket, DARKBLUE);
+  drawText("Score: " + strconv.Itoa(game.score), 10, 10, 20, DARKGRAY);
+}
+
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Coin catcher")?;
+  setTargetFPS(60);
+  let game = newGame();
+  while (!windowShouldClose()) {
+    const left = isKeyDown(KeyboardKey.Left) || isKeyDown(KeyboardKey.A);
+    const right = isKeyDown(KeyboardKey.Right) || isKeyDown(KeyboardKey.D);
+    game.update(getFrameTime(), left, right);
+
+    beginDrawing();
+    drawGame(game);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

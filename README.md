@@ -37,6 +37,7 @@ function run(): Result<void> {
 
 - [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
+- [Tutorial: Coin catcher](docs/tutorial.md)
 - [Guide](docs/guide.md)
 - [API reference](docs/api/index.md)
 - [Known raylib 6.2 issues](docs/known-issues.md)
@@ -65,7 +66,10 @@ the public API tests in a hidden real window with OpenGL and silent audio; it
 needs a display.
 
 `scripts/pong_gif.sh` regenerates the Pong animation above
-(`docs/public/images/pong.gif`); it needs ffmpeg.
+(`docs/public/images/pong.gif`), and `scripts/coin_catcher_gif.sh` the
+tutorial's animation (`docs/public/images/coin-catcher.gif`); both need
+ffmpeg. `scripts/test.sh` also checks the programs in `docs/snippets/`,
+which the documentation includes.
 
 Examples are in `examples/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
 branch and release workflow.
