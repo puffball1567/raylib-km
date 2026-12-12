@@ -1,0 +1,166 @@
+import {
+  DARKBLUE,
+  DARKGRAY,
+  GOLD,
+  KeyboardKey,
+  MAROON,
+  ORANGE,
+  RAYWHITE,
+  Rectangle,
+  Vector2,
+  beginDrawing,
+  checkCollisionCircleRec,
+  clearBackground,
+  closeWindow,
+  drawCircleV,
+  drawRectangleRec,
+  drawText,
+  endDrawing,
+  getFrameTime,
+  getRandomValue,
+  initWindow,
+  isKeyDown,
+  isKeyPressed, // [!code ++]
+  measureText, // [!code ++]
+  setTargetFPS,
+  windowShouldClose,
+} from "raylib-km";
+import go fmt from "fmt";
+import go os from "os";
+import go strconv from "strconv";
+
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 450;
+const BASKET_WIDTH: float32 = 80;
+const BASKET_HEIGHT: float32 = 20;
+const BASKET_SPEED: float32 = 420;
+const COIN_RADIUS: float32 = 10;
+const START_LIVES: int = 3;
+
+struct Coin {
+  position: Vector2;
+  speed: float32;
+}
+
+function newCoin(): Coin {
+  const x = getRandomValue(int32(COIN_RADIUS), SCREEN_WIDTH - int32(COIN_RADIUS));
+  return Coin {
+    position: Vector2 { x: float32(x), y: -COIN_RADIUS },
+    speed: float32(getRandomValue(120, 220)),
+  };
+}
+
+// Coins come faster as the score grows: one a second at first, and at most
+// three a second.
+function spawnInterval(score: int): float32 {
+  return max(1 - float32(score) * 0.02, 0.33);
+}
+
+struct Game {
+  basket: Rectangle;
+  coins: Coin[];
+  spawnTimer: float32;
+  score: int;
+  lives: int;
+
+  // Advances the game by dt seconds. left and right are the player's keys.
+  pointer function update(dt: float32, left: boolean, right: boolean): void {
+    if (this.over()) { // [!code ++]
+      return; // [!code ++]
+    } // [!code ++]
+    if (left) {
+      this.basket.x -= BASKET_SPEED * dt;
+    }
+    if (right) {
+      this.basket.x += BASKET_SPEED * dt;
+    }
+    this.basket.x = min(max(this.basket.x, 0), float32(SCREEN_WIDTH) - BASKET_WIDTH);
+
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this.coins = append(this.coins, newCoin());
+      this.spawnTimer = spawnInterval(this.score);
+    }
+
+    let falling: Coin[] = [];
+    for (const coin of this.coins) {
+      let moved = coin;
+      moved.position.y += moved.speed * dt;
+      if (checkCollisionCircleRec(moved.position, COIN_RADIUS, this.basket)) {
+        this.score += 1;
+      } else if (moved.position.y - COIN_RADIUS > float32(SCREEN_HEIGHT)) {
+        this.lives -= 1;
+      } else {
+        falling = append(falling, moved);
+      }
+    }
+    this.coins = falling;
+  }
+
+  // The game is over when every life is lost. // [!code ++]
+  function over(): boolean { // [!code ++]
+    return this.lives <= 0; // [!code ++]
+  } // [!code ++]
+}
+
+function newGame(): Game {
+  return Game {
+    basket: Rectangle {
+      x: (float32(SCREEN_WIDTH) - BASKET_WIDTH) / 2,
+      y: float32(SCREEN_HEIGHT) - 40,
+      width: BASKET_WIDTH,
+      height: BASKET_HEIGHT,
+    },
+    coins: [],
+    spawnTimer: 0,
+    score: 0,
+    lives: START_LIVES,
+  };
+}
+
+function drawGame(game: Game): void {
+  clearBackground(RAYWHITE);
+  for (const coin of game.coins) {
+    drawCircleV(coin.position, COIN_RADIUS, ORANGE);
+    drawCircleV(coin.position, COIN_RADIUS - 3, GOLD);
+  }
+  drawRectangleRec(game.basket, DARKBLUE);
+  drawText("Score: " + strconv.Itoa(game.score), 10, 10, 20, DARKGRAY);
+  drawText("Lives: " + strconv.Itoa(game.lives), 10, 36, 20, MAROON);
+  if (game.over()) { // [!code ++]
+    drawCentered("GAME OVER", SCREEN_HEIGHT / 2 - 40, 40); // [!code ++]
+    drawCentered("Press Enter to play again", SCREEN_HEIGHT / 2 + 10, 20); // [!code ++]
+  } // [!code ++]
+}
+
+function drawCentered(text: string, y: int32, fontSize: int32): void { // [!code ++]
+  drawText(text, (SCREEN_WIDTH - measureText(text, fontSize)) / 2, y, fontSize, DARKGRAY); // [!code ++]
+} // [!code ++]
+
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Coin catcher")?;
+  setTargetFPS(60);
+  let game = newGame();
+  while (!windowShouldClose()) {
+    if (game.over() && isKeyPressed(KeyboardKey.Enter)) { // [!code ++]
+      game = newGame(); // [!code ++]
+    } // [!code ++]
+    const left = isKeyDown(KeyboardKey.Left) || isKeyDown(KeyboardKey.A);
+    const right = isKeyDown(KeyboardKey.Right) || isKeyDown(KeyboardKey.D);
+    game.update(getFrameTime(), left, right);
+
+    beginDrawing();
+    drawGame(game);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}
