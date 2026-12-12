@@ -21,7 +21,8 @@
 Repository rulesets protect `main` and `devel`: they require pull requests and
 the **Required tests** check, and reject deletion and force pushes. `main`
 also requires the **Require approved main source** check and accepts merge
-commits only. The documentation site is published from `docs/` on `main`.
+commits only. The **Documentation** workflow builds the site in `docs/` with
+VitePress and publishes it to GitHub Pages when `docs/` changes on `main`.
 
 ## Changes to the bindings
 

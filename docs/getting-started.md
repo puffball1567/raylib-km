@@ -15,7 +15,7 @@ cd my-game
 ## 2. Add raylib-km
 
 ```sh
-keika deps add github.com/puffball1567/raylib-km@v0.1.1
+keika deps add github.com/puffball1567/raylib-km@v0.1.2
 ```
 
 This records the package in `kinmokusei.toml` and `kinmokusei.lock`, and
@@ -23,7 +23,7 @@ registers the short import name `raylib-km`:
 
 ```toml
 [dependencies]
-"github.com/puffball1567/raylib-km" = "v0.1.1"
+"github.com/puffball1567/raylib-km" = "v0.1.2"
 
 [imports]
 "raylib-km" = "github.com/puffball1567/raylib-km"
