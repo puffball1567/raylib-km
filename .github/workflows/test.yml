@@ -72,7 +72,8 @@ jobs:
           gh release download "v$KEIKA_VERSION" -R puffball1567/kinmokusei -p "$archive" -p SHA256SUMS
           grep " $archive\$" SHA256SUMS > archive.sha256
           if [ "$RUNNER_OS" = macOS ]; then shasum -a 256 -c archive.sha256; else sha256sum -c archive.sha256; fi
-          if [ "$RUNNER_OS" = Windows ]; then unzip -q "$archive"; else tar xzf "$archive"; fi
+          # The Windows runner's Git Bash has no unzip; PowerShell extracts the zip.
+          if [ "$RUNNER_OS" = Windows ]; then pwsh -NoProfile -Command "Expand-Archive -Path '$archive' -DestinationPath ."; else tar xzf "$archive"; fi
           echo "$RUNNER_TEMP/keika/$name" >> "$GITHUB_PATH"
 
       - run: keika version

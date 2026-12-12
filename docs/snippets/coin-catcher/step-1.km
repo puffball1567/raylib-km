@@ -1,0 +1,47 @@
+import {
+  DARKBLUE,
+  RAYWHITE,
+  Rectangle,
+  beginDrawing,
+  clearBackground,
+  closeWindow,
+  drawRectangleRec,
+  endDrawing,
+  initWindow,
+  setTargetFPS,
+  windowShouldClose,
+} from "raylib-km";
+import go fmt from "fmt";
+import go os from "os";
+
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 450;
+const BASKET_WIDTH: float32 = 80;
+const BASKET_HEIGHT: float32 = 20;
+
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Coin catcher")?;
+  setTargetFPS(60);
+  const basket = Rectangle {
+    x: (float32(SCREEN_WIDTH) - BASKET_WIDTH) / 2,
+    y: float32(SCREEN_HEIGHT) - 40,
+    width: BASKET_WIDTH,
+    height: BASKET_HEIGHT,
+  };
+  while (!windowShouldClose()) {
+    beginDrawing();
+    clearBackground(RAYWHITE);
+    drawRectangleRec(basket, DARKBLUE);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}
