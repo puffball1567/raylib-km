@@ -6,7 +6,7 @@ installed; its C sources come with the package.
 
 | Requirement | Version |
 |---|---|
-| Kinmokusei (`keika`) | 0.4.15 or later |
+| Kinmokusei (`keika`) | 0.4.18 or later |
 | Go | 1.23 to 1.27, as Kinmokusei supports |
 | C compiler | GCC or Clang on Linux, Xcode command line tools on macOS, MinGW-w64 GCC on Windows |
 | Operating system | 64-bit Linux (X11), macOS or Windows |

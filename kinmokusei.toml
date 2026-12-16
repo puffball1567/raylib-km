@@ -6,12 +6,9 @@ go-version = "1.23"
 
 [package]
 entry = "raylib.km"
-min-kinmokusei = "0.4.15"
+min-kinmokusei = "0.4.18"
 backend = "go"
 license = "Zlib"
-
-[target]
-cgo = "enabled"
 
 [go.dependencies]
 "github.com/puffball1567/raylib-km/ffi" = "v0.1.2"

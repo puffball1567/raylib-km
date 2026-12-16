@@ -5,14 +5,17 @@
 // Reads generator/raylib_api.json, generator/handwritten.km,
 // generator/handwritten_manifest.json, and tests/verified.txt, and writes
 // raylib.km, ffi/manifest.json, ffi/rkm_api.h, ffi/rkm_api.c,
-// ffi/generated_boundary_test.go, docs/coverage.md, and the API reference in
-// docs/api/. Run `keika ffi generate` in ffi/ afterwards.
+// ffi/generated_boundary_test.go, docs/coverage.md, the API reference in
+// docs/api/, and the browser files web/rkm_web.c and web/signatures.js. Also
+// reads generator/handwritten_web.km. Run `keika ffi generate` in ffi/
+// afterwards.
 
 import { emitApiDocs } from "./apidoc";
 import { emitSpyHeader } from "./spy";
 import { loadApi } from "./api";
 import { ManifestFunction, Verified, emitCoverage, emitKinmokusei, emitManifest, emitShimHeader, emitShimSource, emitSmokeTest } from "./emit";
 import { Model, Status } from "./model";
+import { WEB_HANDWRITTEN, emitWebKinmokusei, emitWebShim, emitWebSignatures, webBindings } from "./web";
 import go json from "encoding/json";
 import go errors from "errors";
 import go fmt from "fmt";
@@ -106,7 +109,9 @@ function run(project: bstring): Result<void> {
       return fail(errors.New("tests/verified_desktop.txt: " + entry.name + " is already in tests/verified.txt"));
     }
   }
-  const source = emitKinmokusei(model, bstring(handwrittenSource))?;
+  const handwrittenWeb = os.ReadFile(filepath.Join(project, "generator", "handwritten_web.km"))?;
+  const web = emitWebKinmokusei(model, bstring(handwrittenWeb));
+  const source = emitKinmokusei(model, bstring(handwrittenSource), web)?;
 
   write(project, "raylib.km", source)?;
   const handwrittenCallbacks = readHandwrittenCallbacks(filepath.Join(project, "generator", "handwritten_callbacks.json"))?;
@@ -115,7 +120,14 @@ function run(project: bstring): Result<void> {
   write(project, "ffi/rkm_api.c", emitShimSource(model))?;
   const spyHeader = emitSpyHeader(api)?;
   write(project, "ffi/rkm_spy.h", spyHeader)?;
-  write(project, "docs/coverage.md", emitCoverage(model, verified, verifiedDesktop))?;
+  let browser = makeMap[bstring, boolean]();
+  for (const binding of webBindings(model)) {
+    browser[binding.definition.name] = true;
+  }
+  for (const name of WEB_HANDWRITTEN) {
+    browser[name] = true;
+  }
+  write(project, "docs/coverage.md", emitCoverage(model, verified, verifiedDesktop, browser))?;
   const header = os.ReadFile(filepath.Join(project, "ffi", "raylib", "src", "raylib.h"))?;
   const apiPages = emitApiDocs(model, source, bstring(header))?;
   os.MkdirAll(filepath.Join(project, "docs", "api"), 0o755)?;
@@ -123,6 +135,8 @@ function run(project: bstring): Result<void> {
     write(project, "docs/api/" + file, content)?;
   }
   write(project, "ffi/generated_boundary_test.go", emitSmokeTest(model))?;
+  write(project, "web/rkm_web.c", emitWebShim(model))?;
+  write(project, "web/signatures.js", emitWebSignatures(model))?;
 
   let generated = 0;
   let handwritten = 0;

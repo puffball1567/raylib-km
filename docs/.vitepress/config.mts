@@ -15,7 +15,10 @@ const sidebar = [
   },
   {
     text: "Guide",
-    items: [{ text: "Using raylib from Kinmokusei", link: "/guide" }],
+    items: [
+      { text: "Using raylib from Kinmokusei", link: "/guide" },
+      { text: "Web", link: "/web" },
+    ],
   },
   {
     text: "Reference",
