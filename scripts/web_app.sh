@@ -40,7 +40,7 @@ goos = "js"
 goarch = "wasm"
 cgo = "disabled"
 EOF
-sed -e 's#from "../../raylib"#from "raylib-km"#' -e 's#from "../../\(ray[a-z]*\|rcamera\)"#from "raylib-km/\1"#' "$program" > "$app_dir/main.km"
+sed -e 's#from "../../raylib"#from "raylib-km"#' -e 's#from "../../\([a-z]*\)"#from "raylib-km/\1"#' "$program" > "$app_dir/main.km"
 cd "$app_dir"
 "$keika_command" deps lock > /dev/null
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$project_dir/kinmokusei.toml")
