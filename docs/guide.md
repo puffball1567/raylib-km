@@ -228,6 +228,7 @@ this for the binding's own tests.
 
 ## Platforms
 
-raylib-km builds raylib for Linux (X11), macOS and Windows. Web and mobile
-targets are not supported: Go's WebAssembly output cannot use cgo, and raylib
-does not support iOS.
+raylib-km builds raylib for Linux (X11), macOS and Windows, and for web
+browsers; see [Web](web.md) for the browser build and the functions it
+provides. raylib also runs on Android, which raylib-km does not build for.
+raylib 6.2 lists no iOS platform.

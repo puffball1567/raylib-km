@@ -15,7 +15,10 @@ const sidebar = [
   },
   {
     text: "Guide",
-    items: [{ text: "Using raylib from Kinmokusei", link: "/guide" }],
+    items: [
+      { text: "Using raylib from Kinmokusei", link: "/guide" },
+      { text: "Web", link: "/web" },
+    ],
   },
   {
     text: "Reference",
@@ -59,7 +62,7 @@ export default defineConfig({
       { text: "Guide", link: "/guide" },
       { text: "API", link: "/api/" },
       {
-        text: "v0.1.2",
+        text: "v0.2.0",
         items: [
           { text: "Release notes", link: `${repository}/releases` },
           { text: "Kinmokusei", link: "https://puffball1567.github.io/kinmokusei/" },
