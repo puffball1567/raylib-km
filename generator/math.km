@@ -1,0 +1,210 @@
+// Checks of the raymath and rcamera modules against raylib's C headers.
+//
+// raymath.km and rcamera.km are written in Kinmokusei. The generator reads
+// the functions raymath.h and rcamera.h declare and writes two programs that
+// call each one with the same arguments: tests/raymath/reference_cases.h for
+// C and tests/raymath/cases.km for Kinmokusei. scripts/test.sh runs both and
+// compares the results. A function missing from the Kinmokusei modules makes
+// cases.km fail to compile.
+
+import { Writer, lowerCamel, quote } from "./emit";
+import go errors from "errors";
+import go strconv from "strconv";
+import go strings from "strings";
+
+export struct HeaderParam {
+  public Type: bstring;
+  public name: bstring;
+}
+
+export struct HeaderFunction {
+  public name: bstring;
+  public result: bstring;
+  public params: HeaderParam[];
+}
+
+// The functions a header declares on lines starting with prefix, such as
+// `RMAPI float Lerp(float start, float end, float amount)`.
+export function headerFunctions(header: bstring, prefix: bstring): Result<HeaderFunction[]> {
+  let result: HeaderFunction[] = [];
+  for (const line of strings.Split(strings.ReplaceAll(header, "\r\n", "\n"), "\n")) {
+    if (!strings.HasPrefix(line, prefix + " ")) {
+      continue;
+    }
+    const open = strings.Index(line, "(");
+    const close = strings.Index(line, ")");
+    if (open < 0 || close < open) {
+      return fail(errors.New("unexpected declaration: " + line));
+    }
+    const head = strings.Fields(line[len(prefix):open]);
+    if (len(head) != 2) {
+      return fail(errors.New("unexpected declaration: " + line));
+    }
+    let params: HeaderParam[] = [];
+    const list = strings.TrimSpace(line[open + 1:close]);
+    if (list != "void") {
+      for (const part of strings.Split(list, ",")) {
+        const text = strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(part), "const "), " *", "* ");
+        const words = strings.Fields(text);
+        if (len(words) != 2) {
+          return fail(errors.New("unexpected parameter in: " + line));
+        }
+        params = append(params, HeaderParam { Type: words[0], name: words[1] });
+      }
+    }
+    result = append(result, HeaderFunction { name: head[1], result: head[0], params: params });
+  }
+  return ok(result);
+}
+
+// Name of the sample function that supplies an argument of the type, defined
+// in both programs.
+function sampleName(cType: bstring): Result<bstring> {
+  switch (cType) {
+    case "float", "double" {
+      return ok(cType + "At");
+    }
+    case "bool" {
+      return ok("boolAt");
+    }
+    case "Vector2", "Vector3", "Vector4", "Quaternion", "Matrix" {
+      return ok(lowerCamel(cType) + "At");
+    }
+    case "Camera*" {
+      return ok("cameraAt");
+    }
+  }
+  return fail(errors.New("no sample for type " + cType));
+}
+
+function putName(cType: bstring): Result<bstring> {
+  switch (cType) {
+    case "float", "int", "Vector2", "Vector3", "Vector4", "Quaternion", "Matrix", "float3", "float16", "Camera" {
+      return ok("put" + strings.ToUpper(cType[:1]) + cType[1:]);
+    }
+  }
+  return fail(errors.New("no output for type " + cType));
+}
+
+// The source of the calls in C and in Kinmokusei.
+export struct MathCases {
+  public c: bstring;
+  public km: bstring;
+}
+
+// The statements that call a function and record its results. The functions
+// that write several results through pointers have their own cases.
+function emitCase(c: Writer, km: Writer, definition: HeaderFunction): Result<void> {
+  const name = definition.name;
+  c.line("    begin(" + quote(name) + ", i);");
+  km.line("    begin(" + quote(name) + ", i);");
+  switch (name) {
+    case "Vector3OrthoNormalize" {
+      c.line("    { Vector3 a = vector3At(i, 0), b = vector3At(i, 1); Vector3OrthoNormalize(&a, &b); putVector3(a); putVector3(b); }");
+      km.line("    const [first, second] = vector3OrthoNormalize(vector3At(i, 0), vector3At(i, 1));");
+      km.line("    putVector3(first);");
+      km.line("    putVector3(second);");
+      c.line("    end();");
+      km.line("    end();");
+      return ok();
+    }
+    case "QuaternionToAxisAngle" {
+      c.line("    { Vector3 axis; float angle; QuaternionToAxisAngle(quaternionAt(i, 0), &axis, &angle); putVector3(axis); putFloat(angle); }");
+      km.line("    const [axis, angle] = quaternionToAxisAngle(quaternionAt(i, 0));");
+      km.line("    putVector3(axis);");
+      km.line("    putFloat(angle);");
+      c.line("    end();");
+      km.line("    end();");
+      return ok();
+    }
+    case "MatrixDecompose" {
+      c.line("    { Vector3 t, s; Quaternion r; MatrixDecompose(matrixAt(i, 0), &t, &r, &s); putVector3(t); putQuaternion(r); putVector3(s); }");
+      km.line("    const [translation, rotation, scale] = matrixDecompose(matrixAt(i, 0));");
+      km.line("    putVector3(translation);");
+      km.line("    putQuaternion(rotation);");
+      km.line("    putVector3(scale);");
+      c.line("    end();");
+      km.line("    end();");
+      return ok();
+    }
+  }
+  let cArguments: bstring[] = [];
+  let kmArguments: bstring[] = [];
+  let camera = false;
+  for (const [index, param] of definition.params) {
+    const sample = sampleName(param.Type)?;
+    const call = sample + "(i, " + strconv.Itoa(index) + ")";
+    kmArguments = append(kmArguments, call);
+    if (param.Type == "Camera*") {
+      camera = true;
+      cArguments = append(cArguments, "&camera");
+    } else {
+      cArguments = append(cArguments, call);
+    }
+  }
+  const cCall = name + "(" + strings.Join(cArguments, ", ") + ")";
+  const kmCall = lowerCamel(name) + "(" + strings.Join(kmArguments, ", ") + ")";
+  if (camera) {
+    c.line("    camera = cameraAt(i, 0);");
+  }
+  if (definition.result == "void") {
+    // The function changes the camera it points to.
+    if (!camera) {
+      return fail(errors.New("no check for " + name + ", which returns nothing"));
+    }
+    c.line("    " + cCall + ";");
+    c.line("    putCamera(camera);");
+    km.line("    putCamera(" + kmCall + ");");
+  } else {
+    const put = putName(definition.result)?;
+    c.line("    " + put + "(" + cCall + ");");
+    km.line("    " + put + "(" + kmCall + ");");
+  }
+  c.line("    end();");
+  km.line("    end();");
+  return ok();
+}
+
+function emitImport(out: Writer, functions: HeaderFunction[], module: bstring): void {
+  out.line("import {");
+  for (const definition of functions) {
+    out.line("  " + lowerCamel(definition.name) + ",");
+  }
+  out.line("} from \"" + module + "\";");
+}
+
+export function emitMathCases(raymath: HeaderFunction[], rcamera: HeaderFunction[]): Result<MathCases> {
+  let c = new Writer();
+  let km = new Writer();
+  c.line("// Code generated by the raylib-km generator. DO NOT EDIT.");
+  c.line("");
+  c.line("// Calls every function of raymath.h and rcamera.h; see reference.c.");
+  km.line("// Code generated by the raylib-km generator. DO NOT EDIT.");
+  km.line("");
+  km.line("// Calls every function of the raymath and rcamera modules; see main.km.");
+  km.line("");
+  emitImport(km, raymath, "../../raymath");
+  emitImport(km, rcamera, "../../rcamera");
+  km.line("import {");
+  for (const name of ["CASES", "begin", "end", "cameraAt", "boolAt", "doubleAt", "floatAt", "matrixAt", "quaternionAt", "vector2At", "vector3At", "vector4At", "putCamera", "putFloat", "putFloat16", "putFloat3", "putInt", "putMatrix", "putQuaternion", "putVector2", "putVector3", "putVector4"]) {
+    km.line("  " + name + ",");
+  }
+  km.line("} from \"./support\";");
+  c.line("");
+  c.line("static void run_cases(void) {");
+  c.line("  Camera camera;");
+  km.line("");
+  km.line("export function runCases(): void {");
+  for (const functions of [raymath, rcamera]) {
+    for (const definition of functions) {
+      c.line("  for (int i = 0; i < CASES; i++) {");
+      km.line("  for (let i = 0; i < CASES; i++) {");
+      emitCase(c, km, definition)?;
+      c.line("  }");
+      km.line("  }");
+    }
+  }
+  c.line("}");
+  km.line("}");
+  return ok(MathCases { c: c.text(), km: km.text() });
+}

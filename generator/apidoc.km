@@ -5,7 +5,7 @@
 // group of declarations. Signatures and descriptions are read from the
 // generated raylib.km, so the reference shows exactly what the module exports.
 
-import { lowerCamel, raylibVersion } from "./emit";
+import { lowerCamel, raylibVersion, upperFirst } from "./emit";
 import { Model, Status } from "./model";
 import { API_VARIANTS } from "./rules";
 import go errors from "errors";
@@ -287,6 +287,62 @@ function emitTypesPage(decls: Decl[]): bstring {
 }
 
 // Returns the pages of docs/api/, keyed by file name.
+// Sections of the raymath page, by the prefix of the function names. The last
+// section holds the functions without one of the prefixes.
+const MATH_SECTIONS: bstring[] = ["vector2", "vector3", "vector4", "matrix", "quaternion", ""];
+
+function mathSection(name: bstring): bstring {
+  for (const prefix of MATH_SECTIONS) {
+    if (strings.HasPrefix(name, prefix)) {
+      return prefix;
+    }
+  }
+  return "";
+}
+
+// The page of the raymath module.
+export function emitRaymathDocs(source: bstring): bstring {
+  const decls = readDecls(source);
+  let out = new Builder();
+  pageHeader(out, "raymath");
+  out.line("Vector, matrix and quaternion math: every function of raylib's `raymath.h`,");
+  out.line("as `vector2Add` for `Vector2Add`. Import them from `raylib-km/raymath`; see");
+  out.line("[Vector math](../guide.md#vector-math). Angles are in radians.");
+  out.line("");
+  for (const section of MATH_SECTIONS) {
+    let title: bstring = "Numbers";
+    if (section != "") {
+      title = upperFirst(section);
+    }
+    out.line("## " + title);
+    out.line("");
+    for (const decl of decls) {
+      if (decl.kind == "function" && mathSection(decl.name) == section) {
+        emitFunction(out, decl, "###");
+      }
+    }
+  }
+  return out.text();
+}
+
+// The page of the rcamera module.
+export function emitRcameraDocs(source: bstring): bstring {
+  let out = new Builder();
+  pageHeader(out, "rcamera");
+  out.line("Moves and rotates a `Camera3D`: the functions of raylib's `rcamera.h`.");
+  out.line("Import them from `raylib-km/rcamera`. Functions that change a camera return");
+  out.line("the changed camera. Angles are in radians. `updateCamera` and");
+  out.line("`updateCameraPro`, which move a camera from the input, are in");
+  out.line("[Core](core.md).");
+  out.line("");
+  for (const decl of readDecls(source)) {
+    if (decl.kind == "function") {
+      emitFunction(out, decl, "##");
+    }
+  }
+  return out.text();
+}
+
 export function emitApiDocs(model: Model, source: bstring, header: bstring): Result<Map<bstring, bstring>> {
   const decls = readDecls(source);
   let functions = makeMap[bstring, Decl]();
@@ -391,6 +447,11 @@ export function emitApiDocs(model: Model, source: bstring, header: bstring): Res
   pages["types.md"] = emitTypesPage(decls);
   index.line(fmt.Sprintf("- [raylib-km additions](additions.md): %d functions", additionCount));
   index.line("- [Types and constants](types.md)");
+  index.line("");
+  index.line("Two modules of the package cover raylib's companion headers:");
+  index.line("");
+  index.line("- [raymath](raymath.md): vector, matrix and quaternion math");
+  index.line("- [rcamera](rcamera.md): moving and rotating a 3D camera");
   index.line("");
   index.line("The [coverage table](../coverage.md) shows how each function is tested.");
   pages["index.md"] = index.text();

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds a program that uses this working tree's raylib-km for the browser,
 # as an application depending on raylib-km does. The program imports the
-# package as "raylib-km"; an import of "../../raylib", as in tests/, is
-# rewritten to it.
+# package as "raylib-km"; imports of "../../raylib" and the package's other
+# modules, as in tests/, are rewritten to it.
 #
 # Usage: scripts/web_app.sh <new-directory> <program.km>
 #
@@ -23,7 +23,7 @@ program=$2
 
 "$keika_command" new app "$app_dir" > /dev/null
 mkdir "$app_dir/raylib-km"
-cp "$project_dir/kinmokusei.toml" "$project_dir/kinmokusei.lock" "$project_dir/raylib.km" "$project_dir/LICENSE" "$app_dir/raylib-km/"
+cp "$project_dir/kinmokusei.toml" "$project_dir/kinmokusei.lock" "$project_dir"/*.km "$project_dir/LICENSE" "$app_dir/raylib-km/"
 # A browser build compiles none of the ffi module's packages; its go.mod is
 # enough for resolving the module graph.
 mkdir "$app_dir/ffi"
@@ -40,7 +40,7 @@ goos = "js"
 goarch = "wasm"
 cgo = "disabled"
 EOF
-sed 's#from "../../raylib"#from "raylib-km"#' "$program" > "$app_dir/main.km"
+sed -e 's#from "../../raylib"#from "raylib-km"#' -e 's#from "../../\(ray[a-z]*\|rcamera\)"#from "raylib-km/\1"#' "$program" > "$app_dir/main.km"
 cd "$app_dir"
 "$keika_command" deps lock > /dev/null
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$project_dir/kinmokusei.toml")

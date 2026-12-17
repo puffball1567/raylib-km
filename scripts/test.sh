@@ -72,8 +72,9 @@ cd "$project_dir"
 
 echo "== Generated files match the generator"
 generator_dir="$test_dir/generator-project"
-mkdir -p "$generator_dir/ffi/raylib/src" "$generator_dir/docs" "$generator_dir/tests/pong" "$generator_dir/web"
-cp ffi/raylib/src/raylib.h "$generator_dir/ffi/raylib/src/"
+mkdir -p "$generator_dir/ffi/raylib/src" "$generator_dir/docs" "$generator_dir/tests/pong" "$generator_dir/tests/raymath" "$generator_dir/web"
+cp ffi/raylib/src/raylib.h ffi/raylib/src/raymath.h ffi/raylib/src/rcamera.h "$generator_dir/ffi/raylib/src/"
+cp raymath.km rcamera.km "$generator_dir/"
 cp -r generator "$generator_dir/generator"
 cp tests/verified.txt tests/verified_desktop.txt "$generator_dir/tests/"
 cp tests/pong/main.km "$generator_dir/tests/pong/"
@@ -82,7 +83,7 @@ cp -r tests/spy "$generator_dir/tests/spy"
 cp ffi/shim_test.go "$generator_dir/ffi/"
 "$keika_command" build -o "$test_dir/generator$exe" generator/main.km
 "$test_dir/generator$exe" "$generator_dir" > /dev/null
-for file in raylib.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md web/rkm_web.c web/signatures.js; do
+for file in raylib.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md web/rkm_web.c web/signatures.js tests/raymath/cases.km tests/raymath/reference_cases.h; do
   if ! cmp -s "$generator_dir/$file" "$file"; then
     echo "$file is out of date; run the generator (see generator/main.km)" >&2
     exit 1
@@ -97,6 +98,8 @@ done
 
 echo "== Kinmokusei sources"
 "$keika_command" check raylib.km
+"$keika_command" check raymath.km
+"$keika_command" check rcamera.km
 "$keika_command" check examples/pong/main.km
 "$keika_command" check examples/basic_window/main.km
 "$keika_command" check tools/pong_gif/main.km
@@ -108,13 +111,13 @@ echo "== Kinmokusei sources"
 echo "== Documentation code"
 # The documentation's programs import the package as "raylib-km", as an
 # application does. Each is checked from a directory inside the project that
-# imports raylib.km by its relative path instead.
+# imports the package's modules by their relative paths instead.
 snippet_dir="$project_dir/.build/docs-snippets"
 rm -rf "$snippet_dir"
 for snippet in docs/snippets/*/*.km; do
   name=$(basename "$(dirname "$snippet")")-$(basename "$snippet" .km)
   mkdir -p "$snippet_dir/$name"
-  sed 's#from "raylib-km"#from "../../../raylib"#' "$snippet" > "$snippet_dir/$name/main.km"
+  sed -e 's#from "raylib-km"#from "../../../raylib"#' -e 's#from "raylib-km/#from "../../../#' "$snippet" > "$snippet_dir/$name/main.km"
   "$keika_command" check "$snippet_dir/$name/main.km"
 done
 rm -rf "$snippet_dir"
@@ -176,6 +179,15 @@ run_memory_program() {
 
 echo "== Pong example: rules and rendered frame"
 run_memory_program pong-test tests/pong/main.km
+
+echo "== raymath and rcamera: results compared with raylib's C functions"
+# go env CC is the C compiler cgo uses; it may include flags.
+cc=$(go env CC)
+$cc -O1 -I ffi/raylib/src -o "$test_dir/raymath-reference$exe" tests/raymath/reference.c -lm
+"$test_dir/raymath-reference$exe" > "$test_dir/raymath-reference.txt"
+RAYLIB_KM_REFERENCE=$(native_path "$test_dir/raymath-reference.txt")
+export RAYLIB_KM_REFERENCE
+run_memory_program raymath-test tests/raymath/main.km
 
 echo "== Public API: behavior checks"
 run_memory_program api-test tests/api/main.km

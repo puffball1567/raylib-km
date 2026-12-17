@@ -1,0 +1,20 @@
+// Checks that the raymath and rcamera modules return the same results as
+// raylib's raymath.h and rcamera.h. reference.c calls the C functions;
+// RAYLIB_KM_REFERENCE names the file holding its output.
+
+import { runCases } from "./cases";
+import { finish, loadReference } from "./support";
+import go fmt from "fmt";
+import go os from "os";
+
+function main(): void {
+  const [err] = loadReference(os.Getenv("RAYLIB_KM_REFERENCE"));
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+  runCases();
+  if (!finish()) {
+    os.Exit(1);
+  }
+}

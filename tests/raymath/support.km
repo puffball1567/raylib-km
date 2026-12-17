@@ -1,0 +1,255 @@
+// Arguments for the raymath checks, and the comparison of their results with
+// those of the C functions. reference.c computes the same arguments.
+
+import { Camera3D, CameraProjection, Matrix, Quaternion, Vector2, Vector3, Vector4 } from "../../raylib";
+import { matrixCompose } from "../../raymath";
+import go bufio from "bufio";
+import go fmt from "fmt";
+import go math from "math";
+import go os from "os";
+import go strconv from "strconv";
+import go strings from "strings";
+
+export const CASES = 24;
+
+// The results of one call may differ from C's by this much, relative to the
+// largest of them: the C library's float functions and Go's float64
+// functions round differently, and compilers may fuse multiply-adds.
+const TOLERANCE = 2e-5;
+
+let expected: bstring[] = [];
+let position = 0;
+let current: bstring = "";
+let values: float64[] = [];
+let failures = 0;
+let compared = 0;
+
+// Reads the results reference.c printed, one call on each line.
+export function loadReference(path: bstring): Result<void> {
+  const file = os.Open(path)?;
+  defer file.Close();
+  const scanner = bufio.NewScanner(file);
+  while (scanner.Scan()) {
+    expected = append(expected, scanner.Text());
+  }
+  scanner.Err()?;
+  return ok();
+}
+
+// The kinds of cases, which repeat: arbitrary values; unit vectors, unit
+// quaternions, transformation matrices and amounts from 0 to 1; equal
+// arguments; and arguments of opposite sign.
+function kind(i: int): int {
+  return i % 4;
+}
+
+// An arbitrary multiple of 1/8 from -2.5 to 2.5, which float32 holds exactly.
+function sample(i: int, p: int, k: int): float32 {
+  switch (kind(i)) {
+    case 2 {
+      p = 0;
+    }
+    case 3 {
+      if (p % 2 == 1) {
+        return -sample(i, 0, k);
+      }
+    }
+  }
+  return float32((i * 37 + p * 17 + k * 7) % 41 - 20) / 8;
+}
+
+export function floatAt(i: int, p: int): float32 {
+  const value = sample(i, p, 0);
+  if (kind(i) == 1) {
+    return float32(math.Abs(float64(value))) / 2.5;
+  }
+  return value;
+}
+
+export function doubleAt(i: int, p: int): float64 {
+  return float64(sample(i, p, 0));
+}
+
+export function boolAt(i: int, p: int): boolean {
+  return (i / 4 + p) % 2 == 0;
+}
+
+export function vector2At(i: int, p: int): Vector2 {
+  let v = Vector2 { x: sample(i, p, 0), y: sample(i, p, 1) };
+  if (kind(i) == 1) {
+    const length = float32(math.Sqrt(float64(v.x * v.x + v.y * v.y)));
+    v.x /= length;
+    v.y /= length;
+  }
+  return v;
+}
+
+export function vector3At(i: int, p: int): Vector3 {
+  let v = Vector3 { x: sample(i, p, 0), y: sample(i, p, 1), z: sample(i, p, 2) };
+  if (kind(i) == 1) {
+    const length = float32(math.Sqrt(float64(v.x * v.x + v.y * v.y + v.z * v.z)));
+    v.x /= length;
+    v.y /= length;
+    v.z /= length;
+  }
+  return v;
+}
+
+export function vector4At(i: int, p: int): Vector4 {
+  let v = Vector4 { x: sample(i, p, 0), y: sample(i, p, 1), z: sample(i, p, 2), w: sample(i, p, 3) };
+  if (kind(i) == 1) {
+    const length = float32(math.Sqrt(float64(v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w)));
+    v.x /= length;
+    v.y /= length;
+    v.z /= length;
+    v.w /= length;
+  }
+  return v;
+}
+
+export function quaternionAt(i: int, p: int): Quaternion {
+  return vector4At(i, p);
+}
+
+export function matrixAt(i: int, p: int): Matrix {
+  if (kind(i) == 1) {
+    const scale = Vector3 { x: 0.5, y: 1.5, z: 2 };
+    return matrixCompose(vector3At(i, p), quaternionAt(i, p + 1), scale);
+  }
+  return Matrix {
+    m0: sample(i, p, 0), m4: sample(i, p, 1), m8: sample(i, p, 2), m12: sample(i, p, 3),
+    m1: sample(i, p, 4), m5: sample(i, p, 5), m9: sample(i, p, 6), m13: sample(i, p, 7),
+    m2: sample(i, p, 8), m6: sample(i, p, 9), m10: sample(i, p, 10), m14: sample(i, p, 11),
+    m3: sample(i, p, 12), m7: sample(i, p, 13), m11: sample(i, p, 14), m15: sample(i, p, 15),
+  };
+}
+
+export function cameraAt(i: int, p: int): Camera3D {
+  let up = Vector3 { x: 0, y: 1, z: 0 };
+  let projection = CameraProjection.Perspective;
+  switch (i % 3) {
+    case 1 {
+      up = Vector3 { x: 1, y: 0, z: 0 };
+      projection = CameraProjection.Orthographic;
+    }
+    case 2 {
+      up = Vector3 { x: 0.25, y: 0, z: 1 };
+    }
+  }
+  return Camera3D {
+    position: Vector3 { x: 4 + sample(i, p, 0), y: 3, z: 5 },
+    target: Vector3 { x: 0, y: sample(i, p, 1) / 4, z: 0 },
+    up: up,
+    fovy: 45,
+    projection: projection,
+  };
+}
+
+export function begin(name: bstring, i: int): void {
+  current = fmt.Sprintf("%s#%d", name, i);
+  values = [];
+}
+
+// Compares the call's results with the next line of the reference.
+export function end(): void {
+  if (position >= len(expected)) {
+    report("no reference line");
+    return;
+  }
+  const fields = strings.Fields(expected[position]);
+  position += 1;
+  if (fields[0] != current || len(fields) != len(values) + 1) {
+    report("the reference has " + expected[position - 1]);
+    return;
+  }
+  let wanted: float64[] = [];
+  let largest = 1.0;
+  for (const field of fields[1:]) {
+    const [value, err] = strconv.ParseFloat(field, 64);
+    if (err != nil) {
+      report("unreadable reference " + field);
+      return;
+    }
+    wanted = append(wanted, value);
+    if (!math.IsInf(value, 0) && math.Abs(value) > largest) {
+      largest = math.Abs(value);
+    }
+  }
+  compared += 1;
+  for (const [index, value] of values) {
+    const want = wanted[index];
+    if (value == want || (math.IsNaN(value) && math.IsNaN(want)) || math.Abs(value - want) <= TOLERANCE * largest) {
+      continue;
+    }
+    report(fmt.Sprintf("result %d is %v, C returns %v", index, value, want));
+    return;
+  }
+}
+
+function report(message: bstring): void {
+  fmt.Println("FAIL:", current + ":", message);
+  failures += 1;
+}
+
+// Whether every result matched and every reference line was used.
+export function finish(): boolean {
+  if (position != len(expected)) {
+    fmt.Println("FAIL: the reference has", len(expected), "lines,", position, "were used");
+    return false;
+  }
+  fmt.Println(compared, "calls return the same results as raylib's C functions");
+  return failures == 0;
+}
+
+export function putFloat(value: float32): void {
+  values = append(values, float64(value));
+}
+
+export function putInt(value: boolean): void {
+  if (value) {
+    values = append(values, 1);
+  } else {
+    values = append(values, 0);
+  }
+}
+
+function putFloats(floats: float32[]): void {
+  for (const value of floats) {
+    putFloat(value);
+  }
+}
+
+export function putFloat3(floats: float32[]): void {
+  putFloats(floats);
+}
+
+export function putFloat16(floats: float32[]): void {
+  putFloats(floats);
+}
+
+export function putVector2(v: Vector2): void {
+  putFloats([v.x, v.y]);
+}
+
+export function putVector3(v: Vector3): void {
+  putFloats([v.x, v.y, v.z]);
+}
+
+export function putVector4(v: Vector4): void {
+  putFloats([v.x, v.y, v.z, v.w]);
+}
+
+export function putQuaternion(q: Quaternion): void {
+  putVector4(q);
+}
+
+export function putMatrix(m: Matrix): void {
+  putFloats([m.m0, m.m1, m.m2, m.m3, m.m4, m.m5, m.m6, m.m7]);
+  putFloats([m.m8, m.m9, m.m10, m.m11, m.m12, m.m13, m.m14, m.m15]);
+}
+
+export function putCamera(camera: Camera3D): void {
+  putVector3(camera.position);
+  putVector3(camera.target);
+  putVector3(camera.up);
+}

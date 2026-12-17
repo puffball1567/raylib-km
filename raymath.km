@@ -1,0 +1,2330 @@
+// raymath for Kinmokusei: vector, matrix and quaternion math for games.
+//
+// This is a Kinmokusei version of raylib 6.2's raymath.h, translated from C
+// and altered from the original. The functions run without calling raylib, so
+// they work before the window opens, on any goroutine, and in browser builds.
+// Import them from "raylib-km/raymath".
+//
+// Functions follow raymath's names in lowerCamelCase (Vector2Add ->
+// vector2Add) and return their results; none changes its arguments. Angles
+// are in radians. Where raymath returns int for a condition, the result is
+// boolean, and where it writes through pointers, the function returns several
+// results.
+//
+// The original raymath.h is distributed under the zlib license:
+//
+// Copyright (c) 2015-2026 Ramon Santamaria (@raysan5)
+//
+// This software is provided "as-is", without any express or implied warranty.
+// In no event will the authors be held liable for any damages arising from
+// the use of this software.
+//
+// Permission is granted to anyone to use this software for any purpose,
+// including commercial applications, and to alter it and redistribute it
+// freely, subject to the following restrictions:
+//
+//   1. The origin of this software must not be misrepresented; you must not
+//   claim that you wrote the original software. If you use this software in a
+//   product, an acknowledgment in the product documentation would be
+//   appreciated but is not required.
+//
+//   2. Altered source versions must be plainly marked as such, and must not
+//   be misrepresented as being the original software.
+//
+//   3. This notice may not be removed or altered from any source distribution.
+
+import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from "./raylib";
+import go math from "math";
+
+// The relative difference below which the Equals functions treat two values as
+// equal.
+export const EPSILON: float32 = 0.000001;
+
+// C's float functions
+
+function sqrtf(x: float32): float32 {
+  return float32(math.Sqrt(float64(x)));
+}
+
+function sinf(x: float32): float32 {
+  return float32(math.Sin(float64(x)));
+}
+
+function cosf(x: float32): float32 {
+  return float32(math.Cos(float64(x)));
+}
+
+function asinf(x: float32): float32 {
+  return float32(math.Asin(float64(x)));
+}
+
+function acosf(x: float32): float32 {
+  return float32(math.Acos(float64(x)));
+}
+
+function atan2f(y: float32, x: float32): float32 {
+  return float32(math.Atan2(float64(y), float64(x)));
+}
+
+function floorf(x: float32): float32 {
+  return float32(math.Floor(float64(x)));
+}
+
+function fabsf(x: float32): float32 {
+  return float32(math.Abs(float64(x)));
+}
+
+// Like C's fminf and fmaxf, and unlike min and max, these return the other
+// argument when one is NaN.
+function fminf(x: float32, y: float32): float32 {
+  if (x < y || y != y) {
+    return x;
+  }
+  return y;
+}
+
+function fmaxf(x: float32, y: float32): float32 {
+  if (x > y || y != y) {
+    return x;
+  }
+  return y;
+}
+
+// Utils math
+
+// Clamp float value
+export function clamp(value: float32, min: float32, max: float32): float32 {
+  let result: float32 = value;
+  if (value < min) {
+    result = min;
+  }
+
+  if (result > max) {
+    result = max;
+  }
+
+  return result;
+}
+
+// Calculate linear interpolation between two floats
+export function lerp(start: float32, end: float32, amount: float32): float32 {
+  return start + amount * (end - start);
+}
+
+// Normalize input value within input range
+export function normalize(value: float32, start: float32, end: float32): float32 {
+  return (value - start) / (end - start);
+}
+
+// Remap input value within input range to output range
+export function remap(value: float32, inputStart: float32, inputEnd: float32, outputStart: float32, outputEnd: float32): float32 {
+  return (value - inputStart) / (inputEnd - inputStart) * (outputEnd - outputStart) + outputStart;
+}
+
+// Wrap input value from min to max
+export function wrap(value: float32, min: float32, max: float32): float32 {
+  return value - (max - min) * floorf((value - min) / (max - min));
+}
+
+// Check whether two given floats are almost equal
+export function floatEquals(x: float32, y: float32): boolean {
+  return (fabsf(x - y)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(x), fabsf(y))));
+}
+
+// Vector2 math
+
+// Vector with components value 0.0
+export function vector2Zero(): Vector2 {
+  return Vector2 { x: 0.0, y: 0.0 };
+}
+
+// Vector with components value 1.0
+export function vector2One(): Vector2 {
+  return Vector2 { x: 1.0, y: 1.0 };
+}
+
+// Add two vectors (v1 + v2)
+export function vector2Add(v1: Vector2, v2: Vector2): Vector2 {
+  return Vector2 { x: v1.x + v2.x, y: v1.y + v2.y };
+}
+
+// Add vector and float value
+export function vector2AddValue(v: Vector2, add: float32): Vector2 {
+  return Vector2 { x: v.x + add, y: v.y + add };
+}
+
+// Subtract two vectors (v1 - v2)
+export function vector2Subtract(v1: Vector2, v2: Vector2): Vector2 {
+  return Vector2 { x: v1.x - v2.x, y: v1.y - v2.y };
+}
+
+// Subtract vector by float value
+export function vector2SubtractValue(v: Vector2, sub: float32): Vector2 {
+  return Vector2 { x: v.x - sub, y: v.y - sub };
+}
+
+// Calculate vector length
+export function vector2Length(v: Vector2): float32 {
+  return sqrtf((v.x * v.x) + (v.y * v.y));
+}
+
+// Calculate vector square length
+export function vector2LengthSqr(v: Vector2): float32 {
+  return (v.x * v.x) + (v.y * v.y);
+}
+
+// Calculate two vectors dot product
+export function vector2DotProduct(v1: Vector2, v2: Vector2): float32 {
+  return v1.x * v2.x + v1.y * v2.y;
+}
+
+// Calculate two vectors cross product
+export function vector2CrossProduct(v1: Vector2, v2: Vector2): float32 {
+  return v1.x * v2.y - v1.y * v2.x;
+}
+
+// Calculate distance between two vectors
+export function vector2Distance(v1: Vector2, v2: Vector2): float32 {
+  return sqrtf((v1.x - v2.x) * (v1.x - v2.x) + (v1.y - v2.y) * (v1.y - v2.y));
+}
+
+// Calculate square distance between two vectors
+export function vector2DistanceSqr(v1: Vector2, v2: Vector2): float32 {
+  return (v1.x - v2.x) * (v1.x - v2.x) + (v1.y - v2.y) * (v1.y - v2.y);
+}
+
+// Calculate the signed angle from v1 to v2, relative to the origin (0, 0)
+// NOTE: Coordinate system convention: positive X right, positive Y down
+// positive angles appear clockwise, and negative angles appear counterclockwise
+export function vector2Angle(v1: Vector2, v2: Vector2): float32 {
+  let result: float32 = 0.0;
+
+  const dot: float32 = v1.x * v2.x + v1.y * v2.y;
+  const det: float32 = v1.x * v2.y - v1.y * v2.x;
+
+  result = atan2f(det, dot);
+
+  return result;
+}
+
+// Calculate angle defined by a two vectors line
+// NOTE: Parameters need to be normalized
+// Current implementation should be aligned with glm::angle
+export function vector2LineAngle(start: Vector2, end: Vector2): float32 {
+  let result: float32 = 0.0;
+
+  result = -atan2f(end.y - start.y, end.x - start.x);
+
+  return result;
+}
+
+// Scale vector (multiply by value)
+export function vector2Scale(v: Vector2, scale: float32): Vector2 {
+  return Vector2 { x: v.x * scale, y: v.y * scale };
+}
+
+// Multiply vector by vector
+export function vector2Multiply(v1: Vector2, v2: Vector2): Vector2 {
+  return Vector2 { x: v1.x * v2.x, y: v1.y * v2.y };
+}
+
+// Negate vector
+export function vector2Negate(v: Vector2): Vector2 {
+  return Vector2 { x: -v.x, y: -v.y };
+}
+
+// Divide vector by vector
+export function vector2Divide(v1: Vector2, v2: Vector2): Vector2 {
+  return Vector2 { x: v1.x / v2.x, y: v1.y / v2.y };
+}
+
+// Normalize provided vector
+export function vector2Normalize(v: Vector2): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+  const length: float32 = sqrtf((v.x * v.x) + (v.y * v.y));
+
+  if (length > 0) {
+    const ilength: float32 = 1.0 / length;
+    result.x = v.x * ilength;
+    result.y = v.y * ilength;
+  }
+
+  return result;
+}
+
+// Transforms a Vector2 by a given Matrix
+export function vector2Transform(v: Vector2, mat: Matrix): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  const x: float32 = v.x;
+  const y: float32 = v.y;
+  const z: float32 = 0;
+
+  result.x = mat.m0 * x + mat.m4 * y + mat.m8 * z + mat.m12;
+  result.y = mat.m1 * x + mat.m5 * y + mat.m9 * z + mat.m13;
+
+  return result;
+}
+
+// Calculate linear interpolation between two vectors
+export function vector2Lerp(v1: Vector2, v2: Vector2, amount: float32): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  result.x = v1.x + amount * (v2.x - v1.x);
+  result.y = v1.y + amount * (v2.y - v1.y);
+
+  return result;
+}
+
+// Calculate reflected vector to normal
+export function vector2Reflect(v: Vector2, normal: Vector2): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  // Dot product
+  const dotProduct: float32 = v.x * normal.x + v.y * normal.y;
+
+  result.x = v.x - (2.0 * normal.x) * dotProduct;
+  result.y = v.y - (2.0 * normal.y) * dotProduct;
+
+  return result;
+}
+
+// Get min value for each pair of components
+export function vector2Min(v1: Vector2, v2: Vector2): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  result.x = fminf(v1.x, v2.x);
+  result.y = fminf(v1.y, v2.y);
+
+  return result;
+}
+
+// Get max value for each pair of components
+export function vector2Max(v1: Vector2, v2: Vector2): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  result.x = fmaxf(v1.x, v2.x);
+  result.y = fmaxf(v1.y, v2.y);
+
+  return result;
+}
+
+// Rotate vector by angle
+export function vector2Rotate(v: Vector2, angle: float32): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  const cosres: float32 = cosf(angle);
+  const sinres: float32 = sinf(angle);
+
+  result.x = v.x * cosres - v.y * sinres;
+  result.y = v.x * sinres + v.y * cosres;
+
+  return result;
+}
+
+// Move Vector towards target
+export function vector2MoveTowards(v: Vector2, target: Vector2, maxDistance: float32): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  const dx: float32 = target.x - v.x;
+  const dy: float32 = target.y - v.y;
+  const value: float32 = (dx * dx) + (dy * dy);
+
+  if ((value == 0) || ((maxDistance >= 0) && (value <= maxDistance * maxDistance))) {
+    return target;
+  }
+
+  const dist: float32 = sqrtf(value);
+
+  result.x = v.x + dx / dist * maxDistance;
+  result.y = v.y + dy / dist * maxDistance;
+
+  return result;
+}
+
+// Invert the given vector
+export function vector2Invert(v: Vector2): Vector2 {
+  return Vector2 { x: 1.0 / v.x, y: 1.0 / v.y };
+}
+
+// Clamp the components of the vector between
+// min and max values specified by the given vectors
+export function vector2Clamp(v: Vector2, min: Vector2, max: Vector2): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  result.x = fminf(max.x, fmaxf(min.x, v.x));
+  result.y = fminf(max.y, fmaxf(min.y, v.y));
+
+  return result;
+}
+
+// Clamp the magnitude of the vector between two min and max values
+export function vector2ClampValue(v: Vector2, min: float32, max: float32): Vector2 {
+  let result: Vector2 = v;
+
+  let length: float32 = (v.x * v.x) + (v.y * v.y);
+  if (length > 0.0) {
+    length = sqrtf(length);
+
+    // By default, 1 as the neutral element
+    let scale: float32 = 1;
+    if (length < min) {
+      scale = min / length;
+    } else if (length > max) {
+      scale = max / length;
+    }
+
+    result.x = v.x * scale;
+    result.y = v.y * scale;
+  }
+
+  return result;
+}
+
+// Check whether two given vectors are almost equal
+export function vector2Equals(p: Vector2, q: Vector2): boolean {
+  return ((fabsf(p.x - q.x)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.x), fabsf(q.x))))) && ((fabsf(p.y - q.y)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.y), fabsf(q.y)))));
+}
+
+// Compute the direction of a refracted ray
+// v: normalized direction of the incoming ray
+// n: normalized normal vector of the interface of two optical media
+// r: ratio of the refractive index of the medium from where the ray comes
+// to the refractive index of the medium on the other side of the surface
+export function vector2Refract(v: Vector2, n: Vector2, r: float32): Vector2 {
+  let result = Vector2 { x: 0, y: 0 };
+
+  const dot: float32 = v.x * n.x + v.y * n.y;
+  let d: float32 = 1.0 - r * r * (1.0 - dot * dot);
+
+  if (d >= 0.0) {
+    d = sqrtf(d);
+    v.x = r * v.x - (r * dot + d) * n.x;
+    v.y = r * v.y - (r * dot + d) * n.y;
+
+    result = v;
+  }
+
+  return result;
+}
+
+// Vector3 math
+
+// Vector with components value 0.0
+export function vector3Zero(): Vector3 {
+  return Vector3 { x: 0.0, y: 0.0, z: 0.0 };
+}
+
+// Vector with components value 1.0
+export function vector3One(): Vector3 {
+  return Vector3 { x: 1.0, y: 1.0, z: 1.0 };
+}
+
+// Add two vectors
+export function vector3Add(v1: Vector3, v2: Vector3): Vector3 {
+  return Vector3 { x: v1.x + v2.x, y: v1.y + v2.y, z: v1.z + v2.z };
+}
+
+// Add vector and float value
+export function vector3AddValue(v: Vector3, add: float32): Vector3 {
+  return Vector3 { x: v.x + add, y: v.y + add, z: v.z + add };
+}
+
+// Subtract two vectors
+export function vector3Subtract(v1: Vector3, v2: Vector3): Vector3 {
+  return Vector3 { x: v1.x - v2.x, y: v1.y - v2.y, z: v1.z - v2.z };
+}
+
+// Subtract vector by float value
+export function vector3SubtractValue(v: Vector3, sub: float32): Vector3 {
+  return Vector3 { x: v.x - sub, y: v.y - sub, z: v.z - sub };
+}
+
+// Multiply vector by scalar
+export function vector3Scale(v: Vector3, scalar: float32): Vector3 {
+  return Vector3 { x: v.x * scalar, y: v.y * scalar, z: v.z * scalar };
+}
+
+// Multiply vector by vector
+export function vector3Multiply(v1: Vector3, v2: Vector3): Vector3 {
+  return Vector3 { x: v1.x * v2.x, y: v1.y * v2.y, z: v1.z * v2.z };
+}
+
+// Calculate two vectors cross product
+export function vector3CrossProduct(v1: Vector3, v2: Vector3): Vector3 {
+  return Vector3 { x: v1.y * v2.z - v1.z * v2.y, y: v1.z * v2.x - v1.x * v2.z, z: v1.x * v2.y - v1.y * v2.x };
+}
+
+// Calculate one vector perpendicular vector
+export function vector3Perpendicular(v: Vector3): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  let min: float32 = fabsf(v.x);
+  let cardinalAxis = Vector3 { x: 1.0, y: 0.0, z: 0.0 };
+
+  if (fabsf(v.y) < min) {
+    min = fabsf(v.y);
+    let tmp = Vector3 { x: 0.0, y: 1.0, z: 0.0 };
+    cardinalAxis = tmp;
+  }
+
+  if (fabsf(v.z) < min) {
+    let tmp = Vector3 { x: 0.0, y: 0.0, z: 1.0 };
+    cardinalAxis = tmp;
+  }
+
+  // Cross product between vectors
+  result.x = v.y * cardinalAxis.z - v.z * cardinalAxis.y;
+  result.y = v.z * cardinalAxis.x - v.x * cardinalAxis.z;
+  result.z = v.x * cardinalAxis.y - v.y * cardinalAxis.x;
+
+  return result;
+}
+
+// Calculate vector length
+export function vector3Length(v: Vector3): float32 {
+  return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+// Calculate vector square length
+export function vector3LengthSqr(v: Vector3): float32 {
+  return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+// Calculate two vectors dot product
+export function vector3DotProduct(v1: Vector3, v2: Vector3): float32 {
+  return v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+}
+
+// Calculate distance between two vectors
+export function vector3Distance(v1: Vector3, v2: Vector3): float32 {
+  let result: float32 = 0.0;
+
+  const dx: float32 = v2.x - v1.x;
+  const dy: float32 = v2.y - v1.y;
+  const dz: float32 = v2.z - v1.z;
+  result = sqrtf(dx * dx + dy * dy + dz * dz);
+
+  return result;
+}
+
+// Calculate square distance between two vectors
+export function vector3DistanceSqr(v1: Vector3, v2: Vector3): float32 {
+  let result: float32 = 0.0;
+
+  const dx: float32 = v2.x - v1.x;
+  const dy: float32 = v2.y - v1.y;
+  const dz: float32 = v2.z - v1.z;
+  result = dx * dx + dy * dy + dz * dz;
+
+  return result;
+}
+
+// Calculate angle between two vectors
+export function vector3Angle(v1: Vector3, v2: Vector3): float32 {
+  let result: float32 = 0.0;
+
+  const cross = Vector3 { x: v1.y * v2.z - v1.z * v2.y, y: v1.z * v2.x - v1.x * v2.z, z: v1.x * v2.y - v1.y * v2.x };
+  const len: float32 = sqrtf(cross.x * cross.x + cross.y * cross.y + cross.z * cross.z);
+  const dot: float32 = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+  result = atan2f(len, dot);
+
+  return result;
+}
+
+// Negate provided vector (invert direction)
+export function vector3Negate(v: Vector3): Vector3 {
+  return Vector3 { x: -v.x, y: -v.y, z: -v.z };
+}
+
+// Divide vector by vector
+export function vector3Divide(v1: Vector3, v2: Vector3): Vector3 {
+  return Vector3 { x: v1.x / v2.x, y: v1.y / v2.y, z: v1.z / v2.z };
+}
+
+// Normalize provided vector
+export function vector3Normalize(v: Vector3): Vector3 {
+  let result: Vector3 = v;
+
+  const length: float32 = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+  if (length != 0.0) {
+    const ilength: float32 = 1.0 / length;
+
+    result.x *= ilength;
+    result.y *= ilength;
+    result.z *= ilength;
+  }
+
+  return result;
+}
+
+// Calculate the projection of the vector v1 on to v2
+export function vector3Project(v1: Vector3, v2: Vector3): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  const v1dv2: float32 = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+  const v2dv2: float32 = v2.x * v2.x + v2.y * v2.y + v2.z * v2.z;
+
+  const mag: float32 = v1dv2 / v2dv2;
+
+  result.x = v2.x * mag;
+  result.y = v2.y * mag;
+  result.z = v2.z * mag;
+
+  return result;
+}
+
+// Calculate the rejection of the vector v1 on to v2
+export function vector3Reject(v1: Vector3, v2: Vector3): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  const v1dv2: float32 = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+  const v2dv2: float32 = v2.x * v2.x + v2.y * v2.y + v2.z * v2.z;
+
+  const mag: float32 = v1dv2 / v2dv2;
+
+  result.x = v1.x - (v2.x * mag);
+  result.y = v1.y - (v2.y * mag);
+  result.z = v1.z - (v2.z * mag);
+
+  return result;
+}
+
+// Orthonormalize two vectors with the Gram-Schmidt process. The first result
+// is v1 normalized; the second is perpendicular to it, in the plane of v1 and
+// v2.
+export function vector3OrthoNormalize(v1: Vector3, v2: Vector3): (Vector3, Vector3) {
+  const first = vector3Normalize(v1);
+  const normal = vector3Normalize(vector3CrossProduct(first, v2));
+  return first, vector3CrossProduct(normal, first);
+}
+
+// Transforms a Vector3 by a given Matrix
+export function vector3Transform(v: Vector3, mat: Matrix): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  const x: float32 = v.x;
+  const y: float32 = v.y;
+  const z: float32 = v.z;
+
+  result.x = mat.m0 * x + mat.m4 * y + mat.m8 * z + mat.m12;
+  result.y = mat.m1 * x + mat.m5 * y + mat.m9 * z + mat.m13;
+  result.z = mat.m2 * x + mat.m6 * y + mat.m10 * z + mat.m14;
+
+  return result;
+}
+
+// Transform a vector by quaternion rotation
+export function vector3RotateByQuaternion(v: Vector3, q: Quaternion): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  result.x = v.x * (q.x * q.x + q.w * q.w - q.y * q.y - q.z * q.z) + v.y * (2 * q.x * q.y - 2 * q.w * q.z) + v.z * (2 * q.x * q.z + 2 * q.w * q.y);
+  result.y = v.x * (2 * q.w * q.z + 2 * q.x * q.y) + v.y * (q.w * q.w - q.x * q.x + q.y * q.y - q.z * q.z) + v.z * (-2 * q.w * q.x + 2 * q.y * q.z);
+  result.z = v.x * (-2 * q.w * q.y + 2 * q.x * q.z) + v.y * (2 * q.w * q.x + 2 * q.y * q.z)+ v.z * (q.w * q.w - q.x * q.x - q.y * q.y + q.z * q.z);
+
+  return result;
+}
+
+// Rotates a vector around an axis
+export function vector3RotateByAxisAngle(v: Vector3, axis: Vector3, angle: float32): Vector3 {
+  // Using Euler-Rodrigues Formula
+  // Ref.: https://en.wikipedia.org/w/index.php?title=Euler%E2%80%93Rodrigues_formula
+  let result: Vector3 = v;
+
+  // Vector3Normalize(axis);
+  let length: float32 = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+  if (length == 0.0) {
+    length = 1.0;
+  }
+  const ilength: float32 = 1.0 / length;
+  axis.x *= ilength;
+  axis.y *= ilength;
+  axis.z *= ilength;
+
+  angle /= 2.0;
+  let a: float32 = sinf(angle);
+  const b: float32 = axis.x * a;
+  const c: float32 = axis.y * a;
+  const d: float32 = axis.z * a;
+  a = cosf(angle);
+  const w = Vector3 { x: b, y: c, z: d };
+
+  // Vector3CrossProduct(w, v)
+  let wv = Vector3 { x: w.y * v.z - w.z * v.y, y: w.z * v.x - w.x * v.z, z: w.x * v.y - w.y * v.x };
+
+  // Vector3CrossProduct(w, wv)
+  let wwv = Vector3 { x: w.y * wv.z - w.z * wv.y, y: w.z * wv.x - w.x * wv.z, z: w.x * wv.y - w.y * wv.x };
+
+  // Vector3Scale(wv, 2*a)
+  a *= 2;
+  wv.x *= a;
+  wv.y *= a;
+  wv.z *= a;
+
+  // Vector3Scale(wwv, 2)
+  wwv.x *= 2;
+  wwv.y *= 2;
+  wwv.z *= 2;
+
+  result.x += wv.x;
+  result.y += wv.y;
+  result.z += wv.z;
+
+  result.x += wwv.x;
+  result.y += wwv.y;
+  result.z += wwv.z;
+
+  return result;
+}
+
+// Move Vector towards target
+export function vector3MoveTowards(v: Vector3, target: Vector3, maxDistance: float32): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  const dx: float32 = target.x - v.x;
+  const dy: float32 = target.y - v.y;
+  const dz: float32 = target.z - v.z;
+  const value: float32 = (dx * dx) + (dy * dy) + (dz * dz);
+
+  if ((value == 0) || ((maxDistance >= 0) && (value <= maxDistance * maxDistance))) {
+    return target;
+  }
+
+  const dist: float32 = sqrtf(value);
+
+  result.x = v.x + dx / dist * maxDistance;
+  result.y = v.y + dy / dist * maxDistance;
+  result.z = v.z + dz / dist * maxDistance;
+
+  return result;
+}
+
+// Calculate linear interpolation between two vectors
+export function vector3Lerp(v1: Vector3, v2: Vector3, amount: float32): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  result.x = v1.x + amount * (v2.x - v1.x);
+  result.y = v1.y + amount * (v2.y - v1.y);
+  result.z = v1.z + amount * (v2.z - v1.z);
+
+  return result;
+}
+
+// Calculate cubic hermite interpolation between two vectors and their tangents
+// as described in the GLTF 2.0 specification: https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#interpolation-cubic
+export function vector3CubicHermite(v1: Vector3, tangent1: Vector3, v2: Vector3, tangent2: Vector3, amount: float32): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  const amountPow2: float32 = amount * amount;
+  const amountPow3: float32 = amount * amount * amount;
+
+  result.x = (2 * amountPow3 - 3 * amountPow2 + 1) * v1.x + (amountPow3 - 2 * amountPow2 + amount) * tangent1.x + (-2 * amountPow3 + 3 * amountPow2) * v2.x + (amountPow3 - amountPow2) * tangent2.x;
+  result.y = (2 * amountPow3 - 3 * amountPow2 + 1) * v1.y + (amountPow3 - 2 * amountPow2 + amount) * tangent1.y + (-2 * amountPow3 + 3 * amountPow2) * v2.y + (amountPow3 - amountPow2) * tangent2.y;
+  result.z = (2 * amountPow3 - 3 * amountPow2 + 1) * v1.z + (amountPow3 - 2 * amountPow2 + amount) * tangent1.z + (-2 * amountPow3 + 3 * amountPow2) * v2.z + (amountPow3 - amountPow2) * tangent2.z;
+
+  return result;
+}
+
+// Calculate reflected vector to normal
+export function vector3Reflect(v: Vector3, normal: Vector3): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  // I is the original vector
+  // N is the normal of the incident plane
+  // R = I - (2*N*(DotProduct[I, N]))
+  const dotProduct: float32 = v.x * normal.x + v.y * normal.y + v.z * normal.z;
+
+  result.x = v.x - (2.0 * normal.x) * dotProduct;
+  result.y = v.y - (2.0 * normal.y) * dotProduct;
+  result.z = v.z - (2.0 * normal.z) * dotProduct;
+
+  return result;
+}
+
+// Get min value for each pair of components
+export function vector3Min(v1: Vector3, v2: Vector3): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  result.x = fminf(v1.x, v2.x);
+  result.y = fminf(v1.y, v2.y);
+  result.z = fminf(v1.z, v2.z);
+
+  return result;
+}
+
+// Get max value for each pair of components
+export function vector3Max(v1: Vector3, v2: Vector3): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  result.x = fmaxf(v1.x, v2.x);
+  result.y = fmaxf(v1.y, v2.y);
+  result.z = fmaxf(v1.z, v2.z);
+
+  return result;
+}
+
+// Compute barycenter coordinates (u, v, w) for point p with respect to triangle (a, b, c)
+// NOTE: Assumes P is on the plane of the triangle
+export function vector3Barycenter(p: Vector3, a: Vector3, b: Vector3, c: Vector3): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  // Vector3Subtract(b, a)
+  const v0 = Vector3 { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+  // Vector3Subtract(c, a)
+  const v1 = Vector3 { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
+  // Vector3Subtract(p, a)
+  const v2 = Vector3 { x: p.x - a.x, y: p.y - a.y, z: p.z - a.z };
+  // Vector3DotProduct(v0, v0)
+  const d00: float32 = v0.x * v0.x + v0.y * v0.y + v0.z * v0.z;
+  // Vector3DotProduct(v0, v1)
+  const d01: float32 = v0.x * v1.x + v0.y * v1.y + v0.z * v1.z;
+  // Vector3DotProduct(v1, v1)
+  const d11: float32 = v1.x * v1.x + v1.y * v1.y + v1.z * v1.z;
+  // Vector3DotProduct(v2, v0)
+  const d20: float32 = v2.x * v0.x + v2.y * v0.y + v2.z * v0.z;
+  // Vector3DotProduct(v2, v1)
+  const d21: float32 = v2.x * v1.x + v2.y * v1.y + v2.z * v1.z;
+
+  const denom: float32 = d00 * d11 - d01 * d01;
+
+  result.y = (d11 * d20 - d01 * d21) / denom;
+  result.z = (d00 * d21 - d01 * d20) / denom;
+  result.x = 1.0 - (result.z + result.y);
+
+  return result;
+}
+
+// Projects a Vector3 from screen space into object space
+// NOTE: Self-contained function, no other raymath functions are called
+export function vector3Unproject(source: Vector3, projection: Matrix, view: Matrix): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  // Calculate unprojected matrix (multiply view matrix by projection matrix) and invert it
+  const matViewProj = Matrix {
+    m0: view.m0 * projection.m0 + view.m1 * projection.m4 + view.m2 * projection.m8 + view.m3 * projection.m12,
+    m4: view.m0 * projection.m1 + view.m1 * projection.m5 + view.m2 * projection.m9 + view.m3 * projection.m13,
+    m8: view.m0 * projection.m2 + view.m1 * projection.m6 + view.m2 * projection.m10 + view.m3 * projection.m14,
+    m12: view.m0 * projection.m3 + view.m1 * projection.m7 + view.m2 * projection.m11 + view.m3 * projection.m15,
+    m1: view.m4 * projection.m0 + view.m5 * projection.m4 + view.m6 * projection.m8 + view.m7 * projection.m12,
+    m5: view.m4 * projection.m1 + view.m5 * projection.m5 + view.m6 * projection.m9 + view.m7 * projection.m13,
+    m9: view.m4 * projection.m2 + view.m5 * projection.m6 + view.m6 * projection.m10 + view.m7 * projection.m14,
+    m13: view.m4 * projection.m3 + view.m5 * projection.m7 + view.m6 * projection.m11 + view.m7 * projection.m15,
+    m2: view.m8 * projection.m0 + view.m9 * projection.m4 + view.m10 * projection.m8 + view.m11 * projection.m12,
+    m6: view.m8 * projection.m1 + view.m9 * projection.m5 + view.m10 * projection.m9 + view.m11 * projection.m13,
+    m10: view.m8 * projection.m2 + view.m9 * projection.m6 + view.m10 * projection.m10 + view.m11 * projection.m14,
+    m14: view.m8 * projection.m3 + view.m9 * projection.m7 + view.m10 * projection.m11 + view.m11 * projection.m15,
+    m3: view.m12 * projection.m0 + view.m13 * projection.m4 + view.m14 * projection.m8 + view.m15 * projection.m12,
+    m7: view.m12 * projection.m1 + view.m13 * projection.m5 + view.m14 * projection.m9 + view.m15 * projection.m13,
+    m11: view.m12 * projection.m2 + view.m13 * projection.m6 + view.m14 * projection.m10 + view.m15 * projection.m14,
+    m15: view.m12 * projection.m3 + view.m13 * projection.m7 + view.m14 * projection.m11 + view.m15 * projection.m15,
+  };
+
+  // Calculate inverted matrix -> MatrixInvert(matViewProj);
+  // Cache the matrix values (speed optimization)
+  const a00: float32 = matViewProj.m0;
+  const a01: float32 = matViewProj.m1;
+  const a02: float32 = matViewProj.m2;
+  const a03: float32 = matViewProj.m3;
+  const a10: float32 = matViewProj.m4;
+  const a11: float32 = matViewProj.m5;
+  const a12: float32 = matViewProj.m6;
+  const a13: float32 = matViewProj.m7;
+  const a20: float32 = matViewProj.m8;
+  const a21: float32 = matViewProj.m9;
+  const a22: float32 = matViewProj.m10;
+  const a23: float32 = matViewProj.m11;
+  const a30: float32 = matViewProj.m12;
+  const a31: float32 = matViewProj.m13;
+  const a32: float32 = matViewProj.m14;
+  const a33: float32 = matViewProj.m15;
+
+  const b00: float32 = a00 * a11 - a01 * a10;
+  const b01: float32 = a00 * a12 - a02 * a10;
+  const b02: float32 = a00 * a13 - a03 * a10;
+  const b03: float32 = a01 * a12 - a02 * a11;
+  const b04: float32 = a01 * a13 - a03 * a11;
+  const b05: float32 = a02 * a13 - a03 * a12;
+  const b06: float32 = a20 * a31 - a21 * a30;
+  const b07: float32 = a20 * a32 - a22 * a30;
+  const b08: float32 = a20 * a33 - a23 * a30;
+  const b09: float32 = a21 * a32 - a22 * a31;
+  const b10: float32 = a21 * a33 - a23 * a31;
+  const b11: float32 = a22 * a33 - a23 * a32;
+
+  // Calculate the invert determinant (inlined to avoid double-caching)
+  const invDet: float32 = 1.0 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
+
+  const matViewProjInv = Matrix {
+    m0: (a11 * b11 - a12 * b10 + a13 * b09) * invDet,
+    m4: (-a01 * b11 + a02 * b10 - a03 * b09) * invDet,
+    m8: (a31 * b05 - a32 * b04 + a33 * b03) * invDet,
+    m12: (-a21 * b05 + a22 * b04 - a23 * b03) * invDet,
+    m1: (-a10 * b11 + a12 * b08 - a13 * b07) * invDet,
+    m5: (a00 * b11 - a02 * b08 + a03 * b07) * invDet,
+    m9: (-a30 * b05 + a32 * b02 - a33 * b01) * invDet,
+    m13: (a20 * b05 - a22 * b02 + a23 * b01) * invDet,
+    m2: (a10 * b10 - a11 * b08 + a13 * b06) * invDet,
+    m6: (-a00 * b10 + a01 * b08 - a03 * b06) * invDet,
+    m10: (a30 * b04 - a31 * b02 + a33 * b00) * invDet,
+    m14: (-a20 * b04 + a21 * b02 - a23 * b00) * invDet,
+    m3: (-a10 * b09 + a11 * b07 - a12 * b06) * invDet,
+    m7: (a00 * b09 - a01 * b07 + a02 * b06) * invDet,
+    m11: (-a30 * b03 + a31 * b01 - a32 * b00) * invDet,
+    m15: (a20 * b03 - a21 * b01 + a22 * b00) * invDet,
+  };
+
+  // Create quaternion from source point
+  const quat = Quaternion { x: source.x, y: source.y, z: source.z, w: 1.0 };
+
+  // Multiply quat point by unprojected matrix
+  const qtransformed = Quaternion { x: matViewProjInv.m0 * quat.x + matViewProjInv.m4 * quat.y + matViewProjInv.m8 * quat.z + matViewProjInv.m12 * quat.w, y: matViewProjInv.m1 * quat.x + matViewProjInv.m5 * quat.y + matViewProjInv.m9 * quat.z + matViewProjInv.m13 * quat.w, z: matViewProjInv.m2 * quat.x + matViewProjInv.m6 * quat.y + matViewProjInv.m10 * quat.z + matViewProjInv.m14 * quat.w, w: matViewProjInv.m3 * quat.x + matViewProjInv.m7 * quat.y + matViewProjInv.m11 * quat.z + matViewProjInv.m15 * quat.w };
+
+  // Normalized world points in vectors
+  result.x = qtransformed.x / qtransformed.w;
+  result.y = qtransformed.y / qtransformed.w;
+  result.z = qtransformed.z / qtransformed.w;
+
+  return result;
+}
+
+// Get a vector's components as a slice: x, y, z
+export function vector3ToFloatV(v: Vector3): float32[] {
+  return [v.x, v.y, v.z];
+}
+
+// Invert the given vector
+export function vector3Invert(v: Vector3): Vector3 {
+  return Vector3 { x: 1.0 / v.x, y: 1.0 / v.y, z: 1.0 / v.z };
+}
+
+// Clamp the components of the vector between
+// min and max values specified by the given vectors
+export function vector3Clamp(v: Vector3, min: Vector3, max: Vector3): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  result.x = fminf(max.x, fmaxf(min.x, v.x));
+  result.y = fminf(max.y, fmaxf(min.y, v.y));
+  result.z = fminf(max.z, fmaxf(min.z, v.z));
+
+  return result;
+}
+
+// Clamp the magnitude of the vector between two values
+export function vector3ClampValue(v: Vector3, min: float32, max: float32): Vector3 {
+  let result: Vector3 = v;
+
+  let length: float32 = (v.x * v.x) + (v.y * v.y) + (v.z * v.z);
+  if (length > 0.0) {
+    length = sqrtf(length);
+
+    // By default, 1 as the neutral element
+    let scale: float32 = 1;
+    if (length < min) {
+      scale = min / length;
+    } else if (length > max) {
+      scale = max / length;
+    }
+
+    result.x = v.x * scale;
+    result.y = v.y * scale;
+    result.z = v.z * scale;
+  }
+
+  return result;
+}
+
+// Check whether two given vectors are almost equal
+export function vector3Equals(p: Vector3, q: Vector3): boolean {
+  return ((fabsf(p.x - q.x)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.x), fabsf(q.x))))) && ((fabsf(p.y - q.y)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.y), fabsf(q.y))))) && ((fabsf(p.z - q.z)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.z), fabsf(q.z)))));
+}
+
+// Compute the direction of a refracted ray
+// v: normalized direction of the incoming ray
+// n: normalized normal vector of the interface of two optical media
+// r: ratio of the refractive index of the medium from where the ray comes
+// to the refractive index of the medium on the other side of the surface
+export function vector3Refract(v: Vector3, n: Vector3, r: float32): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  const dot: float32 = v.x * n.x + v.y * n.y + v.z * n.z;
+  let d: float32 = 1.0 - r * r * (1.0 - dot * dot);
+
+  if (d >= 0.0) {
+    d = sqrtf(d);
+    v.x = r * v.x - (r * dot + d) * n.x;
+    v.y = r * v.y - (r * dot + d) * n.y;
+    v.z = r * v.z - (r * dot + d) * n.z;
+
+    result = v;
+  }
+
+  return result;
+}
+
+// Module Functions Definition - Vector4 math
+// Get  vector zero
+export function vector4Zero(): Vector4 {
+  return Vector4 { x: 0.0, y: 0.0, z: 0.0, w: 0.0 };
+}
+
+// Get vector one
+export function vector4One(): Vector4 {
+  return Vector4 { x: 1.0, y: 1.0, z: 1.0, w: 1.0 };
+}
+
+// Add two vectors
+export function vector4Add(v1: Vector4, v2: Vector4): Vector4 {
+  return Vector4 { x: v1.x + v2.x, y: v1.y + v2.y, z: v1.z + v2.z, w: v1.w + v2.w };
+}
+
+// Add value to vector components
+export function vector4AddValue(v: Vector4, add: float32): Vector4 {
+  return Vector4 { x: v.x + add, y: v.y + add, z: v.z + add, w: v.w + add };
+}
+
+// Substract vectors
+export function vector4Subtract(v1: Vector4, v2: Vector4): Vector4 {
+  return Vector4 { x: v1.x - v2.x, y: v1.y - v2.y, z: v1.z - v2.z, w: v1.w - v2.w };
+}
+
+// Substract value from vector components
+export function vector4SubtractValue(v: Vector4, add: float32): Vector4 {
+  return Vector4 { x: v.x - add, y: v.y - add, z: v.z - add, w: v.w - add };
+}
+
+// Vector length
+export function vector4Length(v: Vector4): float32 {
+  return sqrtf((v.x * v.x) + (v.y * v.y) + (v.z * v.z) + (v.w * v.w));
+}
+
+// Vector square length
+export function vector4LengthSqr(v: Vector4): float32 {
+  return (v.x * v.x) + (v.y * v.y) + (v.z * v.z) + (v.w * v.w);
+}
+
+// Vectors dot product
+export function vector4DotProduct(v1: Vector4, v2: Vector4): float32 {
+  return v1.x * v2.x + v1.y * v2.y + v1.z * v2.z + v1.w * v2.w;
+}
+
+// Calculate distance between two vectors
+export function vector4Distance(v1: Vector4, v2: Vector4): float32 {
+  return sqrtf( (v1.x - v2.x) * (v1.x - v2.x) + (v1.y - v2.y) * (v1.y - v2.y) + (v1.z - v2.z) * (v1.z - v2.z) + (v1.w - v2.w) * (v1.w - v2.w));
+}
+
+// Calculate square distance between two vectors
+export function vector4DistanceSqr(v1: Vector4, v2: Vector4): float32 {
+  return (v1.x - v2.x) * (v1.x - v2.x) + (v1.y - v2.y) * (v1.y - v2.y) + (v1.z - v2.z) * (v1.z - v2.z) + (v1.w - v2.w) * (v1.w - v2.w);
+}
+
+// Scale vector components by value (multiply)
+export function vector4Scale(v: Vector4, scale: float32): Vector4 {
+  return Vector4 { x: v.x * scale, y: v.y * scale, z: v.z * scale, w: v.w * scale };
+}
+
+// Multiply vector by vector
+export function vector4Multiply(v1: Vector4, v2: Vector4): Vector4 {
+  return Vector4 { x: v1.x * v2.x, y: v1.y * v2.y, z: v1.z * v2.z, w: v1.w * v2.w };
+}
+
+// Negate vector
+export function vector4Negate(v: Vector4): Vector4 {
+  return Vector4 { x: -v.x, y: -v.y, z: -v.z, w: -v.w };
+}
+
+// Divide vector by vector
+export function vector4Divide(v1: Vector4, v2: Vector4): Vector4 {
+  return Vector4 { x: v1.x / v2.x, y: v1.y / v2.y, z: v1.z / v2.z, w: v1.w / v2.w };
+}
+
+// Normalize provided vector
+export function vector4Normalize(v: Vector4): Vector4 {
+  let result = Vector4 { x: 0, y: 0, z: 0, w: 0 };
+  const length: float32 = sqrtf((v.x * v.x) + (v.y * v.y) + (v.z * v.z) + (v.w * v.w));
+
+  if (length > 0) {
+    const ilength: float32 = 1.0 / length;
+    result.x = v.x * ilength;
+    result.y = v.y * ilength;
+    result.z = v.z * ilength;
+    result.w = v.w * ilength;
+  }
+
+  return result;
+}
+
+// Get min value for each pair of components
+export function vector4Min(v1: Vector4, v2: Vector4): Vector4 {
+  let result = Vector4 { x: 0, y: 0, z: 0, w: 0 };
+
+  result.x = fminf(v1.x, v2.x);
+  result.y = fminf(v1.y, v2.y);
+  result.z = fminf(v1.z, v2.z);
+  result.w = fminf(v1.w, v2.w);
+
+  return result;
+}
+
+// Get max value for each pair of components
+export function vector4Max(v1: Vector4, v2: Vector4): Vector4 {
+  let result = Vector4 { x: 0, y: 0, z: 0, w: 0 };
+
+  result.x = fmaxf(v1.x, v2.x);
+  result.y = fmaxf(v1.y, v2.y);
+  result.z = fmaxf(v1.z, v2.z);
+  result.w = fmaxf(v1.w, v2.w);
+
+  return result;
+}
+
+// Calculate linear interpolation between two vectors
+export function vector4Lerp(v1: Vector4, v2: Vector4, amount: float32): Vector4 {
+  let result = Vector4 { x: 0, y: 0, z: 0, w: 0 };
+
+  result.x = v1.x + amount * (v2.x - v1.x);
+  result.y = v1.y + amount * (v2.y - v1.y);
+  result.z = v1.z + amount * (v2.z - v1.z);
+  result.w = v1.w + amount * (v2.w - v1.w);
+
+  return result;
+}
+
+// Move Vector towards target
+export function vector4MoveTowards(v: Vector4, target: Vector4, maxDistance: float32): Vector4 {
+  let result = Vector4 { x: 0, y: 0, z: 0, w: 0 };
+
+  const dx: float32 = target.x - v.x;
+  const dy: float32 = target.y - v.y;
+  const dz: float32 = target.z - v.z;
+  const dw: float32 = target.w - v.w;
+  const value: float32 = (dx * dx) + (dy * dy) + (dz * dz) + (dw * dw);
+
+  if ((value == 0) || ((maxDistance >= 0) && (value <= maxDistance * maxDistance))) {
+    return target;
+  }
+
+  const dist: float32 = sqrtf(value);
+
+  result.x = v.x + dx / dist * maxDistance;
+  result.y = v.y + dy / dist * maxDistance;
+  result.z = v.z + dz / dist * maxDistance;
+  result.w = v.w + dw / dist * maxDistance;
+
+  return result;
+}
+
+// Invert the given vector
+export function vector4Invert(v: Vector4): Vector4 {
+  return Vector4 { x: 1.0 / v.x, y: 1.0 / v.y, z: 1.0 / v.z, w: 1.0 / v.w };
+}
+
+// Check whether two given vectors are almost equal
+export function vector4Equals(p: Vector4, q: Vector4): boolean {
+  return ((fabsf(p.x - q.x)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.x), fabsf(q.x))))) && ((fabsf(p.y - q.y)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.y), fabsf(q.y))))) && ((fabsf(p.z - q.z)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.z), fabsf(q.z))))) && ((fabsf(p.w - q.w)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.w), fabsf(q.w)))));
+}
+
+// Matrix math
+
+// Compute matrix determinant
+export function matrixDeterminant(mat: Matrix): float32 {
+  let result: float32 = 0.0;
+  // Using Laplace expansion (https://en.wikipedia.org/wiki/Laplace_expansion),
+  // previous operation can be simplified to 40 multiplications, decreasing matrix
+  // size from 4x4 to 2x2 using minors
+  // Cache the matrix values (speed optimization)
+  const m0: float32 = mat.m0;
+  const m1: float32 = mat.m1;
+  const m2: float32 = mat.m2;
+  const m3: float32 = mat.m3;
+  const m4: float32 = mat.m4;
+  const m5: float32 = mat.m5;
+  const m6: float32 = mat.m6;
+  const m7: float32 = mat.m7;
+  const m8: float32 = mat.m8;
+  const m9: float32 = mat.m9;
+  const m10: float32 = mat.m10;
+  const m11: float32 = mat.m11;
+  const m12: float32 = mat.m12;
+  const m13: float32 = mat.m13;
+  const m14: float32 = mat.m14;
+  const m15: float32 = mat.m15;
+
+  result = m0 * ((m5 * (m10 * m15 - m11 * m14) - m9 * (m6 * m15 - m7 * m14) + m13 * (m6 * m11 - m7 * m10))) - m4 * ((m1 * (m10 * m15 - m11 * m14) - m9 * (m2 * m15 - m3 * m14) + m13 * (m2 * m11 - m3 * m10))) + m8 * ((m1 * (m6 * m15 - m7 * m14) - m5 * (m2 * m15 - m3 * m14) + m13 * (m2 * m7 - m3 * m6))) - m12 * ((m1 * (m6 * m11 - m7 * m10) - m5 * (m2 * m11 - m3 * m10) + m9 * (m2 * m7 - m3 * m6)));
+
+  return result;
+}
+
+// Get the trace of the matrix (sum of the values along the diagonal)
+export function matrixTrace(mat: Matrix): float32 {
+  return mat.m0 + mat.m5 + mat.m10 + mat.m15;
+}
+
+// Transposes provided matrix
+export function matrixTranspose(mat: Matrix): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  result.m0 = mat.m0;
+  result.m1 = mat.m4;
+  result.m2 = mat.m8;
+  result.m3 = mat.m12;
+  result.m4 = mat.m1;
+  result.m5 = mat.m5;
+  result.m6 = mat.m9;
+  result.m7 = mat.m13;
+  result.m8 = mat.m2;
+  result.m9 = mat.m6;
+  result.m10 = mat.m10;
+  result.m11 = mat.m14;
+  result.m12 = mat.m3;
+  result.m13 = mat.m7;
+  result.m14 = mat.m11;
+  result.m15 = mat.m15;
+
+  return result;
+}
+
+// Invert provided matrix
+export function matrixInvert(mat: Matrix): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  // Cache the matrix values (speed optimization)
+  const a00: float32 = mat.m0;
+  const a01: float32 = mat.m1;
+  const a02: float32 = mat.m2;
+  const a03: float32 = mat.m3;
+  const a10: float32 = mat.m4;
+  const a11: float32 = mat.m5;
+  const a12: float32 = mat.m6;
+  const a13: float32 = mat.m7;
+  const a20: float32 = mat.m8;
+  const a21: float32 = mat.m9;
+  const a22: float32 = mat.m10;
+  const a23: float32 = mat.m11;
+  const a30: float32 = mat.m12;
+  const a31: float32 = mat.m13;
+  const a32: float32 = mat.m14;
+  const a33: float32 = mat.m15;
+
+  const b00: float32 = a00 * a11 - a01 * a10;
+  const b01: float32 = a00 * a12 - a02 * a10;
+  const b02: float32 = a00 * a13 - a03 * a10;
+  const b03: float32 = a01 * a12 - a02 * a11;
+  const b04: float32 = a01 * a13 - a03 * a11;
+  const b05: float32 = a02 * a13 - a03 * a12;
+  const b06: float32 = a20 * a31 - a21 * a30;
+  const b07: float32 = a20 * a32 - a22 * a30;
+  const b08: float32 = a20 * a33 - a23 * a30;
+  const b09: float32 = a21 * a32 - a22 * a31;
+  const b10: float32 = a21 * a33 - a23 * a31;
+  const b11: float32 = a22 * a33 - a23 * a32;
+
+  // Calculate the invert determinant (inlined to avoid double-caching)
+  const invDet: float32 = 1.0 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
+
+  result.m0 = (a11 * b11 - a12 * b10 + a13 * b09) * invDet;
+  result.m1 = (-a01 * b11 + a02 * b10 - a03 * b09) * invDet;
+  result.m2 = (a31 * b05 - a32 * b04 + a33 * b03) * invDet;
+  result.m3 = (-a21 * b05 + a22 * b04 - a23 * b03) * invDet;
+  result.m4 = (-a10 * b11 + a12 * b08 - a13 * b07) * invDet;
+  result.m5 = (a00 * b11 - a02 * b08 + a03 * b07) * invDet;
+  result.m6 = (-a30 * b05 + a32 * b02 - a33 * b01) * invDet;
+  result.m7 = (a20 * b05 - a22 * b02 + a23 * b01) * invDet;
+  result.m8 = (a10 * b10 - a11 * b08 + a13 * b06) * invDet;
+  result.m9 = (-a00 * b10 + a01 * b08 - a03 * b06) * invDet;
+  result.m10 = (a30 * b04 - a31 * b02 + a33 * b00) * invDet;
+  result.m11 = (-a20 * b04 + a21 * b02 - a23 * b00) * invDet;
+  result.m12 = (-a10 * b09 + a11 * b07 - a12 * b06) * invDet;
+  result.m13 = (a00 * b09 - a01 * b07 + a02 * b06) * invDet;
+  result.m14 = (-a30 * b03 + a31 * b01 - a32 * b00) * invDet;
+  result.m15 = (a20 * b03 - a21 * b01 + a22 * b00) * invDet;
+
+  return result;
+}
+
+// Get identity matrix
+export function matrixIdentity(): Matrix {
+  return Matrix {
+    m0: 1.0, m4: 0.0, m8: 0.0, m12: 0.0,
+    m1: 0.0, m5: 1.0, m9: 0.0, m13: 0.0,
+    m2: 0.0, m6: 0.0, m10: 1.0, m14: 0.0,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+}
+
+// Add two matrices
+export function matrixAdd(left: Matrix, right: Matrix): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  result.m0 = left.m0 + right.m0;
+  result.m1 = left.m1 + right.m1;
+  result.m2 = left.m2 + right.m2;
+  result.m3 = left.m3 + right.m3;
+  result.m4 = left.m4 + right.m4;
+  result.m5 = left.m5 + right.m5;
+  result.m6 = left.m6 + right.m6;
+  result.m7 = left.m7 + right.m7;
+  result.m8 = left.m8 + right.m8;
+  result.m9 = left.m9 + right.m9;
+  result.m10 = left.m10 + right.m10;
+  result.m11 = left.m11 + right.m11;
+  result.m12 = left.m12 + right.m12;
+  result.m13 = left.m13 + right.m13;
+  result.m14 = left.m14 + right.m14;
+  result.m15 = left.m15 + right.m15;
+
+  return result;
+}
+
+// Subtract two matrices (left - right)
+export function matrixSubtract(left: Matrix, right: Matrix): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  result.m0 = left.m0 - right.m0;
+  result.m1 = left.m1 - right.m1;
+  result.m2 = left.m2 - right.m2;
+  result.m3 = left.m3 - right.m3;
+  result.m4 = left.m4 - right.m4;
+  result.m5 = left.m5 - right.m5;
+  result.m6 = left.m6 - right.m6;
+  result.m7 = left.m7 - right.m7;
+  result.m8 = left.m8 - right.m8;
+  result.m9 = left.m9 - right.m9;
+  result.m10 = left.m10 - right.m10;
+  result.m11 = left.m11 - right.m11;
+  result.m12 = left.m12 - right.m12;
+  result.m13 = left.m13 - right.m13;
+  result.m14 = left.m14 - right.m14;
+  result.m15 = left.m15 - right.m15;
+
+  return result;
+}
+
+// Get two matrix multiplication
+// NOTE: When multiplying matrices... the order matters!
+export function matrixMultiply(left: Matrix, right: Matrix): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  result.m0 = left.m0 * right.m0 + left.m1 * right.m4 + left.m2 * right.m8 + left.m3 * right.m12;
+  result.m1 = left.m0 * right.m1 + left.m1 * right.m5 + left.m2 * right.m9 + left.m3 * right.m13;
+  result.m2 = left.m0 * right.m2 + left.m1 * right.m6 + left.m2 * right.m10 + left.m3 * right.m14;
+  result.m3 = left.m0 * right.m3 + left.m1 * right.m7 + left.m2 * right.m11 + left.m3 * right.m15;
+  result.m4 = left.m4 * right.m0 + left.m5 * right.m4 + left.m6 * right.m8 + left.m7 * right.m12;
+  result.m5 = left.m4 * right.m1 + left.m5 * right.m5 + left.m6 * right.m9 + left.m7 * right.m13;
+  result.m6 = left.m4 * right.m2 + left.m5 * right.m6 + left.m6 * right.m10 + left.m7 * right.m14;
+  result.m7 = left.m4 * right.m3 + left.m5 * right.m7 + left.m6 * right.m11 + left.m7 * right.m15;
+  result.m8 = left.m8 * right.m0 + left.m9 * right.m4 + left.m10 * right.m8 + left.m11 * right.m12;
+  result.m9 = left.m8 * right.m1 + left.m9 * right.m5 + left.m10 * right.m9 + left.m11 * right.m13;
+  result.m10 = left.m8 * right.m2 + left.m9 * right.m6 + left.m10 * right.m10 + left.m11 * right.m14;
+  result.m11 = left.m8 * right.m3 + left.m9 * right.m7 + left.m10 * right.m11 + left.m11 * right.m15;
+  result.m12 = left.m12 * right.m0 + left.m13 * right.m4 + left.m14 * right.m8 + left.m15 * right.m12;
+  result.m13 = left.m12 * right.m1 + left.m13 * right.m5 + left.m14 * right.m9 + left.m15 * right.m13;
+  result.m14 = left.m12 * right.m2 + left.m13 * right.m6 + left.m14 * right.m10 + left.m15 * right.m14;
+  result.m15 = left.m12 * right.m3 + left.m13 * right.m7 + left.m14 * right.m11 + left.m15 * right.m15;
+
+  return result;
+}
+
+// Multiply matrix components by value
+export function matrixMultiplyValue(left: Matrix, value: float32): Matrix {
+  return Matrix {
+    m0: left.m0 * value, m4: left.m4 * value, m8: left.m8 * value, m12: left.m12 * value,
+    m1: left.m1 * value, m5: left.m5 * value, m9: left.m9 * value, m13: left.m13 * value,
+    m2: left.m2 * value, m6: left.m6 * value, m10: left.m10 * value, m14: left.m14 * value,
+    m3: left.m3 * value, m7: left.m7 * value, m11: left.m11 * value, m15: left.m15 * value,
+  };
+}
+
+// Get translation matrix
+export function matrixTranslate(x: float32, y: float32, z: float32): Matrix {
+  return Matrix {
+    m0: 1.0, m4: 0.0, m8: 0.0, m12: x,
+    m1: 0.0, m5: 1.0, m9: 0.0, m13: y,
+    m2: 0.0, m6: 0.0, m10: 1.0, m14: z,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+}
+
+// Create rotation matrix from axis and angle
+// NOTE: Angle should be provided in radians
+export function matrixRotate(axis: Vector3, angle: float32): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  let x: float32 = axis.x;
+  let y: float32 = axis.y;
+  let z: float32 = axis.z;
+
+  const lengthSquared: float32 = x * x + y * y + z * z;
+
+  if ((lengthSquared != 1.0) && (lengthSquared != 0.0)) {
+    const ilength: float32 = 1.0 / sqrtf(lengthSquared);
+    x *= ilength;
+    y *= ilength;
+    z *= ilength;
+  }
+
+  const sinres: float32 = sinf(angle);
+  const cosres: float32 = cosf(angle);
+  const t: float32 = 1.0 - cosres;
+
+  result.m0 = x * x * t + cosres;
+  result.m1 = y * x * t + z * sinres;
+  result.m2 = z * x * t - y * sinres;
+  result.m3 = 0.0;
+
+  result.m4 = x * y * t - z * sinres;
+  result.m5 = y * y * t + cosres;
+  result.m6 = z * y * t + x * sinres;
+  result.m7 = 0.0;
+
+  result.m8 = x * z * t + y * sinres;
+  result.m9 = y * z * t - x * sinres;
+  result.m10 = z * z * t + cosres;
+  result.m11 = 0.0;
+
+  result.m12 = 0.0;
+  result.m13 = 0.0;
+  result.m14 = 0.0;
+  result.m15 = 1.0;
+
+  return result;
+}
+
+// Get x-rotation matrix
+// NOTE: Angle must be provided in radians
+export function matrixRotateX(angle: float32): Matrix {
+  // MatrixIdentity()
+  let result = Matrix {
+    m0: 1.0, m4: 0.0, m8: 0.0, m12: 0.0,
+    m1: 0.0, m5: 1.0, m9: 0.0, m13: 0.0,
+    m2: 0.0, m6: 0.0, m10: 1.0, m14: 0.0,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+
+  const cosres: float32 = cosf(angle);
+  const sinres: float32 = sinf(angle);
+
+  result.m5 = cosres;
+  result.m6 = sinres;
+  result.m9 = -sinres;
+  result.m10 = cosres;
+
+  return result;
+}
+
+// Get y-rotation matrix
+// NOTE: Angle must be provided in radians
+export function matrixRotateY(angle: float32): Matrix {
+  // MatrixIdentity()
+  let result = Matrix {
+    m0: 1.0, m4: 0.0, m8: 0.0, m12: 0.0,
+    m1: 0.0, m5: 1.0, m9: 0.0, m13: 0.0,
+    m2: 0.0, m6: 0.0, m10: 1.0, m14: 0.0,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+
+  const cosres: float32 = cosf(angle);
+  const sinres: float32 = sinf(angle);
+
+  result.m0 = cosres;
+  result.m2 = -sinres;
+  result.m8 = sinres;
+  result.m10 = cosres;
+
+  return result;
+}
+
+// Get z-rotation matrix
+// NOTE: Angle must be provided in radians
+export function matrixRotateZ(angle: float32): Matrix {
+  // MatrixIdentity()
+  let result = Matrix {
+    m0: 1.0, m4: 0.0, m8: 0.0, m12: 0.0,
+    m1: 0.0, m5: 1.0, m9: 0.0, m13: 0.0,
+    m2: 0.0, m6: 0.0, m10: 1.0, m14: 0.0,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+
+  const cosres: float32 = cosf(angle);
+  const sinres: float32 = sinf(angle);
+
+  result.m0 = cosres;
+  result.m1 = sinres;
+  result.m4 = -sinres;
+  result.m5 = cosres;
+
+  return result;
+}
+
+// Get xyz-rotation matrix
+// NOTE: Angle must be provided in radians
+export function matrixRotateXYZ(angle: Vector3): Matrix {
+  // MatrixIdentity()
+  let result = Matrix {
+    m0: 1.0, m4: 0.0, m8: 0.0, m12: 0.0,
+    m1: 0.0, m5: 1.0, m9: 0.0, m13: 0.0,
+    m2: 0.0, m6: 0.0, m10: 1.0, m14: 0.0,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+
+  const cosz: float32 = cosf(-angle.z);
+  const sinz: float32 = sinf(-angle.z);
+  const cosy: float32 = cosf(-angle.y);
+  const siny: float32 = sinf(-angle.y);
+  const cosx: float32 = cosf(-angle.x);
+  const sinx: float32 = sinf(-angle.x);
+
+  result.m0 = cosz * cosy;
+  result.m1 = (cosz * siny * sinx) - (sinz * cosx);
+  result.m2 = (cosz * siny * cosx) + (sinz * sinx);
+
+  result.m4 = sinz * cosy;
+  result.m5 = (sinz * siny * sinx) + (cosz * cosx);
+  result.m6 = (sinz * siny * cosx) - (cosz * sinx);
+
+  result.m8 = -siny;
+  result.m9 = cosy * sinx;
+  result.m10 = cosy * cosx;
+
+  return result;
+}
+
+// Get zyx-rotation matrix
+// NOTE: Angle must be provided in radians
+export function matrixRotateZYX(angle: Vector3): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  const cz: float32 = cosf(angle.z);
+  const sz: float32 = sinf(angle.z);
+  const cy: float32 = cosf(angle.y);
+  const sy: float32 = sinf(angle.y);
+  const cx: float32 = cosf(angle.x);
+  const sx: float32 = sinf(angle.x);
+
+  result.m0 = cz * cy;
+  result.m4 = cz * sy * sx - cx * sz;
+  result.m8 = sz * sx + cz * cx * sy;
+  result.m12 = 0;
+
+  result.m1 = cy * sz;
+  result.m5 = cz * cx + sz * sy * sx;
+  result.m9 = cx * sz * sy - cz * sx;
+  result.m13 = 0;
+
+  result.m2 = -sy;
+  result.m6 = cy * sx;
+  result.m10 = cy * cx;
+  result.m14 = 0;
+
+  result.m3 = 0;
+  result.m7 = 0;
+  result.m11 = 0;
+  result.m15 = 1;
+
+  return result;
+}
+
+// Get scaling matrix
+export function matrixScale(x: float32, y: float32, z: float32): Matrix {
+  return Matrix {
+    m0: x, m4: 0.0, m8: 0.0, m12: 0.0,
+    m1: 0.0, m5: y, m9: 0.0, m13: 0.0,
+    m2: 0.0, m6: 0.0, m10: z, m14: 0.0,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+}
+
+// Get perspective projection matrix
+export function matrixFrustum(left: float64, right: float64, bottom: float64, top: float64, nearPlane: float64, farPlane: float64): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  const rl: float32 = float32(right - left);
+  const tb: float32 = float32(top - bottom);
+  const fn: float32 = float32(farPlane - nearPlane);
+
+  result.m0 = (float32(nearPlane) * 2.0) / rl;
+  result.m1 = 0.0;
+  result.m2 = 0.0;
+  result.m3 = 0.0;
+
+  result.m4 = 0.0;
+  result.m5 = (float32(nearPlane) * 2.0) / tb;
+  result.m6 = 0.0;
+  result.m7 = 0.0;
+
+  result.m8 = (float32(right) + float32(left)) / rl;
+  result.m9 = (float32(top) + float32(bottom)) / tb;
+  result.m10 = -(float32(farPlane) + float32(nearPlane)) / fn;
+  result.m11 = -1.0;
+
+  result.m12 = 0.0;
+  result.m13 = 0.0;
+  result.m14 = -(float32(farPlane) * float32(nearPlane) * 2.0) / fn;
+  result.m15 = 0.0;
+
+  return result;
+}
+
+// Get perspective projection matrix
+// NOTE: Fovy angle must be provided in radians
+export function matrixPerspective(fovY: float64, aspect: float64, nearPlane: float64, farPlane: float64): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  const top: float64 = nearPlane * math.Tan(fovY * 0.5);
+  const bottom: float64 = -top;
+  const right: float64 = top * aspect;
+  const left: float64 = -right;
+
+  // MatrixFrustum(-right, right, -top, top, near, far);
+  const rl: float32 = float32(right - left);
+  const tb: float32 = float32(top - bottom);
+  const fn: float32 = float32(farPlane - nearPlane);
+
+  result.m0 = (float32(nearPlane) * 2.0) / rl;
+  result.m5 = (float32(nearPlane) * 2.0) / tb;
+  result.m8 = (float32(right) + float32(left)) / rl;
+  result.m9 = (float32(top) + float32(bottom)) / tb;
+  result.m10 = -(float32(farPlane) + float32(nearPlane)) / fn;
+  result.m11 = -1.0;
+  result.m14 = -(float32(farPlane) * float32(nearPlane) * 2.0) / fn;
+
+  return result;
+}
+
+// Get orthographic projection matrix
+export function matrixOrtho(left: float64, right: float64, bottom: float64, top: float64, nearPlane: float64, farPlane: float64): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  const rl: float32 = float32(right - left);
+  const tb: float32 = float32(top - bottom);
+  const fn: float32 = float32(farPlane - nearPlane);
+
+  result.m0 = 2.0 / rl;
+  result.m1 = 0.0;
+  result.m2 = 0.0;
+  result.m3 = 0.0;
+  result.m4 = 0.0;
+  result.m5 = 2.0 / tb;
+  result.m6 = 0.0;
+  result.m7 = 0.0;
+  result.m8 = 0.0;
+  result.m9 = 0.0;
+  result.m10 = -2.0 / fn;
+  result.m11 = 0.0;
+  result.m12 = -(float32(left) + float32(right)) / rl;
+  result.m13 = -(float32(top) + float32(bottom)) / tb;
+  result.m14 = -(float32(farPlane) + float32(nearPlane)) / fn;
+  result.m15 = 1.0;
+
+  return result;
+}
+
+// Get camera look-at matrix (view matrix)
+export function matrixLookAt(eye: Vector3, target: Vector3, up: Vector3): Matrix {
+  let result = Matrix {
+    m0: 0, m4: 0, m8: 0, m12: 0,
+    m1: 0, m5: 0, m9: 0, m13: 0,
+    m2: 0, m6: 0, m10: 0, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 0,
+  };
+
+  let length: float32 = 0.0;
+  let ilength: float32 = 0.0;
+
+  // Vector3Subtract(eye, target)
+  let vz = Vector3 { x: eye.x - target.x, y: eye.y - target.y, z: eye.z - target.z };
+
+  // Vector3Normalize(vz)
+  let v: Vector3 = vz;
+  length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+  if (length == 0.0) {
+    length = 1.0;
+  }
+  ilength = 1.0 / length;
+  vz.x *= ilength;
+  vz.y *= ilength;
+  vz.z *= ilength;
+
+  // Vector3CrossProduct(up, vz)
+  let vx = Vector3 { x: up.y * vz.z - up.z * vz.y, y: up.z * vz.x - up.x * vz.z, z: up.x * vz.y - up.y * vz.x };
+
+  // Vector3Normalize(x)
+  v = vx;
+  length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+  if (length == 0.0) {
+    length = 1.0;
+  }
+  ilength = 1.0 / length;
+  vx.x *= ilength;
+  vx.y *= ilength;
+  vx.z *= ilength;
+
+  // Vector3CrossProduct(vz, vx)
+  const vy = Vector3 { x: vz.y * vx.z - vz.z * vx.y, y: vz.z * vx.x - vz.x * vx.z, z: vz.x * vx.y - vz.y * vx.x };
+
+  result.m0 = vx.x;
+  result.m1 = vy.x;
+  result.m2 = vz.x;
+  result.m3 = 0.0;
+  result.m4 = vx.y;
+  result.m5 = vy.y;
+  result.m6 = vz.y;
+  result.m7 = 0.0;
+  result.m8 = vx.z;
+  result.m9 = vy.z;
+  result.m10 = vz.z;
+  result.m11 = 0.0;
+  // Vector3DotProduct(vx, eye)
+  result.m12 = -(vx.x * eye.x + vx.y * eye.y + vx.z * eye.z);
+  // Vector3DotProduct(vy, eye)
+  result.m13 = -(vy.x * eye.x + vy.y * eye.y + vy.z * eye.z);
+  // Vector3DotProduct(vz, eye)
+  result.m14 = -(vz.x * eye.x + vz.y * eye.y + vz.z * eye.z);
+  result.m15 = 1.0;
+
+  return result;
+}
+
+// Get a matrix's values as a slice in column-major order: m0, m1, ..., m15
+export function matrixToFloatV(mat: Matrix): float32[] {
+  return [
+    mat.m0, mat.m1, mat.m2, mat.m3,
+    mat.m4, mat.m5, mat.m6, mat.m7,
+    mat.m8, mat.m9, mat.m10, mat.m11,
+    mat.m12, mat.m13, mat.m14, mat.m15,
+  ];
+}
+
+// Quaternion math
+
+// Add two quaternions
+export function quaternionAdd(q1: Quaternion, q2: Quaternion): Quaternion {
+  return Quaternion { x: q1.x + q2.x, y: q1.y + q2.y, z: q1.z + q2.z, w: q1.w + q2.w };
+}
+
+// Add quaternion and float value
+export function quaternionAddValue(q: Quaternion, add: float32): Quaternion {
+  return Quaternion { x: q.x + add, y: q.y + add, z: q.z + add, w: q.w + add };
+}
+
+// Subtract two quaternions
+export function quaternionSubtract(q1: Quaternion, q2: Quaternion): Quaternion {
+  return Quaternion { x: q1.x - q2.x, y: q1.y - q2.y, z: q1.z - q2.z, w: q1.w - q2.w };
+}
+
+// Subtract quaternion and float value
+export function quaternionSubtractValue(q: Quaternion, sub: float32): Quaternion {
+  return Quaternion { x: q.x - sub, y: q.y - sub, z: q.z - sub, w: q.w - sub };
+}
+
+// Get identity quaternion
+export function quaternionIdentity(): Quaternion {
+  return Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 1.0 };
+}
+
+// Computes the length of a quaternion
+export function quaternionLength(q: Quaternion): float32 {
+  return sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+}
+
+// Normalize provided quaternion
+export function quaternionNormalize(q: Quaternion): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  let length: float32 = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+  if (length == 0.0) {
+    length = 1.0;
+  }
+  const ilength: float32 = 1.0 / length;
+
+  result.x = q.x * ilength;
+  result.y = q.y * ilength;
+  result.z = q.z * ilength;
+  result.w = q.w * ilength;
+
+  return result;
+}
+
+// Invert provided quaternion
+export function quaternionInvert(q: Quaternion): Quaternion {
+  let result: Quaternion = q;
+
+  const lengthSq: float32 = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+
+  if (lengthSq != 0.0) {
+    const invLength: float32 = 1.0 / lengthSq;
+
+    result.x *= -invLength;
+    result.y *= -invLength;
+    result.z *= -invLength;
+    result.w *= invLength;
+  }
+
+  return result;
+}
+
+// Calculate two quaternion multiplication
+export function quaternionMultiply(q1: Quaternion, q2: Quaternion): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  const qax: float32 = q1.x;
+  const qay: float32 = q1.y;
+  const qaz: float32 = q1.z;
+  const qaw: float32 = q1.w;
+  const qbx: float32 = q2.x;
+  const qby: float32 = q2.y;
+  const qbz: float32 = q2.z;
+  const qbw: float32 = q2.w;
+
+  result.x = qax * qbw + qaw * qbx + qay * qbz - qaz * qby;
+  result.y = qay * qbw + qaw * qby + qaz * qbx - qax * qbz;
+  result.z = qaz * qbw + qaw * qbz + qax * qby - qay * qbx;
+  result.w = qaw * qbw - qax * qbx - qay * qby - qaz * qbz;
+
+  return result;
+}
+
+// Scale quaternion by float value
+export function quaternionScale(q: Quaternion, mul: float32): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  result.x = q.x * mul;
+  result.y = q.y * mul;
+  result.z = q.z * mul;
+  result.w = q.w * mul;
+
+  return result;
+}
+
+// Divide two quaternions
+export function quaternionDivide(q1: Quaternion, q2: Quaternion): Quaternion {
+  return Quaternion { x: q1.x / q2.x, y: q1.y / q2.y, z: q1.z / q2.z, w: q1.w / q2.w };
+}
+
+// Calculate linear interpolation between two quaternions
+export function quaternionLerp(q1: Quaternion, q2: Quaternion, amount: float32): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  result.x = q1.x + amount * (q2.x - q1.x);
+  result.y = q1.y + amount * (q2.y - q1.y);
+  result.z = q1.z + amount * (q2.z - q1.z);
+  result.w = q1.w + amount * (q2.w - q1.w);
+
+  return result;
+}
+
+// Calculate slerp-optimized interpolation between two quaternions
+export function quaternionNlerp(q1: Quaternion, q2: Quaternion, amount: float32): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  // QuaternionLerp(q1, q2, amount)
+  result.x = q1.x + amount * (q2.x - q1.x);
+  result.y = q1.y + amount * (q2.y - q1.y);
+  result.z = q1.z + amount * (q2.z - q1.z);
+  result.w = q1.w + amount * (q2.w - q1.w);
+
+  // QuaternionNormalize(q);
+  const q: Quaternion = result;
+  let length: float32 = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+  if (length == 0.0) {
+    length = 1.0;
+  }
+  const ilength: float32 = 1.0 / length;
+
+  result.x = q.x * ilength;
+  result.y = q.y * ilength;
+  result.z = q.z * ilength;
+  result.w = q.w * ilength;
+
+  return result;
+}
+
+// Calculates spherical linear interpolation between two quaternions
+export function quaternionSlerp(q1: Quaternion, q2: Quaternion, amount: float32): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  let cosHalfTheta: float32 = q1.x * q2.x + q1.y * q2.y + q1.z * q2.z + q1.w * q2.w;
+
+  if (cosHalfTheta < 0) {
+    q2.x = -q2.x;
+    q2.y = -q2.y;
+    q2.z = -q2.z;
+    q2.w = -q2.w;
+    cosHalfTheta = -cosHalfTheta;
+  }
+
+  if (fabsf(cosHalfTheta) >= 1.0) {
+    result = q1;
+  } else if (cosHalfTheta > 0.95) {
+    result = quaternionNlerp(q1, q2, amount);
+  } else {
+    const halfTheta: float32 = acosf(cosHalfTheta);
+    const sinHalfTheta: float32 = sqrtf(1.0 - cosHalfTheta * cosHalfTheta);
+
+    if (fabsf(sinHalfTheta) < EPSILON) {
+      result.x = q1.x * 0.5 + q2.x * 0.5;
+      result.y = q1.y * 0.5 + q2.y * 0.5;
+      result.z = q1.z * 0.5 + q2.z * 0.5;
+      result.w = q1.w * 0.5 + q2.w * 0.5;
+    } else {
+      const ratioA: float32 = sinf((1 - amount) * halfTheta) / sinHalfTheta;
+      const ratioB: float32 = sinf(amount * halfTheta) / sinHalfTheta;
+
+      result.x = q1.x * ratioA + q2.x * ratioB;
+      result.y = q1.y * ratioA + q2.y * ratioB;
+      result.z = q1.z * ratioA + q2.z * ratioB;
+      result.w = q1.w * ratioA + q2.w * ratioB;
+    }
+  }
+
+  return result;
+}
+
+// Calculate quaternion cubic spline interpolation using Cubic Hermite Spline algorithm
+// as described in the GLTF 2.0 specification: https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#interpolation-cubic
+export function quaternionCubicHermiteSpline(q1: Quaternion, outTangent1: Quaternion, q2: Quaternion, inTangent2: Quaternion, t: float32): Quaternion {
+  const t2: float32 = t * t;
+  const t3: float32 = t2 * t;
+  const h00: float32 = 2 * t3 - 3 * t2 + 1;
+  const h10: float32 = t3 - 2 * t2 + t;
+  const h01: float32 = -2 * t3 + 3 * t2;
+  const h11: float32 = t3 - t2;
+
+  const p0: Quaternion = quaternionScale(q1, h00);
+  const m0: Quaternion = quaternionScale(outTangent1, h10);
+  const p1: Quaternion = quaternionScale(q2, h01);
+  const m1: Quaternion = quaternionScale(inTangent2, h11);
+
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  result = quaternionAdd(p0, m0);
+  result = quaternionAdd(result, p1);
+  result = quaternionAdd(result, m1);
+  result = quaternionNormalize(result);
+
+  return result;
+}
+
+// Calculate quaternion based on the rotation from one vector to another
+export function quaternionFromVector3ToVector3(start: Vector3, end: Vector3): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  // Vector3DotProduct(start, end)
+  const cos2Theta: float32 = start.x * end.x + start.y * end.y + start.z * end.z;
+  // Vector3CrossProduct(start, end)
+  const cross = Vector3 { x: start.y * end.z - start.z * end.y, y: start.z * end.x - start.x * end.z, z: start.x * end.y - start.y * end.x };
+
+  // |start|*|to|
+  const lengths: float32 = sqrtf(cross.x * cross.x + cross.y * cross.y + cross.z * cross.z + cos2Theta * cos2Theta);
+
+  result.x = cross.x;
+  result.y = cross.y;
+  result.z = cross.z;
+  result.w = lengths + cos2Theta;
+
+  // Opposite vectors: cross product is zero, rotate 180 degrees around any axis perpendicular to start
+  if ((lengths > 0.0) && (result.w <= lengths * EPSILON)) {
+    if (fabsf(start.x) > fabsf(start.z)) {
+      result.x = -start.y;
+      result.y = start.x;
+      result.z = 0.0;
+    } else {
+      result.x = 0.0;
+      result.y = -start.z;
+      result.z = start.y;
+    }
+
+    result.w = 0.0;
+  }
+
+  // QuaternionNormalize(q);
+  // NOTE: Normalize to essentially nlerp the original and identity to 0.5
+  const q: Quaternion = result;
+  let length: float32 = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+  if (length == 0.0) {
+    length = 1.0;
+  }
+  const ilength: float32 = 1.0 / length;
+
+  result.x = q.x * ilength;
+  result.y = q.y * ilength;
+  result.z = q.z * ilength;
+  result.w = q.w * ilength;
+
+  return result;
+}
+
+// Get a quaternion for a given rotation matrix
+export function quaternionFromMatrix(mat: Matrix): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  const fourWSquaredMinus1: float32 = mat.m0 + mat.m5 + mat.m10;
+  const fourXSquaredMinus1: float32 = mat.m0 - mat.m5 - mat.m10;
+  const fourYSquaredMinus1: float32 = mat.m5 - mat.m0 - mat.m10;
+  const fourZSquaredMinus1: float32 = mat.m10 - mat.m0 - mat.m5;
+
+  let biggestIndex: int = 0;
+  let fourBiggestSquaredMinus1: float32 = fourWSquaredMinus1;
+  if (fourXSquaredMinus1 > fourBiggestSquaredMinus1) {
+    fourBiggestSquaredMinus1 = fourXSquaredMinus1;
+    biggestIndex = 1;
+  }
+
+  if (fourYSquaredMinus1 > fourBiggestSquaredMinus1) {
+    fourBiggestSquaredMinus1 = fourYSquaredMinus1;
+    biggestIndex = 2;
+  }
+
+  if (fourZSquaredMinus1 > fourBiggestSquaredMinus1) {
+    fourBiggestSquaredMinus1 = fourZSquaredMinus1;
+    biggestIndex = 3;
+  }
+
+  const biggestVal: float32 = sqrtf(fourBiggestSquaredMinus1 + 1.0) * 0.5;
+  const mult: float32 = 0.25 / biggestVal;
+
+  switch (biggestIndex) {
+    case 0 {
+      result.w = biggestVal;
+      result.x = (mat.m6 - mat.m9) * mult;
+      result.y = (mat.m8 - mat.m2) * mult;
+      result.z = (mat.m1 - mat.m4) * mult;
+    }
+    case 1 {
+      result.x = biggestVal;
+      result.w = (mat.m6 - mat.m9) * mult;
+      result.y = (mat.m1 + mat.m4) * mult;
+      result.z = (mat.m8 + mat.m2) * mult;
+    }
+    case 2 {
+      result.y = biggestVal;
+      result.w = (mat.m8 - mat.m2) * mult;
+      result.x = (mat.m1 + mat.m4) * mult;
+      result.z = (mat.m6 + mat.m9) * mult;
+    }
+    case 3 {
+      result.z = biggestVal;
+      result.w = (mat.m1 - mat.m4) * mult;
+      result.x = (mat.m8 + mat.m2) * mult;
+      result.y = (mat.m6 + mat.m9) * mult;
+    }
+  }
+
+  return result;
+}
+
+// Get a matrix for a given quaternion
+export function quaternionToMatrix(q: Quaternion): Matrix {
+  // MatrixIdentity()
+  let result = Matrix {
+    m0: 1.0, m4: 0.0, m8: 0.0, m12: 0.0,
+    m1: 0.0, m5: 1.0, m9: 0.0, m13: 0.0,
+    m2: 0.0, m6: 0.0, m10: 1.0, m14: 0.0,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+
+  const a2: float32 = q.x * q.x;
+  const b2: float32 = q.y * q.y;
+  const c2: float32 = q.z * q.z;
+  const ac: float32 = q.x * q.z;
+  const ab: float32 = q.x * q.y;
+  const bc: float32 = q.y * q.z;
+  const ad: float32 = q.w * q.x;
+  const bd: float32 = q.w * q.y;
+  const cd: float32 = q.w * q.z;
+
+  result.m0 = 1 - 2 * (b2 + c2);
+  result.m1 = 2 * (ab + cd);
+  result.m2 = 2 * (ac - bd);
+
+  result.m4 = 2 * (ab - cd);
+  result.m5 = 1 - 2 * (a2 + c2);
+  result.m6 = 2 * (bc + ad);
+
+  result.m8 = 2 * (ac + bd);
+  result.m9 = 2 * (bc - ad);
+  result.m10 = 1 - 2 * (a2 + b2);
+
+  return result;
+}
+
+// Get rotation quaternion for an angle and axis
+// NOTE: Angle must be provided in radians
+export function quaternionFromAxisAngle(axis: Vector3, angle: float32): Quaternion {
+  let result = Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 1.0 };
+
+  let length: float32 = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+
+  if (length != 0.0) {
+    angle *= 0.5;
+
+    // Vector3Normalize(axis)
+    let ilength: float32 = 1.0 / length;
+    axis.x *= ilength;
+    axis.y *= ilength;
+    axis.z *= ilength;
+
+    const sinres: float32 = sinf(angle);
+    const cosres: float32 = cosf(angle);
+
+    result.x = axis.x * sinres;
+    result.y = axis.y * sinres;
+    result.z = axis.z * sinres;
+    result.w = cosres;
+
+    // QuaternionNormalize(q);
+    const q: Quaternion = result;
+    length = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+    if (length == 0.0) {
+      length = 1.0;
+    }
+    ilength = 1.0 / length;
+    result.x = q.x * ilength;
+    result.y = q.y * ilength;
+    result.z = q.z * ilength;
+    result.w = q.w * ilength;
+  }
+
+  return result;
+}
+
+// Get the rotation axis and the angle in radians of a given quaternion
+export function quaternionToAxisAngle(q: Quaternion): (Vector3, float32) {
+  if (fabsf(q.w) > 1.0) {
+    q = quaternionNormalize(q);
+  }
+
+  const angle: float32 = 2.0 * acosf(q.w);
+  const den: float32 = sqrtf(1.0 - q.w * q.w);
+  if (den > EPSILON) {
+    return Vector3 { x: q.x / den, y: q.y / den, z: q.z / den }, angle;
+  }
+  // The angle is zero, so any axis describes the rotation.
+  return Vector3 { x: 1.0, y: 0.0, z: 0.0 }, angle;
+}
+
+// Get the quaternion equivalent to Euler angles
+// NOTE: Rotation order is ZYX
+export function quaternionFromEuler(pitch: float32, yaw: float32, roll: float32): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  const x0: float32 = cosf(pitch * 0.5);
+  const x1: float32 = sinf(pitch * 0.5);
+  const y0: float32 = cosf(yaw * 0.5);
+  const y1: float32 = sinf(yaw * 0.5);
+  const z0: float32 = cosf(roll * 0.5);
+  const z1: float32 = sinf(roll * 0.5);
+
+  result.x = x1 * y0 * z0 - x0 * y1 * z1;
+  result.y = x0 * y1 * z0 + x1 * y0 * z1;
+  result.z = x0 * y0 * z1 - x1 * y1 * z0;
+  result.w = x0 * y0 * z0 + x1 * y1 * z1;
+
+  return result;
+}
+
+// Get the Euler angles equivalent to quaternion (roll, pitch, yaw)
+// NOTE: Angles are returned in a Vector3 struct in radians
+export function quaternionToEuler(q: Quaternion): Vector3 {
+  let result = Vector3 { x: 0, y: 0, z: 0 };
+
+  // Roll (x-axis rotation)
+  const x0: float32 = 2.0 * (q.w * q.x + q.y * q.z);
+  const x1: float32 = 1.0 - 2.0 * (q.x * q.x + q.y * q.y);
+  result.x = atan2f(x0, x1);
+
+  // Pitch (y-axis rotation)
+  let y0: float32 = 2.0 * (q.w * q.y - q.z * q.x);
+  if (y0 > 1.0) {
+    y0 = 1.0;
+  }
+  if (y0 < -1.0) {
+    y0 = -1.0;
+  }
+  result.y = asinf(y0);
+
+  // Yaw (z-axis rotation)
+  const z0: float32 = 2.0 * (q.w * q.z + q.x * q.y);
+  const z1: float32 = 1.0 - 2.0 * (q.y * q.y + q.z * q.z);
+  result.z = atan2f(z0, z1);
+
+  return result;
+}
+
+// Transform a quaternion given a transformation matrix
+export function quaternionTransform(q: Quaternion, mat: Matrix): Quaternion {
+  let result = Quaternion { x: 0, y: 0, z: 0, w: 0 };
+
+  result.x = mat.m0 * q.x + mat.m4 * q.y + mat.m8 * q.z + mat.m12 * q.w;
+  result.y = mat.m1 * q.x + mat.m5 * q.y + mat.m9 * q.z + mat.m13 * q.w;
+  result.z = mat.m2 * q.x + mat.m6 * q.y + mat.m10 * q.z + mat.m14 * q.w;
+  result.w = mat.m3 * q.x + mat.m7 * q.y + mat.m11 * q.z + mat.m15 * q.w;
+
+  return result;
+}
+
+// Check whether two given quaternions are almost equal
+export function quaternionEquals(p: Quaternion, q: Quaternion): boolean {
+  return (((fabsf(p.x - q.x)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.x), fabsf(q.x))))) && ((fabsf(p.y - q.y)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.y), fabsf(q.y))))) && ((fabsf(p.z - q.z)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.z), fabsf(q.z))))) && ((fabsf(p.w - q.w)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.w), fabsf(q.w)))))) || (((fabsf(p.x + q.x)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.x), fabsf(q.x))))) && ((fabsf(p.y + q.y)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.y), fabsf(q.y))))) && ((fabsf(p.z + q.z)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.z), fabsf(q.z))))) && ((fabsf(p.w + q.w)) <= (EPSILON * fmaxf(1.0, fmaxf(fabsf(p.w), fabsf(q.w))))));
+}
+
+// Compose a transformation matrix from rotational, translational and scaling components
+export function matrixCompose(translation: Vector3, rotation: Quaternion, scale: Vector3): Matrix {
+  // Initialize vectors
+  let right = Vector3 { x: 1.0, y: 0.0, z: 0.0 };
+  let up = Vector3 { x: 0.0, y: 1.0, z: 0.0 };
+  let forward = Vector3 { x: 0.0, y: 0.0, z: 1.0 };
+
+  // Scale vectors
+  right.x *= scale.x;
+  right.y *= scale.x;
+  right.z *= scale.x;
+
+  up.x *= scale.y;
+  up.y *= scale.y;
+  up.z *= scale.y;
+
+  forward.x *= scale.z;
+  forward.y *= scale.z;
+  forward.z *= scale.z;
+
+  // Rotate vectors
+  // NOTE: A copy of each vector is required, every rotated component depends on all original components
+  let temp: Vector3 = right;
+  // right = Vector3RotateByQuaternion(right, rotation);
+  right.x = temp.x * (rotation.x * rotation.x + rotation.w * rotation.w - rotation.y * rotation.y - rotation.z * rotation.z) + temp.y * (2 * rotation.x * rotation.y - 2 * rotation.w * rotation.z) + temp.z * (2 * rotation.x * rotation.z + 2 * rotation.w * rotation.y);
+  right.y = temp.x * (2 * rotation.w * rotation.z + 2 * rotation.x * rotation.y) + temp.y * (rotation.w * rotation.w - rotation.x * rotation.x + rotation.y * rotation.y - rotation.z * rotation.z) + temp.z * (-2 * rotation.w * rotation.x + 2 * rotation.y * rotation.z);
+  right.z = temp.x * (-2 * rotation.w * rotation.y + 2 * rotation.x * rotation.z) + temp.y * (2 * rotation.w * rotation.x + 2 * rotation.y * rotation.z)+ temp.z * (rotation.w * rotation.w - rotation.x * rotation.x - rotation.y * rotation.y + rotation.z * rotation.z);
+
+  temp = up;
+  // up = Vector3RotateByQuaternion(up, rotation);
+  up.x = temp.x * (rotation.x * rotation.x + rotation.w * rotation.w - rotation.y * rotation.y - rotation.z * rotation.z) + temp.y * (2 * rotation.x * rotation.y - 2 * rotation.w * rotation.z) + temp.z * (2 * rotation.x * rotation.z + 2 * rotation.w * rotation.y);
+  up.y = temp.x * (2 * rotation.w * rotation.z + 2 * rotation.x * rotation.y) + temp.y * (rotation.w * rotation.w - rotation.x * rotation.x + rotation.y * rotation.y - rotation.z * rotation.z) + temp.z * (-2 * rotation.w * rotation.x + 2 * rotation.y * rotation.z);
+  up.z = temp.x * (-2 * rotation.w * rotation.y + 2 * rotation.x * rotation.z) + temp.y * (2 * rotation.w * rotation.x + 2 * rotation.y * rotation.z)+ temp.z * (rotation.w * rotation.w - rotation.x * rotation.x - rotation.y * rotation.y + rotation.z * rotation.z);
+
+  temp = forward;
+  // forward = Vector3RotateByQuaternion(forward, rotation);
+  forward.x = temp.x * (rotation.x * rotation.x + rotation.w * rotation.w - rotation.y * rotation.y - rotation.z * rotation.z) + temp.y * (2 * rotation.x * rotation.y - 2 * rotation.w * rotation.z) + temp.z * (2 * rotation.x * rotation.z + 2 * rotation.w * rotation.y);
+  forward.y = temp.x * (2 * rotation.w * rotation.z + 2 * rotation.x * rotation.y) + temp.y * (rotation.w * rotation.w - rotation.x * rotation.x + rotation.y * rotation.y - rotation.z * rotation.z) + temp.z * (-2 * rotation.w * rotation.x + 2 * rotation.y * rotation.z);
+  forward.z = temp.x * (-2 * rotation.w * rotation.y + 2 * rotation.x * rotation.z) + temp.y * (2 * rotation.w * rotation.x + 2 * rotation.y * rotation.z)+ temp.z * (rotation.w * rotation.w - rotation.x * rotation.x - rotation.y * rotation.y + rotation.z * rotation.z);
+
+  // Set result matrix output
+  const result = Matrix {
+    m0: right.x, m4: up.x, m8: forward.x, m12: translation.x,
+    m1: right.y, m5: up.y, m9: forward.y, m13: translation.y,
+    m2: right.z, m6: up.z, m10: forward.z, m14: translation.z,
+    m3: 0.0, m7: 0.0, m11: 0.0, m15: 1.0,
+  };
+
+  return result;
+}
+
+// Decompose a transformation matrix into its translation, rotation and scale.
+// Shear is removed.
+export function matrixDecompose(mat: Matrix): (Vector3, Quaternion, Vector3) {
+  const eps: float32 = 1e-9;
+  const translation = Vector3 { x: mat.m12, y: mat.m13, z: mat.m14 };
+
+  // Matrix columns; the rotation is extracted into these
+  let column0 = Vector3 { x: mat.m0, y: mat.m1, z: mat.m2 };
+  let column1 = Vector3 { x: mat.m4, y: mat.m5, z: mat.m6 };
+  let column2 = Vector3 { x: mat.m8, y: mat.m9, z: mat.m10 };
+  let scale = Vector3 { x: 0, y: 0, z: 0 };
+
+  // Dividing by the largest value helps numerical stability
+  let stabilizer: float32 = eps;
+  for (const column of [column0, column1, column2]) {
+    stabilizer = fmaxf(stabilizer, fabsf(column.x));
+    stabilizer = fmaxf(stabilizer, fabsf(column.y));
+    stabilizer = fmaxf(stabilizer, fabsf(column.z));
+  }
+  column0 = vector3Scale(column0, 1.0 / stabilizer);
+  column1 = vector3Scale(column1, 1.0 / stabilizer);
+  column2 = vector3Scale(column2, 1.0 / stabilizer);
+
+  // X scale
+  scale.x = vector3Length(column0);
+  if (scale.x > eps) {
+    column0 = vector3Scale(column0, 1.0 / scale.x);
+  }
+
+  // Make the second column orthogonal to the first, then get the Y scale
+  column1 = vector3Subtract(column1, vector3Scale(column0, vector3DotProduct(column0, column1)));
+  scale.y = vector3Length(column1);
+  if (scale.y > eps) {
+    column1 = vector3Scale(column1, 1.0 / scale.y);
+  }
+
+  // Make the third column orthogonal to the others, then get the Z scale
+  column2 = vector3Subtract(column2, vector3Scale(column0, vector3DotProduct(column0, column2)));
+  column2 = vector3Subtract(column2, vector3Scale(column1, vector3DotProduct(column1, column2)));
+  scale.z = vector3Length(column2);
+  if (scale.z > eps) {
+    column2 = vector3Scale(column2, 1.0 / scale.z);
+  }
+
+  // The columns are orthonormal; make them a rotation, without reflection
+  if (vector3DotProduct(column0, vector3CrossProduct(column1, column2)) < 0) {
+    scale = vector3Negate(scale);
+    column0 = vector3Negate(column0);
+    column1 = vector3Negate(column1);
+    column2 = vector3Negate(column2);
+  }
+
+  const rotation = quaternionFromMatrix(Matrix {
+    m0: column0.x, m4: column1.x, m8: column2.x, m12: 0,
+    m1: column0.y, m5: column1.y, m9: column2.y, m13: 0,
+    m2: column0.z, m6: column1.z, m10: column2.z, m14: 0,
+    m3: 0, m7: 0, m11: 0, m15: 1,
+  });
+  return translation, rotation, vector3Scale(scale, stabilizer);
+}

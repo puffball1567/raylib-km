@@ -195,6 +195,31 @@ A callback must not call raylib-km functions: the binding serializes calls, so
 such a call blocks forever. Releasing a stream detaches its callbacks and
 processors first.
 
+## Vector math
+
+raylib's companion headers `raymath.h` and `rcamera.h` are modules of the
+package, with all of their functions:
+
+- [`raylib-km/raymath`](api/raymath.md): vector, matrix and quaternion math.
+- [`raylib-km/rcamera`](api/rcamera.md): moving and rotating a `Camera3D`.
+
+<<< @/snippets/vector-math/steer.km{ts}
+
+They are written in Kinmokusei and do not call raylib, so they also work
+before `initWindow`, on any goroutine and in browser builds. Their results
+are compared with those of raylib's C functions in CI.
+
+| C | Kinmokusei |
+|---|---|
+| `Vector2Add(a, b)` | `vector2Add(a, b)` |
+| `CameraYaw(&camera, angle, true)` | `camera = cameraYaw(camera, angle, true)` |
+| `Vector3OrthoNormalize(&a, &b)` | `[a, b] = vector3OrthoNormalize(a, b)` |
+| `QuaternionToAxisAngle(q, &axis, &angle)` | `const [axis, angle] = quaternionToAxisAngle(q)` |
+| `MatrixDecompose(m, &t, &r, &s)` | `const [t, r, s] = matrixDecompose(m)` |
+| `Vector3ToFloatV(v).v` | `vector3ToFloatV(v)`, a `float32[]` for `setShaderValue` |
+
+Conditions such as `vector2Equals` return `boolean`.
+
 ## Audio effects and capture
 
 raylib-km adds audio processing that runs on the audio thread:

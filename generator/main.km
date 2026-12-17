@@ -7,13 +7,16 @@
 // raylib.km, ffi/manifest.json, ffi/rkm_api.h, ffi/rkm_api.c,
 // ffi/generated_boundary_test.go, docs/coverage.md, the API reference in
 // docs/api/, and the browser files web/rkm_web.c and web/signatures.js. Also
-// reads generator/handwritten_web.km. Run `keika ffi generate` in ffi/
-// afterwards.
+// reads generator/handwritten_web.km. From raylib's raymath.h and rcamera.h it
+// writes tests/raymath/reference_cases.h and tests/raymath/cases.km, and from
+// raymath.km and rcamera.km their pages in docs/api/. Run
+// `keika ffi generate` in ffi/ afterwards.
 
-import { emitApiDocs } from "./apidoc";
+import { emitApiDocs, emitRaymathDocs, emitRcameraDocs } from "./apidoc";
 import { emitSpyHeader } from "./spy";
 import { loadApi } from "./api";
 import { ManifestFunction, Verified, emitCoverage, emitKinmokusei, emitManifest, emitShimHeader, emitShimSource, emitSmokeTest } from "./emit";
+import { emitMathCases, headerFunctions } from "./math";
 import { Model, Status } from "./model";
 import { WEB_HANDWRITTEN, emitWebKinmokusei, emitWebShim, emitWebSignatures, webBindings } from "./web";
 import go json from "encoding/json";
@@ -134,7 +137,18 @@ function run(project: bstring): Result<void> {
   for (const [file, content] of apiPages) {
     write(project, "docs/api/" + file, content)?;
   }
+  const raymathSource = os.ReadFile(filepath.Join(project, "raymath.km"))?;
+  write(project, "docs/api/raymath.md", emitRaymathDocs(bstring(raymathSource)))?;
+  const rcameraSource = os.ReadFile(filepath.Join(project, "rcamera.km"))?;
+  write(project, "docs/api/rcamera.md", emitRcameraDocs(bstring(rcameraSource)))?;
   write(project, "ffi/generated_boundary_test.go", emitSmokeTest(model))?;
+  const raymathHeader = os.ReadFile(filepath.Join(project, "ffi", "raylib", "src", "raymath.h"))?;
+  const rcameraHeader = os.ReadFile(filepath.Join(project, "ffi", "raylib", "src", "rcamera.h"))?;
+  const raymath = headerFunctions(bstring(raymathHeader), "RMAPI")?;
+  const rcamera = headerFunctions(bstring(rcameraHeader), "RLAPI")?;
+  const cases = emitMathCases(raymath, rcamera)?;
+  write(project, "tests/raymath/reference_cases.h", cases.c)?;
+  write(project, "tests/raymath/cases.km", cases.km)?;
   write(project, "web/rkm_web.c", emitWebShim(model))?;
   write(project, "web/signatures.js", emitWebSignatures(model))?;
 

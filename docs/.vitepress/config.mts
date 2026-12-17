@@ -34,6 +34,8 @@ const sidebar = [
           { text: "Fonts and text", link: "/api/text" },
           { text: "3D models and meshes", link: "/api/models" },
           { text: "Audio", link: "/api/audio" },
+          { text: "raymath", link: "/api/raymath" },
+          { text: "rcamera", link: "/api/rcamera" },
           { text: "raylib-km additions", link: "/api/additions" },
           { text: "Types and constants", link: "/api/types" },
         ],

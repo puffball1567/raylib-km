@@ -27,6 +27,7 @@ function run(): Result<void> {
 ```
 
 - All 619 functions of raylib 6.2 are covered and tested.
+- raylib's companion headers raymath and rcamera are included as modules.
 - Incorrect calls throw `RaylibError` instead of reaching raylib, and known
   raylib 6.2 issues that would corrupt memory are worked around.
 - raylib's C sources are compiled with your program; no installation is needed.
@@ -62,7 +63,8 @@ keika build -o generator-bin generator/main.km
 `scripts/test.sh` runs the checks that need no window or GPU, as CI does:
 generated files, the C layer with AddressSanitizer, boundary values for every
 function, the public API with raylib's memory framebuffer and software
-renderer, the arguments passed to raylib, and a browser build.
+renderer, the arguments passed to raylib, the results of raymath and rcamera
+against raylib's C functions, and a browser build.
 `scripts/test_desktop.sh` runs the public API tests in a hidden real window
 with OpenGL and silent audio; it needs a display. `scripts/test_web.sh` runs a
 check program on the desktop and in headless Chrome and compares the
