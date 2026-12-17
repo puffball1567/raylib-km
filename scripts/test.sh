@@ -72,7 +72,7 @@ cd "$project_dir"
 
 echo "== Generated files match the generator"
 generator_dir="$test_dir/generator-project"
-mkdir -p "$generator_dir/ffi/raylib/src" "$generator_dir/docs" "$generator_dir/tests/pong"
+mkdir -p "$generator_dir/ffi/raylib/src" "$generator_dir/docs" "$generator_dir/tests/pong" "$generator_dir/web"
 cp ffi/raylib/src/raylib.h "$generator_dir/ffi/raylib/src/"
 cp -r generator "$generator_dir/generator"
 cp tests/verified.txt tests/verified_desktop.txt "$generator_dir/tests/"
@@ -82,7 +82,7 @@ cp -r tests/spy "$generator_dir/tests/spy"
 cp ffi/shim_test.go "$generator_dir/ffi/"
 "$keika_command" build -o "$test_dir/generator$exe" generator/main.km
 "$test_dir/generator$exe" "$generator_dir" > /dev/null
-for file in raylib.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md; do
+for file in raylib.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md web/rkm_web.c web/signatures.js; do
   if ! cmp -s "$generator_dir/$file" "$file"; then
     echo "$file is out of date; run the generator (see generator/main.km)" >&2
     exit 1
@@ -103,6 +103,7 @@ echo "== Kinmokusei sources"
 "$keika_command" check tests/pong/main.km
 "$keika_command" check tests/api/main.km
 "$keika_command" check tests/spy/main.km
+"$keika_command" check tests/web/main.km
 
 echo "== Documentation code"
 # The documentation's programs import the package as "raylib-km", as an
@@ -117,6 +118,12 @@ for snippet in docs/snippets/*/*.km; do
   "$keika_command" check "$snippet_dir/$name/main.km"
 done
 rm -rf "$snippet_dir"
+
+echo "== Browser build"
+# The browser branch of raylib.km, built for js/wasm. scripts/test_web.sh runs
+# the program in a browser; that needs Emscripten and Chrome and is not run
+# here.
+scripts/web_app.sh "$test_dir/web-app" tests/web/main.km
 
 echo "== Generated FFI matches the manifest"
 mkdir "$test_dir/ffi"
@@ -159,7 +166,7 @@ run_memory_program() {
     echo
     echo "go 1.23"
     echo
-    echo "require github.com/puffball1567/raylib-km/ffi v0.1.2"
+    echo "require github.com/puffball1567/raylib-km/ffi v0.2.0"
     echo
     echo "replace github.com/puffball1567/raylib-km/ffi => $(native_path "$project_dir/ffi")"
   } > "$program_dir/go.mod"

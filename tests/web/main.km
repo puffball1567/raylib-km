@@ -1,0 +1,145 @@
+// Prints the results of functions that cross the browser backend's boundary
+// in every way: numbers, text, flattened and nested structs, results decoded
+// from the C layout, status errors and the frame loop. scripts/test_web.sh
+// runs it on the desktop build and in a browser and compares the output.
+
+import {
+  BLUE,
+  BoundingBox,
+  Camera2D,
+  Camera3D,
+  CameraProjection,
+  Color,
+  KeyboardKey,
+  RED,
+  RaylibError,
+  Ray,
+  Rectangle,
+  Vector2,
+  Vector3,
+  beginDrawing,
+  checkCollisionCircleRec,
+  checkCollisionRecs,
+  clearBackground,
+  colorFromHSV,
+  colorToInt,
+  drawCircleV,
+  drawRectangleRec,
+  drawText,
+  endDrawing,
+  fade,
+  getCameraMatrix,
+  getCollisionRec,
+  getColor,
+  getRayCollisionBox,
+  getRandomValue,
+  getScreenHeight,
+  getScreenWidth,
+  getWorldToScreen2D,
+  initWindow,
+  isKeyDown,
+  isWindowReady,
+  measureText,
+  setRandomSeed,
+  setTargetFPS,
+  textIsEqual,
+  textToInteger,
+  windowShouldClose,
+} from "../../raylib";
+import go fmt from "fmt";
+
+function show(name: bstring, value: interface{}): void {
+  fmt.Printf("%s: %v\n", name, value);
+}
+
+function showColor(name: bstring, color: Color): void {
+  fmt.Printf("%s: {%d %d %d %d}\n", name, color.r, color.g, color.b, color.a);
+}
+
+// Runs action and prints the message of the RaylibError it throws.
+function showError(name: bstring, action: () => void): void {
+  try {
+    action();
+    show(name, "no error");
+  } catch (err: RaylibError) {
+    show(name, err.message);
+  }
+}
+
+function main(): void {
+  showError("draw before the window", () => {
+    drawText("text", 0, 0, 10, RED);
+  });
+  show("window ready before initWindow", isWindowReady());
+
+  const [err] = initWindow(320, 200, "raylib-km browser check");
+  if (err != nil) {
+    show("initWindow", err);
+    return;
+  }
+  setTargetFPS(60);
+  showError("second window", () => {
+    const [_] = initWindow(320, 200, "again");
+  });
+  showError("text with a NUL byte", () => {
+    measureText("a\x00b", 10);
+  });
+
+  show("screen", fmt.Sprintf("%dx%d", getScreenWidth(), getScreenHeight()));
+  show("measureText", measureText("raylib-km", 20));
+  show("textToInteger", textToInteger("-1234"));
+  show("textIsEqual", textIsEqual("abc", "abc"));
+  show("key down", isKeyDown(KeyboardKey.Space));
+
+  setRandomSeed(42);
+  show("random", fmt.Sprintf("%d %d %d", getRandomValue(0, 1000), getRandomValue(0, 1000), getRandomValue(0, 1000)));
+
+  showColor("getColor", getColor(0x12345678));
+  showColor("fade", fade(BLUE, 0.5));
+  showColor("colorFromHSV", colorFromHSV(200, 0.5, 0.75));
+  show("colorToInt", colorToInt(RED));
+
+  const a = Rectangle { x: 0, y: 0, width: 10, height: 10 };
+  const b = Rectangle { x: 5, y: 6, width: 10, height: 10 };
+  show("checkCollisionRecs", checkCollisionRecs(a, b));
+  show("getCollisionRec", getCollisionRec(a, b));
+  show("checkCollisionCircleRec", checkCollisionCircleRec(Vector2 { x: 12, y: 5 }, 3, a));
+
+  const camera2D = Camera2D {
+    offset: Vector2 { x: 160, y: 100 },
+    target: Vector2 { x: 10, y: 20 },
+    rotation: 30,
+    zoom: 2,
+  };
+  const screen = getWorldToScreen2D(Vector2 { x: 15, y: 25 }, camera2D);
+  show("getWorldToScreen2D", fmt.Sprintf("%.4f %.4f", screen.x, screen.y));
+
+  const ray = Ray { position: Vector3 { x: 0, y: 0.5, z: -5 }, direction: Vector3 { x: 0, y: 0, z: 1 } };
+  const box = BoundingBox { min: Vector3 { x: -1, y: -1, z: -1 }, max: Vector3 { x: 1, y: 1, z: 1 } };
+  const hit = getRayCollisionBox(ray, box);
+  show("getRayCollisionBox", fmt.Sprintf("%v %.4f %.4f %.4f %.4f %.4f %.4f %.4f", hit.hit, hit.distance, hit.point.x, hit.point.y, hit.point.z, hit.normal.x, hit.normal.y, hit.normal.z));
+
+  const camera3D = Camera3D {
+    position: Vector3 { x: 4, y: 3, z: 5 },
+    target: Vector3 { x: 0, y: 0, z: 0 },
+    up: Vector3 { x: 0, y: 1, z: 0 },
+    fovy: 45,
+    projection: CameraProjection.Perspective,
+  };
+  const m = getCameraMatrix(camera3D);
+  show("getCameraMatrix", fmt.Sprintf("%.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f", m.m0, m.m4, m.m8, m.m12, m.m1, m.m5, m.m9, m.m13));
+  show("getCameraMatrix", fmt.Sprintf("%.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f", m.m2, m.m6, m.m10, m.m14, m.m3, m.m7, m.m11, m.m15));
+
+  let frames = 0;
+  while (frames < 3 && !windowShouldClose()) {
+    beginDrawing();
+    clearBackground(Color { r: 245, g: 245, b: 245, a: 255 });
+    drawRectangleRec(a, BLUE);
+    drawCircleV(Vector2 { x: 100, y: 100 }, 20, RED);
+    drawText("frame", 10, 10, 20, RED);
+    endDrawing();
+    frames += 1;
+  }
+  show("frames", frames);
+  fmt.Println("done");
+}

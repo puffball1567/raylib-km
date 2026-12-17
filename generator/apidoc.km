@@ -68,9 +68,24 @@ function readDecls(source: bstring): Decl[] {
   let decls: Decl[] = [];
   let comment: bstring[] = [];
   let index = 0;
+  // The browser branch declares the same functions again; the reference
+  // documents the desktop declarations.
+  let browser = false;
   while (index < len(lines)) {
     const line = lines[index];
     index += 1;
+    if (line == "//km:if js && wasm") {
+      browser = true;
+      continue;
+    }
+    if (line == "//km:else" || line == "//km:endif") {
+      browser = false;
+      continue;
+    }
+    if (browser) {
+      comment = [];
+      continue;
+    }
     if (line == "//" || strings.HasPrefix(line, "// ")) {
       comment = append(comment, strings.TrimPrefix(strings.TrimPrefix(line, "//"), " "));
       continue;

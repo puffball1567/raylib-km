@@ -1,0 +1,439 @@
+// The WebAssembly backend.
+//
+// A browser build of a program runs as two WebAssembly modules: the program,
+// built by keika for js/wasm, and raylib with the checked shim, built by
+// Emscripten. The modules have separate memories, so the program cannot pass
+// pointers to raylib. The backend crosses the boundary as follows:
+//
+// - Numbers are passed as WebAssembly values. A struct argument is flattened
+//   into its numeric fields, and a C wrapper in web/rkm_web.c rebuilds it
+//   before calling the shim.
+// - Text is passed as a pointer and length in the program's memory. The
+//   JavaScript loader copies it into raylib's memory and adds the NUL.
+// - A result is written by the shim into raylib's memory. The loader copies
+//   it into a 64-byte buffer in the program's memory, and the generated code
+//   decodes it using the C layout of the result type.
+//
+// Functions whose parameters or results need more, such as resource handles,
+// arrays and owned memory, are not available in browser builds yet.
+
+import { Writer, comment, generated, lowerCamel, quote } from "./emit";
+import { Binding, Kind, Model, Pod, PodField, Resolved } from "./model";
+import go strconv from "strconv";
+import go strings from "strings";
+
+// Functions with a browser implementation in generator/handwritten_web.km.
+// InitWindow is handwritten in both builds. raylib's WindowShouldClose waits
+// with emscripten_sleep, which needs Asyncify; the handwritten version waits
+// for the next animation frame. SetTargetFPS would make EndDrawing
+// busy-wait; the browser paces frames.
+export const WEB_HANDWRITTEN: bstring[] = ["InitWindow", "WindowShouldClose", "SetTargetFPS"];
+
+// The size of the result buffer. The largest result, Matrix, has 64 bytes.
+const RESULT_BUFFER = 64;
+
+// A numeric value passed to or returned from the shim.
+struct Leaf {
+  // Kinmokusei expression that reads the value from the public argument.
+  public expression: bstring;
+  // Type of the WebAssembly import parameter.
+  public wasm: bstring;
+  // Parameter name in the C wrapper.
+  public name: bstring;
+  // Parameter type in the C wrapper.
+  public c: bstring;
+}
+
+function podsByName(model: Model): Map<bstring, Pod> {
+  let pods = makeMap[bstring, Pod]();
+  for (const pod of model.pods) {
+    pods[pod.name] = pod;
+  }
+  return pods;
+}
+
+// Size and alignment of a scalar C type in wasm32.
+function scalarSize(shim: bstring): int {
+  switch (shim) {
+    case "bool", "unsigned char", "uint8_t" {
+      return 1;
+    }
+    case "double", "int64_t", "uint64_t" {
+      return 8;
+    }
+  }
+  return 4;
+}
+
+function alignUp(offset: int, alignment: int): int {
+  return (offset + alignment - 1) / alignment * alignment;
+}
+
+// Size and alignment of a field type, following the C layout of wasm32.
+function typeLayout(pods: Map<bstring, Pod>, Type: Resolved): (int, int) {
+  if (Type.kind == Kind.Pod) {
+    return podLayout(pods, pods[Type.km]);
+  }
+  const size = scalarSize(Type.shim);
+  return size, size;
+}
+
+function podLayout(pods: Map<bstring, Pod>, pod: Pod): (int, int) {
+  let offset = 0;
+  let alignment = 1;
+  for (const field of pod.fields) {
+    const [size, fieldAlignment] = typeLayout(pods, field.Type);
+    offset = alignUp(offset, fieldAlignment) + size;
+    alignment = max(alignment, fieldAlignment);
+  }
+  return alignUp(offset, alignment), alignment;
+}
+
+// Whether every field of the type is a number, directly or in nested structs.
+function numericType(pods: Map<bstring, Pod>, Type: Resolved): boolean {
+  switch (Type.kind) {
+    case Kind.Scalar, Kind.Enum, Kind.Long {
+      return true;
+    }
+    case Kind.Pod {
+      const pod = pods[Type.km];
+      if (pod.name == "") {
+        return false;
+      }
+      for (const field of pod.fields) {
+        if (!numericType(pods, field.Type)) {
+          return false;
+        }
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+// Whether the binding can be called through the WebAssembly backend.
+function webCapable(pods: Map<bstring, Pod>, binding: Binding): boolean {
+  for (const name of WEB_HANDWRITTEN) {
+    if (binding.definition.name == name) {
+      return false;
+    }
+  }
+  for (const param of binding.params) {
+    if (param.Type.kind != Kind.Text && !numericType(pods, param.Type)) {
+      return false;
+    }
+  }
+  if (binding.result.kind == Kind.Void) {
+    return true;
+  }
+  if (!numericType(pods, binding.result)) {
+    return false;
+  }
+  const [size, _] = typeLayout(pods, binding.result);
+  return size <= RESULT_BUFFER;
+}
+
+export function webBindings(model: Model): Binding[] {
+  const pods = podsByName(model);
+  let result: Binding[] = [];
+  for (const binding of generated(model)) {
+    if (webCapable(pods, binding)) {
+      result = append(result, binding);
+    }
+  }
+  return result;
+}
+
+// WebAssembly import type and C wrapper type of a scalar. Types narrower than
+// 32 bits travel as uint32 and are converted back in the wrapper.
+function scalarLeaf(Type: Resolved, expression: bstring, name: bstring): Leaf {
+  if (Type.kind == Kind.Enum) {
+    return Leaf { expression: Type.transport + "(" + expression + ")", wasm: Type.transport, name: name, c: Type.shim };
+  }
+  switch (Type.km) {
+    case "byte" {
+      return Leaf { expression: "uint32(" + expression + ")", wasm: "uint32", name: name, c: "uint32_t" };
+    }
+    case "boolean" {
+      return Leaf { expression: expression, wasm: "boolean", name: name, c: "bool" };
+    }
+  }
+  return Leaf { expression: expression, wasm: Type.km, name: name, c: Type.shim };
+}
+
+// The numbers a value is flattened into, in C declaration order.
+function leaves(pods: Map<bstring, Pod>, Type: Resolved, expression: bstring, name: bstring): Leaf[] {
+  if (Type.kind != Kind.Pod) {
+    return [scalarLeaf(Type, expression, name)];
+  }
+  let result: Leaf[] = [];
+  for (const field of pods[Type.km].fields) {
+    for (const leaf of leaves(pods, field.Type, expression + "." + field.name, name + "_" + field.name)) {
+      result = append(result, leaf);
+    }
+  }
+  return result;
+}
+
+// A C initializer that rebuilds a flattened value, such as
+// (Rectangle){ rec_x, rec_y, rec_width, rec_height }.
+function rebuild(pods: Map<bstring, Pod>, Type: Resolved, name: bstring, top: boolean): bstring {
+  if (Type.kind != Kind.Pod) {
+    if (Type.km == "byte") {
+      return "(unsigned char)" + name;
+    }
+    return name;
+  }
+  let parts: bstring[] = [];
+  for (const field of pods[Type.km].fields) {
+    parts = append(parts, rebuild(pods, field.Type, name + "_" + field.name, false));
+  }
+  const body = "{ " + strings.Join(parts, ", ") + " }";
+  if (top) {
+    return "(" + Type.km + ")" + body;
+  }
+  return body;
+}
+
+function importName(binding: Binding): bstring {
+  return "rkmw" + binding.definition.name;
+}
+
+// Kinmokusei expression that decodes a value of the type at byte offset at
+// in the result buffer.
+function decode(pods: Map<bstring, Pod>, Type: Resolved, at: bstring): bstring {
+  switch (Type.kind) {
+    case Kind.Pod {
+      return "webRead" + Type.km + "(" + at + ")";
+    }
+    case Kind.Enum {
+      return Type.km + "(" + decodeScalar(Type.transport, at) + ")";
+    }
+  }
+  return decodeScalar(Type.km, at);
+}
+
+function decodeScalar(km: bstring, at: bstring): bstring {
+  switch (km) {
+    case "boolean" {
+      return "webResult[" + at + "] != 0";
+    }
+    case "byte" {
+      return "webResult[" + at + "]";
+    }
+    case "int32" {
+      return "int32(webU32(" + at + "))";
+    }
+    case "uint32" {
+      return "webU32(" + at + ")";
+    }
+    case "float32" {
+      return "webF32(" + at + ")";
+    }
+    case "float64" {
+      return "webF64(" + at + ")";
+    }
+    case "int64" {
+      return "int64(webU64(" + at + "))";
+    }
+  }
+  return "webU32(" + at + ")";
+}
+
+function emitReader(out: Writer, pods: Map<bstring, Pod>, pod: Pod): void {
+  let offset = 0;
+  let fields: bstring[] = [];
+  for (const field of pod.fields) {
+    const [size, alignment] = typeLayout(pods, field.Type);
+    offset = alignUp(offset, alignment);
+    fields = append(fields, field.name + ": " + decode(pods, field.Type, "at + " + strconv.Itoa(offset)));
+    offset += size;
+  }
+  out.line("");
+  out.line("function webRead" + pod.name + "(at: int): " + pod.name + " {");
+  out.line("  return " + pod.name + " { " + strings.Join(fields, ", ") + " };");
+  out.line("}");
+}
+
+// Structs decoded from results, including structs nested in them.
+function collectReaders(pods: Map<bstring, Pod>, Type: Resolved, seen: Map<bstring, boolean>): void {
+  if (Type.kind != Kind.Pod || seen[Type.km]) {
+    return;
+  }
+  seen[Type.km] = true;
+  for (const field of pods[Type.km].fields) {
+    collectReaders(pods, field.Type, seen);
+  }
+}
+
+function importParams(pods: Map<bstring, Pod>, binding: Binding): bstring[] {
+  let params: bstring[] = [];
+  for (const param of binding.params) {
+    if (param.Type.kind == Kind.Text) {
+      params = append(params, param.name + ": bstring");
+      continue;
+    }
+    for (const leaf of leaves(pods, param.Type, param.name, param.name)) {
+      params = append(params, leaf.name + ": " + leaf.wasm);
+    }
+  }
+  if (binding.result.kind != Kind.Void) {
+    params = append(params, "result: *[" + strconv.Itoa(RESULT_BUFFER) + "]uint8");
+  }
+  return params;
+}
+
+function callArguments(pods: Map<bstring, Pod>, binding: Binding): bstring[] {
+  let arguments: bstring[] = [];
+  for (const param of binding.params) {
+    if (param.Type.kind == Kind.Text) {
+      arguments = append(arguments, param.name);
+      continue;
+    }
+    for (const leaf of leaves(pods, param.Type, param.name, param.name)) {
+      arguments = append(arguments, leaf.expression);
+    }
+  }
+  if (binding.result.kind != Kind.Void) {
+    arguments = append(arguments, "webResult");
+  }
+  return arguments;
+}
+
+function emitWebFunction(out: Writer, pods: Map<bstring, Pod>, binding: Binding): void {
+  const name = binding.definition.name;
+  let parameters: bstring[] = [];
+  for (const param of binding.params) {
+    parameters = append(parameters, param.name + ": " + param.Type.km);
+  }
+  out.line("");
+  out.line("//go:wasmimport raylib_km " + name);
+  out.line("function " + importName(binding) + "(" + strings.Join(importParams(pods, binding), ", ") + "): int32");
+  out.line("");
+  comment(out, "", binding.definition.description);
+  let result: bstring = "void";
+  if (binding.result.kind != Kind.Void) {
+    result = binding.result.km;
+  }
+  if (binding.validator != "") {
+    result = "Result<" + result + ">";
+  }
+  out.line("export function " + lowerCamel(name) + "(" + strings.Join(parameters, ", ") + "): " + result + " {");
+  for (const param of binding.params) {
+    if (param.Type.kind == Kind.Text) {
+      out.line("  webCheckText(" + param.name + ");");
+    }
+  }
+  out.line("  webCheck(" + quote(name) + ", " + importName(binding) + "(" + strings.Join(callArguments(pods, binding), ", ") + "));");
+  if (binding.result.kind == Kind.Void) {
+    out.line("}");
+    return;
+  }
+  if (binding.validator != "") {
+    out.line("  const value = " + decode(pods, binding.result, "0") + ";");
+    out.line("  if (!" + lowerCamel(binding.validator) + "(value)) {");
+    out.line("    return fail(new RaylibError(" + quote(name + ": the resource could not be loaded") + "));");
+    out.line("  }");
+    out.line("  return ok(value);");
+    out.line("}");
+    return;
+  }
+  out.line("  return " + decode(pods, binding.result, "0") + ";");
+  out.line("}");
+}
+
+// The declarations of the browser branch of raylib.km: the handwritten
+// runtime support, then the result decoders and the generated functions.
+export function emitWebKinmokusei(model: Model, handwritten: bstring): bstring {
+  const pods = podsByName(model);
+  const bindings = webBindings(model);
+  let out = new Writer();
+  out.line(strings.TrimRight(handwritten, "\n"));
+  let seen = makeMap[bstring, boolean]();
+  for (const binding of bindings) {
+    collectReaders(pods, binding.result, seen);
+  }
+  for (const pod of model.pods) {
+    if (seen[pod.name]) {
+      emitReader(out, pods, pod);
+    }
+  }
+  for (const binding of bindings) {
+    emitWebFunction(out, pods, binding);
+  }
+  return strings.TrimLeft(out.text(), "\n");
+}
+
+// web/rkm_web.c: a wrapper for each browser function that rebuilds the
+// flattened structs and calls the shim.
+export function emitWebShim(model: Model): bstring {
+  const pods = podsByName(model);
+  let out = new Writer();
+  out.line("// Code generated by the raylib-km generator. DO NOT EDIT.");
+  out.line("");
+  out.line("// Wrappers called by the JavaScript loader in browser builds. Struct");
+  out.line("// arguments arrive as their numeric fields; a result is written to out, a");
+  out.line("// buffer in raylib's memory.");
+  out.line("");
+  out.line("#include <emscripten/emscripten.h>");
+  out.line("");
+  out.line("#include \"../ffi/rkm_api.h\"");
+  for (const binding of webBindings(model)) {
+    let params: bstring[] = [];
+    let arguments: bstring[] = [];
+    for (const param of binding.params) {
+      if (param.Type.kind == Kind.Text) {
+        params = append(params, "const char *" + param.name);
+        arguments = append(arguments, param.name);
+        continue;
+      }
+      for (const leaf of leaves(pods, param.Type, param.name, param.name)) {
+        params = append(params, leaf.c + " " + leaf.name);
+      }
+      arguments = append(arguments, rebuild(pods, param.Type, param.name, true));
+    }
+    if (binding.result.kind != Kind.Void) {
+      params = append(params, "void *out");
+      arguments = append(arguments, "(" + binding.result.shim + " *)out");
+    }
+    if (len(params) == 0) {
+      params = ["void"];
+    }
+    out.line("");
+    out.line("EMSCRIPTEN_KEEPALIVE int32_t rkmw_" + binding.definition.name + "(" + strings.Join(params, ", ") + ") {");
+    out.line("    return rkm_" + binding.definition.name + "(" + strings.Join(arguments, ", ") + ");");
+    out.line("}");
+  }
+  return out.text();
+}
+
+// web/signatures.js: for each browser function, one letter for each
+// WebAssembly parameter of its import. n is a number passed unchanged, s a
+// text pointer followed by its length, and r the result buffer.
+export function emitWebSignatures(model: Model): bstring {
+  const pods = podsByName(model);
+  let out = new Writer();
+  out.line("// Code generated by the raylib-km generator. DO NOT EDIT.");
+  out.line("");
+  out.line("// Parameters of the browser functions: n is a number, s a text pointer and");
+  out.line("// length in the program's memory, r the program's result buffer.");
+  out.line("export const signatures = {");
+  for (const binding of webBindings(model)) {
+    let letters: bstring = "";
+    for (const param of binding.params) {
+      if (param.Type.kind == Kind.Text) {
+        letters += "s";
+        continue;
+      }
+      letters += strings.Repeat("n", len(leaves(pods, param.Type, param.name, param.name)));
+    }
+    if (binding.result.kind != Kind.Void) {
+      letters += "r";
+    }
+    out.line("  " + binding.definition.name + ": " + quote(letters) + ",");
+  }
+  out.line("};");
+  out.line("");
+  out.line("export const RESULT_BUFFER = " + strconv.Itoa(RESULT_BUFFER) + ";");
+  return out.text();
+}
