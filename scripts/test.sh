@@ -73,7 +73,7 @@ cd "$project_dir"
 echo "== Generated files match the generator"
 generator_dir="$test_dir/generator-project"
 mkdir -p "$generator_dir/ffi/raylib/src" "$generator_dir/docs" "$generator_dir/tests/pong" "$generator_dir/tests/raymath" "$generator_dir/web"
-cp ffi/raylib/src/raylib.h ffi/raylib/src/raymath.h ffi/raylib/src/rcamera.h "$generator_dir/ffi/raylib/src/"
+cp ffi/raylib/src/raylib.h ffi/raylib/src/raymath.h ffi/raylib/src/rcamera.h ffi/raylib/src/rlgl.h "$generator_dir/ffi/raylib/src/"
 cp raymath.km rcamera.km "$generator_dir/"
 cp -r generator "$generator_dir/generator"
 cp tests/verified.txt tests/verified_desktop.txt "$generator_dir/tests/"
@@ -83,7 +83,7 @@ cp -r tests/spy "$generator_dir/tests/spy"
 cp ffi/shim_test.go "$generator_dir/ffi/"
 "$keika_command" build -o "$test_dir/generator$exe" generator/main.km
 "$test_dir/generator$exe" "$generator_dir" > /dev/null
-for file in raylib.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md web/rkm_web.c web/signatures.js tests/raymath/cases.km tests/raymath/reference_cases.h; do
+for file in raylib.km rlgl.km tests/spy/rlgl_cases.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md web/rkm_web.c web/signatures.js tests/raymath/cases.km tests/raymath/reference_cases.h; do
   if ! cmp -s "$generator_dir/$file" "$file"; then
     echo "$file is out of date; run the generator (see generator/main.km)" >&2
     exit 1
@@ -100,6 +100,7 @@ echo "== Kinmokusei sources"
 "$keika_command" check raylib.km
 "$keika_command" check raymath.km
 "$keika_command" check rcamera.km
+"$keika_command" check rlgl.km
 "$keika_command" check examples/pong/main.km
 "$keika_command" check examples/basic_window/main.km
 "$keika_command" check tools/pong_gif/main.km

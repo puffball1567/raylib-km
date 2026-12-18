@@ -61,6 +61,19 @@ files can still reach raylib bugs; do not load untrusted files.
 | `ExportWaveAsCode` | The output buffer can overflow for huge values or long names | Limits the data, sample values and file name |
 | `UnloadShader` | Leaks the location array of a shader with the default shader's ID | Releases it |
 
+### rlgl
+
+| Functions | rlgl 6.2 behavior | raylib-km |
+|---|---|---|
+| `rlGetMatrixProjectionStereo`, `rlGetMatrixViewOffsetStereo` | An eye other than 0 or 1 reads past a two-element array | Accepts only 0 and 1 |
+| `rlBegin` | Draw modes other than lines, triangles and quads make later vertices skip the batch's limit checks | Accepts only `RL_LINES`, `RL_TRIANGLES` and `RL_QUADS` |
+| `rlDrawRenderBatch` | Copies as many vertices as counted for the active batch, which reads past a smaller batch | Draws the active batch first, which resets the count |
+| `rlLoadRenderBatch` | Resets the vertex count, losing vertices waiting in the active batch | Draws the active batch first; limits a batch to 16 buffers of 16384 quads |
+| `rlSetShader` | Keeps the location array it is given | Copies the 32 locations to memory kept until `closeWindow` |
+| `rlReadTexturePixels` | Allocates for the size given but receives the texture's real size | Reads only textures whose size is known, loaded by `rlLoadTexture` or raylib-km |
+| `rlLoadTexture`, `rlLoadTextureCubemap`, `rlUpdateTexture`, `rlSetUniform`, `rlSetVertexAttributeDefault` | Read as many bytes as the size, format and count imply | Require data of exactly that length |
+| Functions taking an OpenGL object ID, with the software renderer | IDs of 2^31 and above become negative and pass the bounds check of rlsw's object pool | Accept smaller IDs only with the software renderer |
+
 ## Returned unchanged
 
 | Function | raylib 6.2 behavior |

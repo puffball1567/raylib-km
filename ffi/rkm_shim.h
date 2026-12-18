@@ -149,6 +149,31 @@ int32_t rkm_SetShaderValueFloat(uint64_t shader, int32_t locIndex, const float *
 int32_t rkm_SetShaderValueInt(uint64_t shader, int32_t locIndex, const int32_t *values, size_t values_length, int32_t uniformType, int32_t count);
 int32_t rkm_SetShaderValueUint(uint64_t shader, int32_t locIndex, const uint32_t *values, size_t values_length, int32_t uniformType, int32_t count);
 
+// Handwritten entry points for rlgl.h, in rkm_rlgl.c.
+int32_t rkm_rlLoadRenderBatch(int32_t numBuffers, int32_t bufferElements, uint64_t *result);
+int32_t rkm_rlUnloadRenderBatch(uint64_t batch);
+int32_t rkm_rlDrawRenderBatch(uint64_t batch);
+int32_t rkm_rlSetRenderBatchActive(uint64_t batch);
+int32_t rkm_rlSetShader(uint32_t id, const int32_t *locs, size_t locs_length);
+int32_t rkm_rlGetShaderLocsDefault(int32_t **result, size_t *result_length);
+int32_t rkm_rlMultMatrixf(const float *matf, size_t matf_length);
+int32_t rkm_rlSetVertexAttributeDefault(int32_t locIndex, const float *value, size_t value_length, int32_t attribType);
+int32_t rkm_rlDrawVertexArrayElements(int32_t offset, int32_t count);
+int32_t rkm_rlDrawVertexArrayElementsInstanced(int32_t offset, int32_t count, int32_t instances);
+int32_t rkm_rlLoadTexture(const uint8_t *data, size_t data_length, int32_t width, int32_t height, int32_t format, int32_t mipmapCount, uint32_t *result);
+int32_t rkm_rlLoadTextureCubemap(const uint8_t *data, size_t data_length, int32_t size, int32_t format, int32_t mipmapCount, uint32_t *result);
+int32_t rkm_rlUpdateTexture(uint32_t id, int32_t offsetX, int32_t offsetY, int32_t width, int32_t height, int32_t format, const uint8_t *data, size_t data_length);
+int32_t rkm_rlGetGlTextureFormats(int32_t format, uint32_t **result, size_t *result_length);
+int32_t rkm_rlGenTextureMipmaps(uint32_t id, int32_t width, int32_t height, int32_t format, int32_t *result);
+int32_t rkm_rlReadTexturePixels(uint32_t id, int32_t width, int32_t height, int32_t format, uint8_t **result, size_t *result_length);
+int32_t rkm_rlReadScreenPixels(int32_t width, int32_t height, uint8_t **result, size_t *result_length);
+int32_t rkm_rlCopyFramebuffer(int32_t x, int32_t y, int32_t width, int32_t height, int32_t format, uint8_t **result, size_t *result_length);
+int32_t rkm_rlSetUniform(int32_t locIndex, const float *value, size_t value_length, int32_t uniformType, int32_t count);
+int32_t rkm_rlSetUniformInt(int32_t locIndex, const int32_t *value, size_t value_length, int32_t uniformType, int32_t count);
+int32_t rkm_rlSetUniformUint(int32_t locIndex, const uint32_t *value, size_t value_length, int32_t uniformType, int32_t count);
+int32_t rkm_rlLoadShaderBuffer(const uint8_t *data, size_t data_length, int32_t usageHint, uint32_t *result);
+int32_t rkm_rlReadShaderBuffer(uint32_t id, uint32_t count, uint32_t offset, uint8_t **result, size_t *result_length);
+
 // Release functions for owned results, named by manifest.json.
 void rkm_free_text(char *value);
 void rkm_free_bytes(uint8_t *value);

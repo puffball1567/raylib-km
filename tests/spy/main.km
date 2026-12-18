@@ -83,50 +83,12 @@ import {
   unloadMaterial,
   unloadVrStereoConfig,
 } from "../../raylib";
-import go ffi from "github.com/puffball1567/raylib-km/ffi";
+import { checkRlgl } from "./rlgl_cases";
+import { checkRlglHandwritten } from "./rlgl";
+import { expect, expectCall, expectCallParts, fail, failureCount, recorded } from "./support";
 import go fmt from "fmt";
 import go os from "os";
 import go strings from "strings";
-
-let failures = 0;
-
-function fail(message: bstring): void {
-  fmt.Println("FAIL:", message);
-  failures += 1;
-}
-
-// Runs action and returns the raylib calls it made.
-function recorded(action: () => void): bstring {
-  const _ = ffi.SpyTake();
-  action();
-  return ffi.SpyTake();
-}
-
-// Checks that action calls raylib with exactly the expected line.
-function expectCall(action: () => void, expected: bstring): void {
-  const record = recorded(action);
-  if (!strings.Contains("\n" + record, "\n" + expected + "\n")) {
-    fail(fmt.Sprintf("want %s, got %q", expected, record));
-  }
-}
-
-// Checks that action makes a call whose line starts with prefix and ends with
-// suffix, for arguments too long to write out.
-function expectCallParts(action: () => void, prefix: bstring, suffix: bstring): void {
-  const record = recorded(action);
-  for (const line of strings.Split(record, "\n")) {
-    if (strings.HasPrefix(line, prefix) && strings.HasSuffix(line, suffix)) {
-      return;
-    }
-  }
-  fail(fmt.Sprintf("want %s...%s, got %q", prefix, suffix, record));
-}
-
-function expect(condition: boolean, message: bstring): void {
-  if (!condition) {
-    fail(message);
-  }
-}
 
 function checkWindow(): void {
   expectCall(() => { setWindowState(ConfigFlags.WindowAlwaysRun); }, "SetWindowState(256)");
@@ -307,6 +269,8 @@ function run(): Result<void> {
   checkOpenURL();
   checkMeshes();
   checkVrStereo();
+  checkRlglHandwritten();
+  checkRlgl();
   closeWindow();
   return ok();
 }
@@ -317,8 +281,8 @@ function main(): void {
     fmt.Println("FAIL:", err);
     os.Exit(1);
   }
-  if (failures != 0) {
-    fmt.Println(failures, "checks failed");
+  if (failureCount() != 0) {
+    fmt.Println(failureCount(), "checks failed");
     os.Exit(1);
   }
   fmt.Println("ok");

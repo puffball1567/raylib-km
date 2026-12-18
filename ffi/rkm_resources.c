@@ -83,6 +83,19 @@ bool rkm_texture_is_live(Texture texture) {
     return texture.id != 0 && find_texture(texture) >= 0;
 }
 
+bool rkm_texture_size_is(unsigned int id, int width, int height) {
+    bool found = false;
+    for (size_t i = 0; i < texture_count; i++) {
+        if (textures[i].value.id == id) {
+            if (textures[i].value.width != width || textures[i].value.height != height) {
+                return false;
+            }
+            found = true;
+        }
+    }
+    return found;
+}
+
 bool rkm_render_texture_is_live(RenderTexture target) {
     return target.id != 0 && find_render_texture(target) >= 0;
 }

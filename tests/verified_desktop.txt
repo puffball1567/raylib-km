@@ -38,3 +38,7 @@ SetShaderValueV tests/api/gpu.km
 SetShaderValueMatrix tests/api/gpu.km
 SetShaderValueTexture tests/api/gpu.km
 UnloadShader tests/api/gpu.km
+
+# rlgl.h
+rlDrawRenderBatch tests/api/rlgl.km
+rlDrawVertexArrayElements tests/api/rlgl.km

@@ -5815,6 +5815,1422 @@ static inline void rkm_spy_call_DetachAudioMixedProcessor(AudioCallback processo
 }
 #define DetachAudioMixedProcessor rkm_spy_call_DetachAudioMixedProcessor
 
+static inline void rkm_spy_call_rlMatrixMode(int mode) {
+    rkm_spy_begin("rlMatrixMode");
+    rkm_spy_int((long long)(mode));
+    rkm_spy_end();
+    rlMatrixMode(mode);
+}
+#define rlMatrixMode rkm_spy_call_rlMatrixMode
+
+static inline void rkm_spy_call_rlPushMatrix(void) {
+    rkm_spy_begin("rlPushMatrix");
+    rkm_spy_end();
+    rlPushMatrix();
+}
+#define rlPushMatrix rkm_spy_call_rlPushMatrix
+
+static inline void rkm_spy_call_rlPopMatrix(void) {
+    rkm_spy_begin("rlPopMatrix");
+    rkm_spy_end();
+    rlPopMatrix();
+}
+#define rlPopMatrix rkm_spy_call_rlPopMatrix
+
+static inline void rkm_spy_call_rlLoadIdentity(void) {
+    rkm_spy_begin("rlLoadIdentity");
+    rkm_spy_end();
+    rlLoadIdentity();
+}
+#define rlLoadIdentity rkm_spy_call_rlLoadIdentity
+
+static inline void rkm_spy_call_rlTranslatef(float x, float y, float z) {
+    rkm_spy_begin("rlTranslatef");
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_float(z);
+    rkm_spy_end();
+    rlTranslatef(x, y, z);
+}
+#define rlTranslatef rkm_spy_call_rlTranslatef
+
+static inline void rkm_spy_call_rlRotatef(float angle, float x, float y, float z) {
+    rkm_spy_begin("rlRotatef");
+    rkm_spy_float(angle);
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_float(z);
+    rkm_spy_end();
+    rlRotatef(angle, x, y, z);
+}
+#define rlRotatef rkm_spy_call_rlRotatef
+
+static inline void rkm_spy_call_rlScalef(float x, float y, float z) {
+    rkm_spy_begin("rlScalef");
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_float(z);
+    rkm_spy_end();
+    rlScalef(x, y, z);
+}
+#define rlScalef rkm_spy_call_rlScalef
+
+static inline void rkm_spy_call_rlMultMatrixf(const float *matf) {
+    rkm_spy_begin("rlMultMatrixf");
+    rkm_spy_pointer(matf);
+    rkm_spy_end();
+    rlMultMatrixf(matf);
+}
+#define rlMultMatrixf rkm_spy_call_rlMultMatrixf
+
+static inline void rkm_spy_call_rlFrustum(double left, double right, double bottom, double top, double znear, double zfar) {
+    rkm_spy_begin("rlFrustum");
+    rkm_spy_double(left);
+    rkm_spy_double(right);
+    rkm_spy_double(bottom);
+    rkm_spy_double(top);
+    rkm_spy_double(znear);
+    rkm_spy_double(zfar);
+    rkm_spy_end();
+    rlFrustum(left, right, bottom, top, znear, zfar);
+}
+#define rlFrustum rkm_spy_call_rlFrustum
+
+static inline void rkm_spy_call_rlOrtho(double left, double right, double bottom, double top, double znear, double zfar) {
+    rkm_spy_begin("rlOrtho");
+    rkm_spy_double(left);
+    rkm_spy_double(right);
+    rkm_spy_double(bottom);
+    rkm_spy_double(top);
+    rkm_spy_double(znear);
+    rkm_spy_double(zfar);
+    rkm_spy_end();
+    rlOrtho(left, right, bottom, top, znear, zfar);
+}
+#define rlOrtho rkm_spy_call_rlOrtho
+
+static inline void rkm_spy_call_rlViewport(int x, int y, int width, int height) {
+    rkm_spy_begin("rlViewport");
+    rkm_spy_int((long long)(x));
+    rkm_spy_int((long long)(y));
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_end();
+    rlViewport(x, y, width, height);
+}
+#define rlViewport rkm_spy_call_rlViewport
+
+static inline void rkm_spy_call_rlSetClipPlanes(double nearPlane, double farPlane) {
+    rkm_spy_begin("rlSetClipPlanes");
+    rkm_spy_double(nearPlane);
+    rkm_spy_double(farPlane);
+    rkm_spy_end();
+    rlSetClipPlanes(nearPlane, farPlane);
+}
+#define rlSetClipPlanes rkm_spy_call_rlSetClipPlanes
+
+static inline double rkm_spy_call_rlGetCullDistanceNear(void) {
+    rkm_spy_begin("rlGetCullDistanceNear");
+    rkm_spy_end();
+    return rlGetCullDistanceNear();
+}
+#define rlGetCullDistanceNear rkm_spy_call_rlGetCullDistanceNear
+
+static inline double rkm_spy_call_rlGetCullDistanceFar(void) {
+    rkm_spy_begin("rlGetCullDistanceFar");
+    rkm_spy_end();
+    return rlGetCullDistanceFar();
+}
+#define rlGetCullDistanceFar rkm_spy_call_rlGetCullDistanceFar
+
+static inline void rkm_spy_call_rlBegin(int mode) {
+    rkm_spy_begin("rlBegin");
+    rkm_spy_int((long long)(mode));
+    rkm_spy_end();
+    rlBegin(mode);
+}
+#define rlBegin rkm_spy_call_rlBegin
+
+static inline void rkm_spy_call_rlEnd(void) {
+    rkm_spy_begin("rlEnd");
+    rkm_spy_end();
+    rlEnd();
+}
+#define rlEnd rkm_spy_call_rlEnd
+
+static inline void rkm_spy_call_rlVertex2i(int x, int y) {
+    rkm_spy_begin("rlVertex2i");
+    rkm_spy_int((long long)(x));
+    rkm_spy_int((long long)(y));
+    rkm_spy_end();
+    rlVertex2i(x, y);
+}
+#define rlVertex2i rkm_spy_call_rlVertex2i
+
+static inline void rkm_spy_call_rlVertex2f(float x, float y) {
+    rkm_spy_begin("rlVertex2f");
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_end();
+    rlVertex2f(x, y);
+}
+#define rlVertex2f rkm_spy_call_rlVertex2f
+
+static inline void rkm_spy_call_rlVertex3f(float x, float y, float z) {
+    rkm_spy_begin("rlVertex3f");
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_float(z);
+    rkm_spy_end();
+    rlVertex3f(x, y, z);
+}
+#define rlVertex3f rkm_spy_call_rlVertex3f
+
+static inline void rkm_spy_call_rlTexCoord2f(float x, float y) {
+    rkm_spy_begin("rlTexCoord2f");
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_end();
+    rlTexCoord2f(x, y);
+}
+#define rlTexCoord2f rkm_spy_call_rlTexCoord2f
+
+static inline void rkm_spy_call_rlNormal3f(float x, float y, float z) {
+    rkm_spy_begin("rlNormal3f");
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_float(z);
+    rkm_spy_end();
+    rlNormal3f(x, y, z);
+}
+#define rlNormal3f rkm_spy_call_rlNormal3f
+
+static inline void rkm_spy_call_rlColor4ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
+    rkm_spy_begin("rlColor4ub");
+    rkm_spy_uint((unsigned long long)(r));
+    rkm_spy_uint((unsigned long long)(g));
+    rkm_spy_uint((unsigned long long)(b));
+    rkm_spy_uint((unsigned long long)(a));
+    rkm_spy_end();
+    rlColor4ub(r, g, b, a);
+}
+#define rlColor4ub rkm_spy_call_rlColor4ub
+
+static inline void rkm_spy_call_rlColor3f(float x, float y, float z) {
+    rkm_spy_begin("rlColor3f");
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_float(z);
+    rkm_spy_end();
+    rlColor3f(x, y, z);
+}
+#define rlColor3f rkm_spy_call_rlColor3f
+
+static inline void rkm_spy_call_rlColor4f(float x, float y, float z, float w) {
+    rkm_spy_begin("rlColor4f");
+    rkm_spy_float(x);
+    rkm_spy_float(y);
+    rkm_spy_float(z);
+    rkm_spy_float(w);
+    rkm_spy_end();
+    rlColor4f(x, y, z, w);
+}
+#define rlColor4f rkm_spy_call_rlColor4f
+
+static inline bool rkm_spy_call_rlEnableVertexArray(unsigned int vaoId) {
+    rkm_spy_begin("rlEnableVertexArray");
+    rkm_spy_uint((unsigned long long)(vaoId));
+    rkm_spy_end();
+    return rlEnableVertexArray(vaoId);
+}
+#define rlEnableVertexArray rkm_spy_call_rlEnableVertexArray
+
+static inline void rkm_spy_call_rlDisableVertexArray(void) {
+    rkm_spy_begin("rlDisableVertexArray");
+    rkm_spy_end();
+    rlDisableVertexArray();
+}
+#define rlDisableVertexArray rkm_spy_call_rlDisableVertexArray
+
+static inline void rkm_spy_call_rlEnableVertexBuffer(unsigned int id) {
+    rkm_spy_begin("rlEnableVertexBuffer");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlEnableVertexBuffer(id);
+}
+#define rlEnableVertexBuffer rkm_spy_call_rlEnableVertexBuffer
+
+static inline void rkm_spy_call_rlDisableVertexBuffer(void) {
+    rkm_spy_begin("rlDisableVertexBuffer");
+    rkm_spy_end();
+    rlDisableVertexBuffer();
+}
+#define rlDisableVertexBuffer rkm_spy_call_rlDisableVertexBuffer
+
+static inline void rkm_spy_call_rlEnableVertexBufferElement(unsigned int id) {
+    rkm_spy_begin("rlEnableVertexBufferElement");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlEnableVertexBufferElement(id);
+}
+#define rlEnableVertexBufferElement rkm_spy_call_rlEnableVertexBufferElement
+
+static inline void rkm_spy_call_rlDisableVertexBufferElement(void) {
+    rkm_spy_begin("rlDisableVertexBufferElement");
+    rkm_spy_end();
+    rlDisableVertexBufferElement();
+}
+#define rlDisableVertexBufferElement rkm_spy_call_rlDisableVertexBufferElement
+
+static inline void rkm_spy_call_rlEnableVertexAttribute(unsigned int index) {
+    rkm_spy_begin("rlEnableVertexAttribute");
+    rkm_spy_uint((unsigned long long)(index));
+    rkm_spy_end();
+    rlEnableVertexAttribute(index);
+}
+#define rlEnableVertexAttribute rkm_spy_call_rlEnableVertexAttribute
+
+static inline void rkm_spy_call_rlDisableVertexAttribute(unsigned int index) {
+    rkm_spy_begin("rlDisableVertexAttribute");
+    rkm_spy_uint((unsigned long long)(index));
+    rkm_spy_end();
+    rlDisableVertexAttribute(index);
+}
+#define rlDisableVertexAttribute rkm_spy_call_rlDisableVertexAttribute
+
+static inline void rkm_spy_call_rlEnableStatePointer(int vertexAttribType, void *buffer) {
+    rkm_spy_begin("rlEnableStatePointer");
+    rkm_spy_int((long long)(vertexAttribType));
+    rkm_spy_pointer(buffer);
+    rkm_spy_end();
+    rlEnableStatePointer(vertexAttribType, buffer);
+}
+#define rlEnableStatePointer rkm_spy_call_rlEnableStatePointer
+
+static inline void rkm_spy_call_rlDisableStatePointer(int vertexAttribType) {
+    rkm_spy_begin("rlDisableStatePointer");
+    rkm_spy_int((long long)(vertexAttribType));
+    rkm_spy_end();
+    rlDisableStatePointer(vertexAttribType);
+}
+#define rlDisableStatePointer rkm_spy_call_rlDisableStatePointer
+
+static inline void rkm_spy_call_rlActiveTextureSlot(int slot) {
+    rkm_spy_begin("rlActiveTextureSlot");
+    rkm_spy_int((long long)(slot));
+    rkm_spy_end();
+    rlActiveTextureSlot(slot);
+}
+#define rlActiveTextureSlot rkm_spy_call_rlActiveTextureSlot
+
+static inline void rkm_spy_call_rlEnableTexture(unsigned int id) {
+    rkm_spy_begin("rlEnableTexture");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlEnableTexture(id);
+}
+#define rlEnableTexture rkm_spy_call_rlEnableTexture
+
+static inline void rkm_spy_call_rlDisableTexture(void) {
+    rkm_spy_begin("rlDisableTexture");
+    rkm_spy_end();
+    rlDisableTexture();
+}
+#define rlDisableTexture rkm_spy_call_rlDisableTexture
+
+static inline void rkm_spy_call_rlEnableTextureCubemap(unsigned int id) {
+    rkm_spy_begin("rlEnableTextureCubemap");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlEnableTextureCubemap(id);
+}
+#define rlEnableTextureCubemap rkm_spy_call_rlEnableTextureCubemap
+
+static inline void rkm_spy_call_rlDisableTextureCubemap(void) {
+    rkm_spy_begin("rlDisableTextureCubemap");
+    rkm_spy_end();
+    rlDisableTextureCubemap();
+}
+#define rlDisableTextureCubemap rkm_spy_call_rlDisableTextureCubemap
+
+static inline void rkm_spy_call_rlTextureParameters(unsigned int id, int param, int value) {
+    rkm_spy_begin("rlTextureParameters");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_int((long long)(param));
+    rkm_spy_int((long long)(value));
+    rkm_spy_end();
+    rlTextureParameters(id, param, value);
+}
+#define rlTextureParameters rkm_spy_call_rlTextureParameters
+
+static inline void rkm_spy_call_rlCubemapParameters(unsigned int id, int param, int value) {
+    rkm_spy_begin("rlCubemapParameters");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_int((long long)(param));
+    rkm_spy_int((long long)(value));
+    rkm_spy_end();
+    rlCubemapParameters(id, param, value);
+}
+#define rlCubemapParameters rkm_spy_call_rlCubemapParameters
+
+static inline void rkm_spy_call_rlEnableShader(unsigned int id) {
+    rkm_spy_begin("rlEnableShader");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlEnableShader(id);
+}
+#define rlEnableShader rkm_spy_call_rlEnableShader
+
+static inline void rkm_spy_call_rlDisableShader(void) {
+    rkm_spy_begin("rlDisableShader");
+    rkm_spy_end();
+    rlDisableShader();
+}
+#define rlDisableShader rkm_spy_call_rlDisableShader
+
+static inline void rkm_spy_call_rlEnableFramebuffer(unsigned int id) {
+    rkm_spy_begin("rlEnableFramebuffer");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlEnableFramebuffer(id);
+}
+#define rlEnableFramebuffer rkm_spy_call_rlEnableFramebuffer
+
+static inline void rkm_spy_call_rlDisableFramebuffer(void) {
+    rkm_spy_begin("rlDisableFramebuffer");
+    rkm_spy_end();
+    rlDisableFramebuffer();
+}
+#define rlDisableFramebuffer rkm_spy_call_rlDisableFramebuffer
+
+static inline unsigned int rkm_spy_call_rlGetActiveFramebuffer(void) {
+    rkm_spy_begin("rlGetActiveFramebuffer");
+    rkm_spy_end();
+    return rlGetActiveFramebuffer();
+}
+#define rlGetActiveFramebuffer rkm_spy_call_rlGetActiveFramebuffer
+
+static inline void rkm_spy_call_rlActiveDrawBuffers(int count) {
+    rkm_spy_begin("rlActiveDrawBuffers");
+    rkm_spy_int((long long)(count));
+    rkm_spy_end();
+    rlActiveDrawBuffers(count);
+}
+#define rlActiveDrawBuffers rkm_spy_call_rlActiveDrawBuffers
+
+static inline void rkm_spy_call_rlBlitFramebuffer(int srcX, int srcY, int srcWidth, int srcHeight, int dstX, int dstY, int dstWidth, int dstHeight, int bufferMask) {
+    rkm_spy_begin("rlBlitFramebuffer");
+    rkm_spy_int((long long)(srcX));
+    rkm_spy_int((long long)(srcY));
+    rkm_spy_int((long long)(srcWidth));
+    rkm_spy_int((long long)(srcHeight));
+    rkm_spy_int((long long)(dstX));
+    rkm_spy_int((long long)(dstY));
+    rkm_spy_int((long long)(dstWidth));
+    rkm_spy_int((long long)(dstHeight));
+    rkm_spy_int((long long)(bufferMask));
+    rkm_spy_end();
+    rlBlitFramebuffer(srcX, srcY, srcWidth, srcHeight, dstX, dstY, dstWidth, dstHeight, bufferMask);
+}
+#define rlBlitFramebuffer rkm_spy_call_rlBlitFramebuffer
+
+static inline void rkm_spy_call_rlBindFramebuffer(unsigned int target, unsigned int framebuffer) {
+    rkm_spy_begin("rlBindFramebuffer");
+    rkm_spy_uint((unsigned long long)(target));
+    rkm_spy_uint((unsigned long long)(framebuffer));
+    rkm_spy_end();
+    rlBindFramebuffer(target, framebuffer);
+}
+#define rlBindFramebuffer rkm_spy_call_rlBindFramebuffer
+
+static inline void rkm_spy_call_rlEnableColorBlend(void) {
+    rkm_spy_begin("rlEnableColorBlend");
+    rkm_spy_end();
+    rlEnableColorBlend();
+}
+#define rlEnableColorBlend rkm_spy_call_rlEnableColorBlend
+
+static inline void rkm_spy_call_rlDisableColorBlend(void) {
+    rkm_spy_begin("rlDisableColorBlend");
+    rkm_spy_end();
+    rlDisableColorBlend();
+}
+#define rlDisableColorBlend rkm_spy_call_rlDisableColorBlend
+
+static inline void rkm_spy_call_rlEnableDepthTest(void) {
+    rkm_spy_begin("rlEnableDepthTest");
+    rkm_spy_end();
+    rlEnableDepthTest();
+}
+#define rlEnableDepthTest rkm_spy_call_rlEnableDepthTest
+
+static inline void rkm_spy_call_rlDisableDepthTest(void) {
+    rkm_spy_begin("rlDisableDepthTest");
+    rkm_spy_end();
+    rlDisableDepthTest();
+}
+#define rlDisableDepthTest rkm_spy_call_rlDisableDepthTest
+
+static inline void rkm_spy_call_rlEnableDepthMask(void) {
+    rkm_spy_begin("rlEnableDepthMask");
+    rkm_spy_end();
+    rlEnableDepthMask();
+}
+#define rlEnableDepthMask rkm_spy_call_rlEnableDepthMask
+
+static inline void rkm_spy_call_rlDisableDepthMask(void) {
+    rkm_spy_begin("rlDisableDepthMask");
+    rkm_spy_end();
+    rlDisableDepthMask();
+}
+#define rlDisableDepthMask rkm_spy_call_rlDisableDepthMask
+
+static inline void rkm_spy_call_rlEnableBackfaceCulling(void) {
+    rkm_spy_begin("rlEnableBackfaceCulling");
+    rkm_spy_end();
+    rlEnableBackfaceCulling();
+}
+#define rlEnableBackfaceCulling rkm_spy_call_rlEnableBackfaceCulling
+
+static inline void rkm_spy_call_rlDisableBackfaceCulling(void) {
+    rkm_spy_begin("rlDisableBackfaceCulling");
+    rkm_spy_end();
+    rlDisableBackfaceCulling();
+}
+#define rlDisableBackfaceCulling rkm_spy_call_rlDisableBackfaceCulling
+
+static inline void rkm_spy_call_rlColorMask(bool r, bool g, bool b, bool a) {
+    rkm_spy_begin("rlColorMask");
+    rkm_spy_bool(r);
+    rkm_spy_bool(g);
+    rkm_spy_bool(b);
+    rkm_spy_bool(a);
+    rkm_spy_end();
+    rlColorMask(r, g, b, a);
+}
+#define rlColorMask rkm_spy_call_rlColorMask
+
+static inline void rkm_spy_call_rlSetCullFace(int mode) {
+    rkm_spy_begin("rlSetCullFace");
+    rkm_spy_int((long long)(mode));
+    rkm_spy_end();
+    rlSetCullFace(mode);
+}
+#define rlSetCullFace rkm_spy_call_rlSetCullFace
+
+static inline void rkm_spy_call_rlEnableScissorTest(void) {
+    rkm_spy_begin("rlEnableScissorTest");
+    rkm_spy_end();
+    rlEnableScissorTest();
+}
+#define rlEnableScissorTest rkm_spy_call_rlEnableScissorTest
+
+static inline void rkm_spy_call_rlDisableScissorTest(void) {
+    rkm_spy_begin("rlDisableScissorTest");
+    rkm_spy_end();
+    rlDisableScissorTest();
+}
+#define rlDisableScissorTest rkm_spy_call_rlDisableScissorTest
+
+static inline void rkm_spy_call_rlScissor(int x, int y, int width, int height) {
+    rkm_spy_begin("rlScissor");
+    rkm_spy_int((long long)(x));
+    rkm_spy_int((long long)(y));
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_end();
+    rlScissor(x, y, width, height);
+}
+#define rlScissor rkm_spy_call_rlScissor
+
+static inline void rkm_spy_call_rlEnablePointMode(void) {
+    rkm_spy_begin("rlEnablePointMode");
+    rkm_spy_end();
+    rlEnablePointMode();
+}
+#define rlEnablePointMode rkm_spy_call_rlEnablePointMode
+
+static inline void rkm_spy_call_rlDisablePointMode(void) {
+    rkm_spy_begin("rlDisablePointMode");
+    rkm_spy_end();
+    rlDisablePointMode();
+}
+#define rlDisablePointMode rkm_spy_call_rlDisablePointMode
+
+static inline void rkm_spy_call_rlSetPointSize(float size) {
+    rkm_spy_begin("rlSetPointSize");
+    rkm_spy_float(size);
+    rkm_spy_end();
+    rlSetPointSize(size);
+}
+#define rlSetPointSize rkm_spy_call_rlSetPointSize
+
+static inline float rkm_spy_call_rlGetPointSize(void) {
+    rkm_spy_begin("rlGetPointSize");
+    rkm_spy_end();
+    return rlGetPointSize();
+}
+#define rlGetPointSize rkm_spy_call_rlGetPointSize
+
+static inline void rkm_spy_call_rlEnableWireMode(void) {
+    rkm_spy_begin("rlEnableWireMode");
+    rkm_spy_end();
+    rlEnableWireMode();
+}
+#define rlEnableWireMode rkm_spy_call_rlEnableWireMode
+
+static inline void rkm_spy_call_rlDisableWireMode(void) {
+    rkm_spy_begin("rlDisableWireMode");
+    rkm_spy_end();
+    rlDisableWireMode();
+}
+#define rlDisableWireMode rkm_spy_call_rlDisableWireMode
+
+static inline void rkm_spy_call_rlSetLineWidth(float width) {
+    rkm_spy_begin("rlSetLineWidth");
+    rkm_spy_float(width);
+    rkm_spy_end();
+    rlSetLineWidth(width);
+}
+#define rlSetLineWidth rkm_spy_call_rlSetLineWidth
+
+static inline float rkm_spy_call_rlGetLineWidth(void) {
+    rkm_spy_begin("rlGetLineWidth");
+    rkm_spy_end();
+    return rlGetLineWidth();
+}
+#define rlGetLineWidth rkm_spy_call_rlGetLineWidth
+
+static inline void rkm_spy_call_rlEnableSmoothLines(void) {
+    rkm_spy_begin("rlEnableSmoothLines");
+    rkm_spy_end();
+    rlEnableSmoothLines();
+}
+#define rlEnableSmoothLines rkm_spy_call_rlEnableSmoothLines
+
+static inline void rkm_spy_call_rlDisableSmoothLines(void) {
+    rkm_spy_begin("rlDisableSmoothLines");
+    rkm_spy_end();
+    rlDisableSmoothLines();
+}
+#define rlDisableSmoothLines rkm_spy_call_rlDisableSmoothLines
+
+static inline void rkm_spy_call_rlEnableStereoRender(void) {
+    rkm_spy_begin("rlEnableStereoRender");
+    rkm_spy_end();
+    rlEnableStereoRender();
+}
+#define rlEnableStereoRender rkm_spy_call_rlEnableStereoRender
+
+static inline void rkm_spy_call_rlDisableStereoRender(void) {
+    rkm_spy_begin("rlDisableStereoRender");
+    rkm_spy_end();
+    rlDisableStereoRender();
+}
+#define rlDisableStereoRender rkm_spy_call_rlDisableStereoRender
+
+static inline bool rkm_spy_call_rlIsStereoRenderEnabled(void) {
+    rkm_spy_begin("rlIsStereoRenderEnabled");
+    rkm_spy_end();
+    return rlIsStereoRenderEnabled();
+}
+#define rlIsStereoRenderEnabled rkm_spy_call_rlIsStereoRenderEnabled
+
+static inline void rkm_spy_call_rlClearColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
+    rkm_spy_begin("rlClearColor");
+    rkm_spy_uint((unsigned long long)(r));
+    rkm_spy_uint((unsigned long long)(g));
+    rkm_spy_uint((unsigned long long)(b));
+    rkm_spy_uint((unsigned long long)(a));
+    rkm_spy_end();
+    rlClearColor(r, g, b, a);
+}
+#define rlClearColor rkm_spy_call_rlClearColor
+
+static inline void rkm_spy_call_rlClearScreenBuffers(void) {
+    rkm_spy_begin("rlClearScreenBuffers");
+    rkm_spy_end();
+    rlClearScreenBuffers();
+}
+#define rlClearScreenBuffers rkm_spy_call_rlClearScreenBuffers
+
+static inline void rkm_spy_call_rlCheckErrors(void) {
+    rkm_spy_begin("rlCheckErrors");
+    rkm_spy_end();
+    rlCheckErrors();
+}
+#define rlCheckErrors rkm_spy_call_rlCheckErrors
+
+static inline void rkm_spy_call_rlSetBlendMode(int mode) {
+    rkm_spy_begin("rlSetBlendMode");
+    rkm_spy_int((long long)(mode));
+    rkm_spy_end();
+    rlSetBlendMode(mode);
+}
+#define rlSetBlendMode rkm_spy_call_rlSetBlendMode
+
+static inline void rkm_spy_call_rlSetBlendFactors(int glSrcFactor, int glDstFactor, int glEquation) {
+    rkm_spy_begin("rlSetBlendFactors");
+    rkm_spy_int((long long)(glSrcFactor));
+    rkm_spy_int((long long)(glDstFactor));
+    rkm_spy_int((long long)(glEquation));
+    rkm_spy_end();
+    rlSetBlendFactors(glSrcFactor, glDstFactor, glEquation);
+}
+#define rlSetBlendFactors rkm_spy_call_rlSetBlendFactors
+
+static inline void rkm_spy_call_rlSetBlendFactorsSeparate(int glSrcRGB, int glDstRGB, int glSrcAlpha, int glDstAlpha, int glEqRGB, int glEqAlpha) {
+    rkm_spy_begin("rlSetBlendFactorsSeparate");
+    rkm_spy_int((long long)(glSrcRGB));
+    rkm_spy_int((long long)(glDstRGB));
+    rkm_spy_int((long long)(glSrcAlpha));
+    rkm_spy_int((long long)(glDstAlpha));
+    rkm_spy_int((long long)(glEqRGB));
+    rkm_spy_int((long long)(glEqAlpha));
+    rkm_spy_end();
+    rlSetBlendFactorsSeparate(glSrcRGB, glDstRGB, glSrcAlpha, glDstAlpha, glEqRGB, glEqAlpha);
+}
+#define rlSetBlendFactorsSeparate rkm_spy_call_rlSetBlendFactorsSeparate
+
+static inline void rkm_spy_call_rlglInit(int width, int height) {
+    rkm_spy_begin("rlglInit");
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_end();
+    rlglInit(width, height);
+}
+#define rlglInit rkm_spy_call_rlglInit
+
+static inline void rkm_spy_call_rlglClose(void) {
+    rkm_spy_begin("rlglClose");
+    rkm_spy_end();
+    rlglClose();
+}
+#define rlglClose rkm_spy_call_rlglClose
+
+static inline void rkm_spy_call_rlLoadExtensions(void *loader) {
+    rkm_spy_begin("rlLoadExtensions");
+    rkm_spy_pointer(loader);
+    rkm_spy_end();
+    rlLoadExtensions(loader);
+}
+#define rlLoadExtensions rkm_spy_call_rlLoadExtensions
+
+static inline void *rkm_spy_call_rlGetProcAddress(const char *procName) {
+    rkm_spy_begin("rlGetProcAddress");
+    rkm_spy_string(procName);
+    rkm_spy_end();
+    return rlGetProcAddress(procName);
+}
+#define rlGetProcAddress rkm_spy_call_rlGetProcAddress
+
+static inline int rkm_spy_call_rlGetVersion(void) {
+    rkm_spy_begin("rlGetVersion");
+    rkm_spy_end();
+    return rlGetVersion();
+}
+#define rlGetVersion rkm_spy_call_rlGetVersion
+
+static inline void rkm_spy_call_rlSetFramebufferWidth(int width) {
+    rkm_spy_begin("rlSetFramebufferWidth");
+    rkm_spy_int((long long)(width));
+    rkm_spy_end();
+    rlSetFramebufferWidth(width);
+}
+#define rlSetFramebufferWidth rkm_spy_call_rlSetFramebufferWidth
+
+static inline int rkm_spy_call_rlGetFramebufferWidth(void) {
+    rkm_spy_begin("rlGetFramebufferWidth");
+    rkm_spy_end();
+    return rlGetFramebufferWidth();
+}
+#define rlGetFramebufferWidth rkm_spy_call_rlGetFramebufferWidth
+
+static inline void rkm_spy_call_rlSetFramebufferHeight(int height) {
+    rkm_spy_begin("rlSetFramebufferHeight");
+    rkm_spy_int((long long)(height));
+    rkm_spy_end();
+    rlSetFramebufferHeight(height);
+}
+#define rlSetFramebufferHeight rkm_spy_call_rlSetFramebufferHeight
+
+static inline int rkm_spy_call_rlGetFramebufferHeight(void) {
+    rkm_spy_begin("rlGetFramebufferHeight");
+    rkm_spy_end();
+    return rlGetFramebufferHeight();
+}
+#define rlGetFramebufferHeight rkm_spy_call_rlGetFramebufferHeight
+
+static inline unsigned int rkm_spy_call_rlGetTextureIdDefault(void) {
+    rkm_spy_begin("rlGetTextureIdDefault");
+    rkm_spy_end();
+    return rlGetTextureIdDefault();
+}
+#define rlGetTextureIdDefault rkm_spy_call_rlGetTextureIdDefault
+
+static inline unsigned int rkm_spy_call_rlGetShaderIdDefault(void) {
+    rkm_spy_begin("rlGetShaderIdDefault");
+    rkm_spy_end();
+    return rlGetShaderIdDefault();
+}
+#define rlGetShaderIdDefault rkm_spy_call_rlGetShaderIdDefault
+
+static inline int *rkm_spy_call_rlGetShaderLocsDefault(void) {
+    rkm_spy_begin("rlGetShaderLocsDefault");
+    rkm_spy_end();
+    return rlGetShaderLocsDefault();
+}
+#define rlGetShaderLocsDefault rkm_spy_call_rlGetShaderLocsDefault
+
+static inline rlRenderBatch rkm_spy_call_rlLoadRenderBatch(int numBuffers, int bufferElements) {
+    rkm_spy_begin("rlLoadRenderBatch");
+    rkm_spy_int((long long)(numBuffers));
+    rkm_spy_int((long long)(bufferElements));
+    rkm_spy_end();
+    return rlLoadRenderBatch(numBuffers, bufferElements);
+}
+#define rlLoadRenderBatch rkm_spy_call_rlLoadRenderBatch
+
+static inline void rkm_spy_call_rlUnloadRenderBatch(rlRenderBatch batch) {
+    rkm_spy_begin("rlUnloadRenderBatch");
+    rkm_spy_int(batch.bufferCount);
+    rkm_spy_end();
+    rlUnloadRenderBatch(batch);
+}
+#define rlUnloadRenderBatch rkm_spy_call_rlUnloadRenderBatch
+
+static inline void rkm_spy_call_rlDrawRenderBatch(rlRenderBatch *batch) {
+    rkm_spy_begin("rlDrawRenderBatch");
+    rkm_spy_pointer(batch);
+    rkm_spy_end();
+    rlDrawRenderBatch(batch);
+}
+#define rlDrawRenderBatch rkm_spy_call_rlDrawRenderBatch
+
+static inline void rkm_spy_call_rlSetRenderBatchActive(rlRenderBatch *batch) {
+    rkm_spy_begin("rlSetRenderBatchActive");
+    rkm_spy_pointer(batch);
+    rkm_spy_end();
+    rlSetRenderBatchActive(batch);
+}
+#define rlSetRenderBatchActive rkm_spy_call_rlSetRenderBatchActive
+
+static inline void rkm_spy_call_rlDrawRenderBatchActive(void) {
+    rkm_spy_begin("rlDrawRenderBatchActive");
+    rkm_spy_end();
+    rlDrawRenderBatchActive();
+}
+#define rlDrawRenderBatchActive rkm_spy_call_rlDrawRenderBatchActive
+
+static inline bool rkm_spy_call_rlCheckRenderBatchLimit(int vCount) {
+    rkm_spy_begin("rlCheckRenderBatchLimit");
+    rkm_spy_int((long long)(vCount));
+    rkm_spy_end();
+    return rlCheckRenderBatchLimit(vCount);
+}
+#define rlCheckRenderBatchLimit rkm_spy_call_rlCheckRenderBatchLimit
+
+static inline void rkm_spy_call_rlSetTexture(unsigned int id) {
+    rkm_spy_begin("rlSetTexture");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlSetTexture(id);
+}
+#define rlSetTexture rkm_spy_call_rlSetTexture
+
+static inline unsigned int rkm_spy_call_rlLoadVertexArray(void) {
+    rkm_spy_begin("rlLoadVertexArray");
+    rkm_spy_end();
+    return rlLoadVertexArray();
+}
+#define rlLoadVertexArray rkm_spy_call_rlLoadVertexArray
+
+static inline unsigned int rkm_spy_call_rlLoadVertexBuffer(const void *buffer, int size, bool dynamic) {
+    rkm_spy_begin("rlLoadVertexBuffer");
+    rkm_spy_pointer(buffer);
+    rkm_spy_int((long long)(size));
+    rkm_spy_bool(dynamic);
+    rkm_spy_end();
+    return rlLoadVertexBuffer(buffer, size, dynamic);
+}
+#define rlLoadVertexBuffer rkm_spy_call_rlLoadVertexBuffer
+
+static inline unsigned int rkm_spy_call_rlLoadVertexBufferElement(const void *buffer, int size, bool dynamic) {
+    rkm_spy_begin("rlLoadVertexBufferElement");
+    rkm_spy_pointer(buffer);
+    rkm_spy_int((long long)(size));
+    rkm_spy_bool(dynamic);
+    rkm_spy_end();
+    return rlLoadVertexBufferElement(buffer, size, dynamic);
+}
+#define rlLoadVertexBufferElement rkm_spy_call_rlLoadVertexBufferElement
+
+static inline void rkm_spy_call_rlUpdateVertexBuffer(unsigned int bufferId, const void *data, int dataSize, int offset) {
+    rkm_spy_begin("rlUpdateVertexBuffer");
+    rkm_spy_uint((unsigned long long)(bufferId));
+    rkm_spy_pointer(data);
+    rkm_spy_int((long long)(dataSize));
+    rkm_spy_int((long long)(offset));
+    rkm_spy_end();
+    rlUpdateVertexBuffer(bufferId, data, dataSize, offset);
+}
+#define rlUpdateVertexBuffer rkm_spy_call_rlUpdateVertexBuffer
+
+static inline void rkm_spy_call_rlUpdateVertexBufferElements(unsigned int id, const void *data, int dataSize, int offset) {
+    rkm_spy_begin("rlUpdateVertexBufferElements");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_pointer(data);
+    rkm_spy_int((long long)(dataSize));
+    rkm_spy_int((long long)(offset));
+    rkm_spy_end();
+    rlUpdateVertexBufferElements(id, data, dataSize, offset);
+}
+#define rlUpdateVertexBufferElements rkm_spy_call_rlUpdateVertexBufferElements
+
+static inline void rkm_spy_call_rlUnloadVertexArray(unsigned int vaoId) {
+    rkm_spy_begin("rlUnloadVertexArray");
+    rkm_spy_uint((unsigned long long)(vaoId));
+    rkm_spy_end();
+    rlUnloadVertexArray(vaoId);
+}
+#define rlUnloadVertexArray rkm_spy_call_rlUnloadVertexArray
+
+static inline void rkm_spy_call_rlUnloadVertexBuffer(unsigned int vboId) {
+    rkm_spy_begin("rlUnloadVertexBuffer");
+    rkm_spy_uint((unsigned long long)(vboId));
+    rkm_spy_end();
+    rlUnloadVertexBuffer(vboId);
+}
+#define rlUnloadVertexBuffer rkm_spy_call_rlUnloadVertexBuffer
+
+static inline void rkm_spy_call_rlSetVertexAttribute(unsigned int index, int compSize, int glType, bool normalized, int stride, int offset) {
+    rkm_spy_begin("rlSetVertexAttribute");
+    rkm_spy_uint((unsigned long long)(index));
+    rkm_spy_int((long long)(compSize));
+    rkm_spy_int((long long)(glType));
+    rkm_spy_bool(normalized);
+    rkm_spy_int((long long)(stride));
+    rkm_spy_int((long long)(offset));
+    rkm_spy_end();
+    rlSetVertexAttribute(index, compSize, glType, normalized, stride, offset);
+}
+#define rlSetVertexAttribute rkm_spy_call_rlSetVertexAttribute
+
+static inline void rkm_spy_call_rlSetVertexAttributeDivisor(unsigned int index, int divisor) {
+    rkm_spy_begin("rlSetVertexAttributeDivisor");
+    rkm_spy_uint((unsigned long long)(index));
+    rkm_spy_int((long long)(divisor));
+    rkm_spy_end();
+    rlSetVertexAttributeDivisor(index, divisor);
+}
+#define rlSetVertexAttributeDivisor rkm_spy_call_rlSetVertexAttributeDivisor
+
+static inline void rkm_spy_call_rlSetVertexAttributeDefault(int locIndex, const void *value, int attribType, int count) {
+    rkm_spy_begin("rlSetVertexAttributeDefault");
+    rkm_spy_int((long long)(locIndex));
+    rkm_spy_pointer(value);
+    rkm_spy_int((long long)(attribType));
+    rkm_spy_int((long long)(count));
+    rkm_spy_end();
+    rlSetVertexAttributeDefault(locIndex, value, attribType, count);
+}
+#define rlSetVertexAttributeDefault rkm_spy_call_rlSetVertexAttributeDefault
+
+static inline void rkm_spy_call_rlDrawVertexArray(int offset, int count) {
+    rkm_spy_begin("rlDrawVertexArray");
+    rkm_spy_int((long long)(offset));
+    rkm_spy_int((long long)(count));
+    rkm_spy_end();
+    rlDrawVertexArray(offset, count);
+}
+#define rlDrawVertexArray rkm_spy_call_rlDrawVertexArray
+
+static inline void rkm_spy_call_rlDrawVertexArrayElements(int offset, int count, const void *buffer) {
+    rkm_spy_begin("rlDrawVertexArrayElements");
+    rkm_spy_int((long long)(offset));
+    rkm_spy_int((long long)(count));
+    rkm_spy_pointer(buffer);
+    rkm_spy_end();
+    rlDrawVertexArrayElements(offset, count, buffer);
+}
+#define rlDrawVertexArrayElements rkm_spy_call_rlDrawVertexArrayElements
+
+static inline void rkm_spy_call_rlDrawVertexArrayInstanced(int offset, int count, int instances) {
+    rkm_spy_begin("rlDrawVertexArrayInstanced");
+    rkm_spy_int((long long)(offset));
+    rkm_spy_int((long long)(count));
+    rkm_spy_int((long long)(instances));
+    rkm_spy_end();
+    rlDrawVertexArrayInstanced(offset, count, instances);
+}
+#define rlDrawVertexArrayInstanced rkm_spy_call_rlDrawVertexArrayInstanced
+
+static inline void rkm_spy_call_rlDrawVertexArrayElementsInstanced(int offset, int count, const void *buffer, int instances) {
+    rkm_spy_begin("rlDrawVertexArrayElementsInstanced");
+    rkm_spy_int((long long)(offset));
+    rkm_spy_int((long long)(count));
+    rkm_spy_pointer(buffer);
+    rkm_spy_int((long long)(instances));
+    rkm_spy_end();
+    rlDrawVertexArrayElementsInstanced(offset, count, buffer, instances);
+}
+#define rlDrawVertexArrayElementsInstanced rkm_spy_call_rlDrawVertexArrayElementsInstanced
+
+static inline unsigned int rkm_spy_call_rlLoadTexture(const void *data, int width, int height, int format, int mipmapCount) {
+    rkm_spy_begin("rlLoadTexture");
+    rkm_spy_pointer(data);
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_int((long long)(format));
+    rkm_spy_int((long long)(mipmapCount));
+    rkm_spy_end();
+    return rlLoadTexture(data, width, height, format, mipmapCount);
+}
+#define rlLoadTexture rkm_spy_call_rlLoadTexture
+
+static inline unsigned int rkm_spy_call_rlLoadTextureDepth(int width, int height, bool useRenderBuffer) {
+    rkm_spy_begin("rlLoadTextureDepth");
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_bool(useRenderBuffer);
+    rkm_spy_end();
+    return rlLoadTextureDepth(width, height, useRenderBuffer);
+}
+#define rlLoadTextureDepth rkm_spy_call_rlLoadTextureDepth
+
+static inline unsigned int rkm_spy_call_rlLoadTextureCubemap(const void *data, int size, int format, int mipmapCount) {
+    rkm_spy_begin("rlLoadTextureCubemap");
+    rkm_spy_pointer(data);
+    rkm_spy_int((long long)(size));
+    rkm_spy_int((long long)(format));
+    rkm_spy_int((long long)(mipmapCount));
+    rkm_spy_end();
+    return rlLoadTextureCubemap(data, size, format, mipmapCount);
+}
+#define rlLoadTextureCubemap rkm_spy_call_rlLoadTextureCubemap
+
+static inline void rkm_spy_call_rlUpdateTexture(unsigned int id, int offsetX, int offsetY, int width, int height, int format, const void *data) {
+    rkm_spy_begin("rlUpdateTexture");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_int((long long)(offsetX));
+    rkm_spy_int((long long)(offsetY));
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_int((long long)(format));
+    rkm_spy_pointer(data);
+    rkm_spy_end();
+    rlUpdateTexture(id, offsetX, offsetY, width, height, format, data);
+}
+#define rlUpdateTexture rkm_spy_call_rlUpdateTexture
+
+static inline void rkm_spy_call_rlGetGlTextureFormats(int format, unsigned int *glInternalFormat, unsigned int *glFormat, unsigned int *glType) {
+    rkm_spy_begin("rlGetGlTextureFormats");
+    rkm_spy_int((long long)(format));
+    rkm_spy_pointer(glInternalFormat);
+    rkm_spy_pointer(glFormat);
+    rkm_spy_pointer(glType);
+    rkm_spy_end();
+    rlGetGlTextureFormats(format, glInternalFormat, glFormat, glType);
+}
+#define rlGetGlTextureFormats rkm_spy_call_rlGetGlTextureFormats
+
+static inline const char *rkm_spy_call_rlGetPixelFormatName(unsigned int format) {
+    rkm_spy_begin("rlGetPixelFormatName");
+    rkm_spy_uint((unsigned long long)(format));
+    rkm_spy_end();
+    return rlGetPixelFormatName(format);
+}
+#define rlGetPixelFormatName rkm_spy_call_rlGetPixelFormatName
+
+static inline void rkm_spy_call_rlUnloadTexture(unsigned int id) {
+    rkm_spy_begin("rlUnloadTexture");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlUnloadTexture(id);
+}
+#define rlUnloadTexture rkm_spy_call_rlUnloadTexture
+
+static inline void rkm_spy_call_rlGenTextureMipmaps(unsigned int id, int width, int height, int format, int *mipmaps) {
+    rkm_spy_begin("rlGenTextureMipmaps");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_int((long long)(format));
+    rkm_spy_pointer(mipmaps);
+    rkm_spy_end();
+    rlGenTextureMipmaps(id, width, height, format, mipmaps);
+}
+#define rlGenTextureMipmaps rkm_spy_call_rlGenTextureMipmaps
+
+static inline void *rkm_spy_call_rlReadTexturePixels(unsigned int id, int width, int height, int format) {
+    rkm_spy_begin("rlReadTexturePixels");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_int((long long)(format));
+    rkm_spy_end();
+    return rlReadTexturePixels(id, width, height, format);
+}
+#define rlReadTexturePixels rkm_spy_call_rlReadTexturePixels
+
+static inline unsigned char *rkm_spy_call_rlReadScreenPixels(int width, int height) {
+    rkm_spy_begin("rlReadScreenPixels");
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_end();
+    return rlReadScreenPixels(width, height);
+}
+#define rlReadScreenPixels rkm_spy_call_rlReadScreenPixels
+
+static inline unsigned int rkm_spy_call_rlLoadFramebuffer(void) {
+    rkm_spy_begin("rlLoadFramebuffer");
+    rkm_spy_end();
+    return rlLoadFramebuffer();
+}
+#define rlLoadFramebuffer rkm_spy_call_rlLoadFramebuffer
+
+static inline void rkm_spy_call_rlFramebufferAttach(unsigned int id, unsigned int texId, int attachType, int texType, int mipLevel) {
+    rkm_spy_begin("rlFramebufferAttach");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_uint((unsigned long long)(texId));
+    rkm_spy_int((long long)(attachType));
+    rkm_spy_int((long long)(texType));
+    rkm_spy_int((long long)(mipLevel));
+    rkm_spy_end();
+    rlFramebufferAttach(id, texId, attachType, texType, mipLevel);
+}
+#define rlFramebufferAttach rkm_spy_call_rlFramebufferAttach
+
+static inline bool rkm_spy_call_rlFramebufferComplete(unsigned int id) {
+    rkm_spy_begin("rlFramebufferComplete");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    return rlFramebufferComplete(id);
+}
+#define rlFramebufferComplete rkm_spy_call_rlFramebufferComplete
+
+static inline void rkm_spy_call_rlUnloadFramebuffer(unsigned int id) {
+    rkm_spy_begin("rlUnloadFramebuffer");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlUnloadFramebuffer(id);
+}
+#define rlUnloadFramebuffer rkm_spy_call_rlUnloadFramebuffer
+
+static inline void rkm_spy_call_rlCopyFramebuffer(int x, int y, int width, int height, int format, void *pixels) {
+    rkm_spy_begin("rlCopyFramebuffer");
+    rkm_spy_int((long long)(x));
+    rkm_spy_int((long long)(y));
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_int((long long)(format));
+    rkm_spy_pointer(pixels);
+    rkm_spy_end();
+    rlCopyFramebuffer(x, y, width, height, format, pixels);
+}
+#define rlCopyFramebuffer rkm_spy_call_rlCopyFramebuffer
+
+static inline void rkm_spy_call_rlResizeFramebuffer(int width, int height) {
+    rkm_spy_begin("rlResizeFramebuffer");
+    rkm_spy_int((long long)(width));
+    rkm_spy_int((long long)(height));
+    rkm_spy_end();
+    rlResizeFramebuffer(width, height);
+}
+#define rlResizeFramebuffer rkm_spy_call_rlResizeFramebuffer
+
+static inline unsigned int rkm_spy_call_rlLoadShader(const char *code, int glType) {
+    rkm_spy_begin("rlLoadShader");
+    rkm_spy_string(code);
+    rkm_spy_int((long long)(glType));
+    rkm_spy_end();
+    return rlLoadShader(code, glType);
+}
+#define rlLoadShader rkm_spy_call_rlLoadShader
+
+static inline unsigned int rkm_spy_call_rlLoadShaderProgram(const char *vsCode, const char *fsCode) {
+    rkm_spy_begin("rlLoadShaderProgram");
+    rkm_spy_string(vsCode);
+    rkm_spy_string(fsCode);
+    rkm_spy_end();
+    return rlLoadShaderProgram(vsCode, fsCode);
+}
+#define rlLoadShaderProgram rkm_spy_call_rlLoadShaderProgram
+
+static inline unsigned int rkm_spy_call_rlLoadShaderProgramEx(unsigned int vsId, unsigned int fsId) {
+    rkm_spy_begin("rlLoadShaderProgramEx");
+    rkm_spy_uint((unsigned long long)(vsId));
+    rkm_spy_uint((unsigned long long)(fsId));
+    rkm_spy_end();
+    return rlLoadShaderProgramEx(vsId, fsId);
+}
+#define rlLoadShaderProgramEx rkm_spy_call_rlLoadShaderProgramEx
+
+static inline unsigned int rkm_spy_call_rlLoadShaderProgramCompute(unsigned int csId) {
+    rkm_spy_begin("rlLoadShaderProgramCompute");
+    rkm_spy_uint((unsigned long long)(csId));
+    rkm_spy_end();
+    return rlLoadShaderProgramCompute(csId);
+}
+#define rlLoadShaderProgramCompute rkm_spy_call_rlLoadShaderProgramCompute
+
+static inline void rkm_spy_call_rlUnloadShader(unsigned int id) {
+    rkm_spy_begin("rlUnloadShader");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlUnloadShader(id);
+}
+#define rlUnloadShader rkm_spy_call_rlUnloadShader
+
+static inline void rkm_spy_call_rlUnloadShaderProgram(unsigned int id) {
+    rkm_spy_begin("rlUnloadShaderProgram");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    rlUnloadShaderProgram(id);
+}
+#define rlUnloadShaderProgram rkm_spy_call_rlUnloadShaderProgram
+
+static inline int rkm_spy_call_rlGetLocationUniform(unsigned int id, const char *uniformName) {
+    rkm_spy_begin("rlGetLocationUniform");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_string(uniformName);
+    rkm_spy_end();
+    return rlGetLocationUniform(id, uniformName);
+}
+#define rlGetLocationUniform rkm_spy_call_rlGetLocationUniform
+
+static inline int rkm_spy_call_rlGetLocationAttrib(unsigned int id, const char *attribName) {
+    rkm_spy_begin("rlGetLocationAttrib");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_string(attribName);
+    rkm_spy_end();
+    return rlGetLocationAttrib(id, attribName);
+}
+#define rlGetLocationAttrib rkm_spy_call_rlGetLocationAttrib
+
+static inline void rkm_spy_call_rlSetUniform(int locIndex, const void *value, int uniformType, int count) {
+    rkm_spy_begin("rlSetUniform");
+    rkm_spy_int((long long)(locIndex));
+    rkm_spy_pointer(value);
+    rkm_spy_int((long long)(uniformType));
+    rkm_spy_int((long long)(count));
+    rkm_spy_end();
+    rlSetUniform(locIndex, value, uniformType, count);
+}
+#define rlSetUniform rkm_spy_call_rlSetUniform
+
+static inline void rkm_spy_call_rlSetUniformMatrix(int locIndex, Matrix mat) {
+    rkm_spy_begin("rlSetUniformMatrix");
+    rkm_spy_int((long long)(locIndex));
+    rkm_spy_Matrix(mat);
+    rkm_spy_end();
+    rlSetUniformMatrix(locIndex, mat);
+}
+#define rlSetUniformMatrix rkm_spy_call_rlSetUniformMatrix
+
+static inline void rkm_spy_call_rlSetUniformMatrices(int locIndex, const Matrix *mat, int count) {
+    rkm_spy_begin("rlSetUniformMatrices");
+    rkm_spy_int((long long)(locIndex));
+    rkm_spy_pointer(mat);
+    rkm_spy_int((long long)(count));
+    rkm_spy_end();
+    rlSetUniformMatrices(locIndex, mat, count);
+}
+#define rlSetUniformMatrices rkm_spy_call_rlSetUniformMatrices
+
+static inline void rkm_spy_call_rlSetUniformSampler(int locIndex, unsigned int textureId) {
+    rkm_spy_begin("rlSetUniformSampler");
+    rkm_spy_int((long long)(locIndex));
+    rkm_spy_uint((unsigned long long)(textureId));
+    rkm_spy_end();
+    rlSetUniformSampler(locIndex, textureId);
+}
+#define rlSetUniformSampler rkm_spy_call_rlSetUniformSampler
+
+static inline void rkm_spy_call_rlSetShader(unsigned int id, int *locs) {
+    rkm_spy_begin("rlSetShader");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_pointer(locs);
+    rkm_spy_end();
+    rlSetShader(id, locs);
+}
+#define rlSetShader rkm_spy_call_rlSetShader
+
+static inline void rkm_spy_call_rlComputeShaderDispatch(unsigned int groupX, unsigned int groupY, unsigned int groupZ) {
+    rkm_spy_begin("rlComputeShaderDispatch");
+    rkm_spy_uint((unsigned long long)(groupX));
+    rkm_spy_uint((unsigned long long)(groupY));
+    rkm_spy_uint((unsigned long long)(groupZ));
+    rkm_spy_end();
+    rlComputeShaderDispatch(groupX, groupY, groupZ);
+}
+#define rlComputeShaderDispatch rkm_spy_call_rlComputeShaderDispatch
+
+static inline unsigned int rkm_spy_call_rlLoadShaderBuffer(unsigned int size, const void *data, int usageHint) {
+    rkm_spy_begin("rlLoadShaderBuffer");
+    rkm_spy_uint((unsigned long long)(size));
+    rkm_spy_pointer(data);
+    rkm_spy_int((long long)(usageHint));
+    rkm_spy_end();
+    return rlLoadShaderBuffer(size, data, usageHint);
+}
+#define rlLoadShaderBuffer rkm_spy_call_rlLoadShaderBuffer
+
+static inline void rkm_spy_call_rlUnloadShaderBuffer(unsigned int ssboId) {
+    rkm_spy_begin("rlUnloadShaderBuffer");
+    rkm_spy_uint((unsigned long long)(ssboId));
+    rkm_spy_end();
+    rlUnloadShaderBuffer(ssboId);
+}
+#define rlUnloadShaderBuffer rkm_spy_call_rlUnloadShaderBuffer
+
+static inline void rkm_spy_call_rlUpdateShaderBuffer(unsigned int id, const void *data, unsigned int dataSize, unsigned int offset) {
+    rkm_spy_begin("rlUpdateShaderBuffer");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_pointer(data);
+    rkm_spy_uint((unsigned long long)(dataSize));
+    rkm_spy_uint((unsigned long long)(offset));
+    rkm_spy_end();
+    rlUpdateShaderBuffer(id, data, dataSize, offset);
+}
+#define rlUpdateShaderBuffer rkm_spy_call_rlUpdateShaderBuffer
+
+static inline void rkm_spy_call_rlBindShaderBuffer(unsigned int id, unsigned int index) {
+    rkm_spy_begin("rlBindShaderBuffer");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_uint((unsigned long long)(index));
+    rkm_spy_end();
+    rlBindShaderBuffer(id, index);
+}
+#define rlBindShaderBuffer rkm_spy_call_rlBindShaderBuffer
+
+static inline void rkm_spy_call_rlReadShaderBuffer(unsigned int id, void *dest, unsigned int count, unsigned int offset) {
+    rkm_spy_begin("rlReadShaderBuffer");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_pointer(dest);
+    rkm_spy_uint((unsigned long long)(count));
+    rkm_spy_uint((unsigned long long)(offset));
+    rkm_spy_end();
+    rlReadShaderBuffer(id, dest, count, offset);
+}
+#define rlReadShaderBuffer rkm_spy_call_rlReadShaderBuffer
+
+static inline void rkm_spy_call_rlCopyShaderBuffer(unsigned int destId, unsigned int srcId, unsigned int destOffset, unsigned int srcOffset, unsigned int count) {
+    rkm_spy_begin("rlCopyShaderBuffer");
+    rkm_spy_uint((unsigned long long)(destId));
+    rkm_spy_uint((unsigned long long)(srcId));
+    rkm_spy_uint((unsigned long long)(destOffset));
+    rkm_spy_uint((unsigned long long)(srcOffset));
+    rkm_spy_uint((unsigned long long)(count));
+    rkm_spy_end();
+    rlCopyShaderBuffer(destId, srcId, destOffset, srcOffset, count);
+}
+#define rlCopyShaderBuffer rkm_spy_call_rlCopyShaderBuffer
+
+static inline unsigned int rkm_spy_call_rlGetShaderBufferSize(unsigned int id) {
+    rkm_spy_begin("rlGetShaderBufferSize");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_end();
+    return rlGetShaderBufferSize(id);
+}
+#define rlGetShaderBufferSize rkm_spy_call_rlGetShaderBufferSize
+
+static inline void rkm_spy_call_rlBindImageTexture(unsigned int id, unsigned int index, int format, bool readonly) {
+    rkm_spy_begin("rlBindImageTexture");
+    rkm_spy_uint((unsigned long long)(id));
+    rkm_spy_uint((unsigned long long)(index));
+    rkm_spy_int((long long)(format));
+    rkm_spy_bool(readonly);
+    rkm_spy_end();
+    rlBindImageTexture(id, index, format, readonly);
+}
+#define rlBindImageTexture rkm_spy_call_rlBindImageTexture
+
+static inline Matrix rkm_spy_call_rlGetMatrixModelview(void) {
+    rkm_spy_begin("rlGetMatrixModelview");
+    rkm_spy_end();
+    return rlGetMatrixModelview();
+}
+#define rlGetMatrixModelview rkm_spy_call_rlGetMatrixModelview
+
+static inline Matrix rkm_spy_call_rlGetMatrixProjection(void) {
+    rkm_spy_begin("rlGetMatrixProjection");
+    rkm_spy_end();
+    return rlGetMatrixProjection();
+}
+#define rlGetMatrixProjection rkm_spy_call_rlGetMatrixProjection
+
+static inline Matrix rkm_spy_call_rlGetMatrixTransform(void) {
+    rkm_spy_begin("rlGetMatrixTransform");
+    rkm_spy_end();
+    return rlGetMatrixTransform();
+}
+#define rlGetMatrixTransform rkm_spy_call_rlGetMatrixTransform
+
+static inline Matrix rkm_spy_call_rlGetMatrixProjectionStereo(int eye) {
+    rkm_spy_begin("rlGetMatrixProjectionStereo");
+    rkm_spy_int((long long)(eye));
+    rkm_spy_end();
+    return rlGetMatrixProjectionStereo(eye);
+}
+#define rlGetMatrixProjectionStereo rkm_spy_call_rlGetMatrixProjectionStereo
+
+static inline Matrix rkm_spy_call_rlGetMatrixViewOffsetStereo(int eye) {
+    rkm_spy_begin("rlGetMatrixViewOffsetStereo");
+    rkm_spy_int((long long)(eye));
+    rkm_spy_end();
+    return rlGetMatrixViewOffsetStereo(eye);
+}
+#define rlGetMatrixViewOffsetStereo rkm_spy_call_rlGetMatrixViewOffsetStereo
+
+static inline void rkm_spy_call_rlSetMatrixProjection(Matrix proj) {
+    rkm_spy_begin("rlSetMatrixProjection");
+    rkm_spy_Matrix(proj);
+    rkm_spy_end();
+    rlSetMatrixProjection(proj);
+}
+#define rlSetMatrixProjection rkm_spy_call_rlSetMatrixProjection
+
+static inline void rkm_spy_call_rlSetMatrixModelview(Matrix view) {
+    rkm_spy_begin("rlSetMatrixModelview");
+    rkm_spy_Matrix(view);
+    rkm_spy_end();
+    rlSetMatrixModelview(view);
+}
+#define rlSetMatrixModelview rkm_spy_call_rlSetMatrixModelview
+
+static inline void rkm_spy_call_rlSetMatrixProjectionStereo(Matrix right, Matrix left) {
+    rkm_spy_begin("rlSetMatrixProjectionStereo");
+    rkm_spy_Matrix(right);
+    rkm_spy_Matrix(left);
+    rkm_spy_end();
+    rlSetMatrixProjectionStereo(right, left);
+}
+#define rlSetMatrixProjectionStereo rkm_spy_call_rlSetMatrixProjectionStereo
+
+static inline void rkm_spy_call_rlSetMatrixViewOffsetStereo(Matrix right, Matrix left) {
+    rkm_spy_begin("rlSetMatrixViewOffsetStereo");
+    rkm_spy_Matrix(right);
+    rkm_spy_Matrix(left);
+    rkm_spy_end();
+    rlSetMatrixViewOffsetStereo(right, left);
+}
+#define rlSetMatrixViewOffsetStereo rkm_spy_call_rlSetMatrixViewOffsetStereo
+
+static inline void rkm_spy_call_rlLoadDrawCube(void) {
+    rkm_spy_begin("rlLoadDrawCube");
+    rkm_spy_end();
+    rlLoadDrawCube();
+}
+#define rlLoadDrawCube rkm_spy_call_rlLoadDrawCube
+
+static inline void rkm_spy_call_rlLoadDrawQuad(void) {
+    rkm_spy_begin("rlLoadDrawQuad");
+    rkm_spy_end();
+    rlLoadDrawQuad();
+}
+#define rlLoadDrawQuad rkm_spy_call_rlLoadDrawQuad
+
 #endif
 
 #endif

@@ -5,6 +5,7 @@
 // and exits with status 1 when any check fails.
 
 import { closeWindow, getTime, initWindow } from "../../raylib";
+import { checkRlgl, checkRlglGpu } from "./rlgl";
 import { checkImageAnim } from "./anim";
 import { checkArrayData, checkArrayDrawing } from "./arrays";
 import { checkAudio } from "./audio";
@@ -76,8 +77,10 @@ function run(directory: bstring): Result<void> {
   checkAutomationEvents(directory)?;
   checkDroppedFiles();
   checkFrame(directory, WIDTH, HEIGHT)?;
+  checkRlgl(realWindow());
   if (realWindow()) {
     checkGpu(directory)?;
+    checkRlglGpu();
   }
   checkInput();
   checkWindowClose();

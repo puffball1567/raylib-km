@@ -9602,6 +9602,1934 @@ func ResumeSound(sound uint64) error {
 	return nil
 }
 
+func RlActiveDrawBuffers(count int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlActiveDrawBuffers(C.int32_t(count)))
+	if status != 0 {
+		return &StatusError{Function: "RlActiveDrawBuffers", Code: status}
+	}
+	return nil
+}
+
+func RlActiveTextureSlot(slot int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlActiveTextureSlot(C.int32_t(slot)))
+	if status != 0 {
+		return &StatusError{Function: "RlActiveTextureSlot", Code: status}
+	}
+	return nil
+}
+
+func RlBegin(mode int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlBegin(C.int32_t(mode)))
+	if status != 0 {
+		return &StatusError{Function: "RlBegin", Code: status}
+	}
+	return nil
+}
+
+func RlBindFramebuffer(target uint32, framebuffer uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlBindFramebuffer(C.uint32_t(target), C.uint32_t(framebuffer)))
+	if status != 0 {
+		return &StatusError{Function: "RlBindFramebuffer", Code: status}
+	}
+	return nil
+}
+
+func RlBindImageTexture(id uint32, index uint32, format int32, readonly bool) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlBindImageTexture(C.uint32_t(id), C.uint32_t(index), C.int32_t(format), C.bool(readonly)))
+	if status != 0 {
+		return &StatusError{Function: "RlBindImageTexture", Code: status}
+	}
+	return nil
+}
+
+func RlBindShaderBuffer(id uint32, index uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlBindShaderBuffer(C.uint32_t(id), C.uint32_t(index)))
+	if status != 0 {
+		return &StatusError{Function: "RlBindShaderBuffer", Code: status}
+	}
+	return nil
+}
+
+func RlBlitFramebuffer(srcX int32, srcY int32, srcWidth int32, srcHeight int32, dstX int32, dstY int32, dstWidth int32, dstHeight int32, bufferMask int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlBlitFramebuffer(C.int32_t(srcX), C.int32_t(srcY), C.int32_t(srcWidth), C.int32_t(srcHeight), C.int32_t(dstX), C.int32_t(dstY), C.int32_t(dstWidth), C.int32_t(dstHeight), C.int32_t(bufferMask)))
+	if status != 0 {
+		return &StatusError{Function: "RlBlitFramebuffer", Code: status}
+	}
+	return nil
+}
+
+func RlCheckErrors() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlCheckErrors())
+	if status != 0 {
+		return &StatusError{Function: "RlCheckErrors", Code: status}
+	}
+	return nil
+}
+
+func RlCheckRenderBatchLimit(vCount int32) (bool, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.bool
+	status := int32(C.rkm_rlCheckRenderBatchLimit(C.int32_t(vCount), &output))
+	if status != 0 {
+		return false, &StatusError{Function: "RlCheckRenderBatchLimit", Code: status}
+	}
+	return bool(output), nil
+}
+
+func RlClearColor(r byte, g byte, b byte, a byte) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlClearColor(C.uint8_t(r), C.uint8_t(g), C.uint8_t(b), C.uint8_t(a)))
+	if status != 0 {
+		return &StatusError{Function: "RlClearColor", Code: status}
+	}
+	return nil
+}
+
+func RlClearScreenBuffers() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlClearScreenBuffers())
+	if status != 0 {
+		return &StatusError{Function: "RlClearScreenBuffers", Code: status}
+	}
+	return nil
+}
+
+func RlColor3f(x float32, y float32, z float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlColor3f(C.float(x), C.float(y), C.float(z)))
+	if status != 0 {
+		return &StatusError{Function: "RlColor3f", Code: status}
+	}
+	return nil
+}
+
+func RlColor4f(x float32, y float32, z float32, w float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlColor4f(C.float(x), C.float(y), C.float(z), C.float(w)))
+	if status != 0 {
+		return &StatusError{Function: "RlColor4f", Code: status}
+	}
+	return nil
+}
+
+func RlColor4ub(r byte, g byte, b byte, a byte) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlColor4ub(C.uint8_t(r), C.uint8_t(g), C.uint8_t(b), C.uint8_t(a)))
+	if status != 0 {
+		return &StatusError{Function: "RlColor4ub", Code: status}
+	}
+	return nil
+}
+
+func RlColorMask(r bool, g bool, b bool, a bool) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlColorMask(C.bool(r), C.bool(g), C.bool(b), C.bool(a)))
+	if status != 0 {
+		return &StatusError{Function: "RlColorMask", Code: status}
+	}
+	return nil
+}
+
+func RlComputeShaderDispatch(groupX uint32, groupY uint32, groupZ uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlComputeShaderDispatch(C.uint32_t(groupX), C.uint32_t(groupY), C.uint32_t(groupZ)))
+	if status != 0 {
+		return &StatusError{Function: "RlComputeShaderDispatch", Code: status}
+	}
+	return nil
+}
+
+func RlCopyFramebuffer(x int32, y int32, width int32, height int32, format int32) ([]byte, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output *C.uint8_t
+	var outputLength C.size_t
+	status := int32(C.rkm_rlCopyFramebuffer(C.int32_t(x), C.int32_t(y), C.int32_t(width), C.int32_t(height), C.int32_t(format), &output, &outputLength))
+	if output != nil {
+		defer C.rkm_free_bytes(output)
+	}
+	if status != 0 {
+		return nil, &StatusError{Function: "RlCopyFramebuffer", Code: status}
+	}
+	if outputLength == 0 {
+		return []byte{}, nil
+	}
+	if output == nil {
+		return nil, ErrNullOwnedBuffer
+	}
+	if uint64(outputLength) > uint64(^uint(0)>>1) {
+		return nil, ErrOwnedBufferTooLarge
+	}
+	sourceBytes := unsafe.Slice((*byte)(unsafe.Pointer(output)), int(outputLength))
+	return append([]byte(nil), sourceBytes...), nil
+}
+
+func RlCopyShaderBuffer(destId uint32, srcId uint32, destOffset uint32, srcOffset uint32, count uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlCopyShaderBuffer(C.uint32_t(destId), C.uint32_t(srcId), C.uint32_t(destOffset), C.uint32_t(srcOffset), C.uint32_t(count)))
+	if status != 0 {
+		return &StatusError{Function: "RlCopyShaderBuffer", Code: status}
+	}
+	return nil
+}
+
+func RlCubemapParameters(id uint32, param int32, value int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlCubemapParameters(C.uint32_t(id), C.int32_t(param), C.int32_t(value)))
+	if status != 0 {
+		return &StatusError{Function: "RlCubemapParameters", Code: status}
+	}
+	return nil
+}
+
+func RlDisableBackfaceCulling() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableBackfaceCulling())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableBackfaceCulling", Code: status}
+	}
+	return nil
+}
+
+func RlDisableColorBlend() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableColorBlend())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableColorBlend", Code: status}
+	}
+	return nil
+}
+
+func RlDisableDepthMask() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableDepthMask())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableDepthMask", Code: status}
+	}
+	return nil
+}
+
+func RlDisableDepthTest() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableDepthTest())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableDepthTest", Code: status}
+	}
+	return nil
+}
+
+func RlDisableFramebuffer() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableFramebuffer())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableFramebuffer", Code: status}
+	}
+	return nil
+}
+
+func RlDisablePointMode() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisablePointMode())
+	if status != 0 {
+		return &StatusError{Function: "RlDisablePointMode", Code: status}
+	}
+	return nil
+}
+
+func RlDisableScissorTest() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableScissorTest())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableScissorTest", Code: status}
+	}
+	return nil
+}
+
+func RlDisableShader() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableShader())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableShader", Code: status}
+	}
+	return nil
+}
+
+func RlDisableSmoothLines() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableSmoothLines())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableSmoothLines", Code: status}
+	}
+	return nil
+}
+
+func RlDisableStereoRender() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableStereoRender())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableStereoRender", Code: status}
+	}
+	return nil
+}
+
+func RlDisableTexture() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableTexture())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableTexture", Code: status}
+	}
+	return nil
+}
+
+func RlDisableTextureCubemap() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableTextureCubemap())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableTextureCubemap", Code: status}
+	}
+	return nil
+}
+
+func RlDisableVertexArray() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableVertexArray())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableVertexArray", Code: status}
+	}
+	return nil
+}
+
+func RlDisableVertexAttribute(index uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableVertexAttribute(C.uint32_t(index)))
+	if status != 0 {
+		return &StatusError{Function: "RlDisableVertexAttribute", Code: status}
+	}
+	return nil
+}
+
+func RlDisableVertexBuffer() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableVertexBuffer())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableVertexBuffer", Code: status}
+	}
+	return nil
+}
+
+func RlDisableVertexBufferElement() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableVertexBufferElement())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableVertexBufferElement", Code: status}
+	}
+	return nil
+}
+
+func RlDisableWireMode() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDisableWireMode())
+	if status != 0 {
+		return &StatusError{Function: "RlDisableWireMode", Code: status}
+	}
+	return nil
+}
+
+func RlDrawRenderBatch(batch uint64) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDrawRenderBatch(C.uint64_t(batch)))
+	if status != 0 {
+		return &StatusError{Function: "RlDrawRenderBatch", Code: status}
+	}
+	return nil
+}
+
+func RlDrawRenderBatchActive() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDrawRenderBatchActive())
+	if status != 0 {
+		return &StatusError{Function: "RlDrawRenderBatchActive", Code: status}
+	}
+	return nil
+}
+
+func RlDrawVertexArray(offset int32, count int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDrawVertexArray(C.int32_t(offset), C.int32_t(count)))
+	if status != 0 {
+		return &StatusError{Function: "RlDrawVertexArray", Code: status}
+	}
+	return nil
+}
+
+func RlDrawVertexArrayElements(offset int32, count int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDrawVertexArrayElements(C.int32_t(offset), C.int32_t(count)))
+	if status != 0 {
+		return &StatusError{Function: "RlDrawVertexArrayElements", Code: status}
+	}
+	return nil
+}
+
+func RlDrawVertexArrayElementsInstanced(offset int32, count int32, instances int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDrawVertexArrayElementsInstanced(C.int32_t(offset), C.int32_t(count), C.int32_t(instances)))
+	if status != 0 {
+		return &StatusError{Function: "RlDrawVertexArrayElementsInstanced", Code: status}
+	}
+	return nil
+}
+
+func RlDrawVertexArrayInstanced(offset int32, count int32, instances int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlDrawVertexArrayInstanced(C.int32_t(offset), C.int32_t(count), C.int32_t(instances)))
+	if status != 0 {
+		return &StatusError{Function: "RlDrawVertexArrayInstanced", Code: status}
+	}
+	return nil
+}
+
+func RlEnableBackfaceCulling() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableBackfaceCulling())
+	if status != 0 {
+		return &StatusError{Function: "RlEnableBackfaceCulling", Code: status}
+	}
+	return nil
+}
+
+func RlEnableColorBlend() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableColorBlend())
+	if status != 0 {
+		return &StatusError{Function: "RlEnableColorBlend", Code: status}
+	}
+	return nil
+}
+
+func RlEnableDepthMask() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableDepthMask())
+	if status != 0 {
+		return &StatusError{Function: "RlEnableDepthMask", Code: status}
+	}
+	return nil
+}
+
+func RlEnableDepthTest() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableDepthTest())
+	if status != 0 {
+		return &StatusError{Function: "RlEnableDepthTest", Code: status}
+	}
+	return nil
+}
+
+func RlEnableFramebuffer(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableFramebuffer(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlEnableFramebuffer", Code: status}
+	}
+	return nil
+}
+
+func RlEnablePointMode() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnablePointMode())
+	if status != 0 {
+		return &StatusError{Function: "RlEnablePointMode", Code: status}
+	}
+	return nil
+}
+
+func RlEnableScissorTest() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableScissorTest())
+	if status != 0 {
+		return &StatusError{Function: "RlEnableScissorTest", Code: status}
+	}
+	return nil
+}
+
+func RlEnableShader(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableShader(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlEnableShader", Code: status}
+	}
+	return nil
+}
+
+func RlEnableSmoothLines() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableSmoothLines())
+	if status != 0 {
+		return &StatusError{Function: "RlEnableSmoothLines", Code: status}
+	}
+	return nil
+}
+
+func RlEnableStereoRender() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableStereoRender())
+	if status != 0 {
+		return &StatusError{Function: "RlEnableStereoRender", Code: status}
+	}
+	return nil
+}
+
+func RlEnableTexture(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableTexture(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlEnableTexture", Code: status}
+	}
+	return nil
+}
+
+func RlEnableTextureCubemap(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableTextureCubemap(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlEnableTextureCubemap", Code: status}
+	}
+	return nil
+}
+
+func RlEnableVertexArray(vaoId uint32) (bool, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.bool
+	status := int32(C.rkm_rlEnableVertexArray(C.uint32_t(vaoId), &output))
+	if status != 0 {
+		return false, &StatusError{Function: "RlEnableVertexArray", Code: status}
+	}
+	return bool(output), nil
+}
+
+func RlEnableVertexAttribute(index uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableVertexAttribute(C.uint32_t(index)))
+	if status != 0 {
+		return &StatusError{Function: "RlEnableVertexAttribute", Code: status}
+	}
+	return nil
+}
+
+func RlEnableVertexBuffer(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableVertexBuffer(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlEnableVertexBuffer", Code: status}
+	}
+	return nil
+}
+
+func RlEnableVertexBufferElement(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableVertexBufferElement(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlEnableVertexBufferElement", Code: status}
+	}
+	return nil
+}
+
+func RlEnableWireMode() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnableWireMode())
+	if status != 0 {
+		return &StatusError{Function: "RlEnableWireMode", Code: status}
+	}
+	return nil
+}
+
+func RlEnd() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlEnd())
+	if status != 0 {
+		return &StatusError{Function: "RlEnd", Code: status}
+	}
+	return nil
+}
+
+func RlFramebufferAttach(id uint32, texId uint32, attachType int32, texType int32, mipLevel int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlFramebufferAttach(C.uint32_t(id), C.uint32_t(texId), C.int32_t(attachType), C.int32_t(texType), C.int32_t(mipLevel)))
+	if status != 0 {
+		return &StatusError{Function: "RlFramebufferAttach", Code: status}
+	}
+	return nil
+}
+
+func RlFramebufferComplete(id uint32) (bool, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.bool
+	status := int32(C.rkm_rlFramebufferComplete(C.uint32_t(id), &output))
+	if status != 0 {
+		return false, &StatusError{Function: "RlFramebufferComplete", Code: status}
+	}
+	return bool(output), nil
+}
+
+func RlFrustum(left float64, right float64, bottom float64, top float64, znear float64, zfar float64) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlFrustum(C.double(left), C.double(right), C.double(bottom), C.double(top), C.double(znear), C.double(zfar)))
+	if status != 0 {
+		return &StatusError{Function: "RlFrustum", Code: status}
+	}
+	return nil
+}
+
+func RlGenTextureMipmaps(id uint32, width int32, height int32, format int32) (int32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.int32_t
+	status := int32(C.rkm_rlGenTextureMipmaps(C.uint32_t(id), C.int32_t(width), C.int32_t(height), C.int32_t(format), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGenTextureMipmaps", Code: status}
+	}
+	return int32(output), nil
+}
+
+func RlGetActiveFramebuffer() (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlGetActiveFramebuffer(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetActiveFramebuffer", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlGetCullDistanceFar() (float64, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.double
+	status := int32(C.rkm_rlGetCullDistanceFar(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetCullDistanceFar", Code: status}
+	}
+	return float64(output), nil
+}
+
+func RlGetCullDistanceNear() (float64, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.double
+	status := int32(C.rkm_rlGetCullDistanceNear(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetCullDistanceNear", Code: status}
+	}
+	return float64(output), nil
+}
+
+func RlGetFramebufferHeight() (int32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.int32_t
+	status := int32(C.rkm_rlGetFramebufferHeight(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetFramebufferHeight", Code: status}
+	}
+	return int32(output), nil
+}
+
+func RlGetFramebufferWidth() (int32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.int32_t
+	status := int32(C.rkm_rlGetFramebufferWidth(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetFramebufferWidth", Code: status}
+	}
+	return int32(output), nil
+}
+
+func RlGetGlTextureFormats(format int32) ([]uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output *C.uint32_t
+	var outputLength C.size_t
+	status := int32(C.rkm_rlGetGlTextureFormats(C.int32_t(format), &output, &outputLength))
+	if output != nil {
+		defer C.rkm_free_uint32(output)
+	}
+	if status != 0 {
+		return nil, &StatusError{Function: "RlGetGlTextureFormats", Code: status}
+	}
+	if outputLength == 0 {
+		return []uint32{}, nil
+	}
+	if output == nil {
+		return nil, ErrNullOwnedArray
+	}
+	var kinmokuseiGoArrayElement uint32
+	if uint64(outputLength) > uint64(^uint(0)>>1)/uint64(unsafe.Sizeof(*output)) || uint64(outputLength) > uint64(^uint(0)>>1)/uint64(unsafe.Sizeof(kinmokuseiGoArrayElement)) {
+		return nil, ErrOwnedArrayTooLarge
+	}
+	sourceValues := unsafe.Slice(output, int(outputLength))
+	result := make([]uint32, len(sourceValues))
+	for index, value := range sourceValues {
+		result[index] = uint32(value)
+	}
+	return result, nil
+}
+
+func RlGetLineWidth() (float32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.float
+	status := int32(C.rkm_rlGetLineWidth(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetLineWidth", Code: status}
+	}
+	return float32(output), nil
+}
+
+func RlGetLocationAttrib(id uint32, attribName string) (int32, error) {
+	if strings.IndexByte(attribName, 0) >= 0 {
+		return 0, ErrEmbeddedNUL
+	}
+	kinmokuseiCString1 := C.CString(attribName)
+	defer C.kinmokusei_cffi_free_string(kinmokuseiCString1)
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.int32_t
+	status := int32(C.rkm_rlGetLocationAttrib(C.uint32_t(id), kinmokuseiCString1, &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetLocationAttrib", Code: status}
+	}
+	return int32(output), nil
+}
+
+func RlGetLocationUniform(id uint32, uniformName string) (int32, error) {
+	if strings.IndexByte(uniformName, 0) >= 0 {
+		return 0, ErrEmbeddedNUL
+	}
+	kinmokuseiCString1 := C.CString(uniformName)
+	defer C.kinmokusei_cffi_free_string(kinmokuseiCString1)
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.int32_t
+	status := int32(C.rkm_rlGetLocationUniform(C.uint32_t(id), kinmokuseiCString1, &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetLocationUniform", Code: status}
+	}
+	return int32(output), nil
+}
+
+func RlGetMatrixModelview() (Matrix, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.Matrix
+	status := int32(C.rkm_rlGetMatrixModelview(&output))
+	if status != 0 {
+		return Matrix{}, &StatusError{Function: "RlGetMatrixModelview", Code: status}
+	}
+	return kinmokuseiCFFIFromMatrix(output), nil
+}
+
+func RlGetMatrixProjection() (Matrix, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.Matrix
+	status := int32(C.rkm_rlGetMatrixProjection(&output))
+	if status != 0 {
+		return Matrix{}, &StatusError{Function: "RlGetMatrixProjection", Code: status}
+	}
+	return kinmokuseiCFFIFromMatrix(output), nil
+}
+
+func RlGetMatrixProjectionStereo(eye int32) (Matrix, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.Matrix
+	status := int32(C.rkm_rlGetMatrixProjectionStereo(C.int32_t(eye), &output))
+	if status != 0 {
+		return Matrix{}, &StatusError{Function: "RlGetMatrixProjectionStereo", Code: status}
+	}
+	return kinmokuseiCFFIFromMatrix(output), nil
+}
+
+func RlGetMatrixTransform() (Matrix, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.Matrix
+	status := int32(C.rkm_rlGetMatrixTransform(&output))
+	if status != 0 {
+		return Matrix{}, &StatusError{Function: "RlGetMatrixTransform", Code: status}
+	}
+	return kinmokuseiCFFIFromMatrix(output), nil
+}
+
+func RlGetMatrixViewOffsetStereo(eye int32) (Matrix, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.Matrix
+	status := int32(C.rkm_rlGetMatrixViewOffsetStereo(C.int32_t(eye), &output))
+	if status != 0 {
+		return Matrix{}, &StatusError{Function: "RlGetMatrixViewOffsetStereo", Code: status}
+	}
+	return kinmokuseiCFFIFromMatrix(output), nil
+}
+
+func RlGetPixelFormatName(format uint32) (string, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output *C.char
+	status := int32(C.rkm_rlGetPixelFormatName(C.uint32_t(format), &output))
+	if status != 0 {
+		return "", &StatusError{Function: "RlGetPixelFormatName", Code: status}
+	}
+	if output == nil {
+		return "", ErrNullCString
+	}
+	return C.GoString(output), nil
+}
+
+func RlGetPointSize() (float32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.float
+	status := int32(C.rkm_rlGetPointSize(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetPointSize", Code: status}
+	}
+	return float32(output), nil
+}
+
+func RlGetShaderBufferSize(id uint32) (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlGetShaderBufferSize(C.uint32_t(id), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetShaderBufferSize", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlGetShaderIdDefault() (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlGetShaderIdDefault(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetShaderIdDefault", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlGetShaderLocsDefault() ([]int32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output *C.int32_t
+	var outputLength C.size_t
+	status := int32(C.rkm_rlGetShaderLocsDefault(&output, &outputLength))
+	if output != nil {
+		defer C.rkm_free_int32(output)
+	}
+	if status != 0 {
+		return nil, &StatusError{Function: "RlGetShaderLocsDefault", Code: status}
+	}
+	if outputLength == 0 {
+		return []int32{}, nil
+	}
+	if output == nil {
+		return nil, ErrNullOwnedArray
+	}
+	var kinmokuseiGoArrayElement int32
+	if uint64(outputLength) > uint64(^uint(0)>>1)/uint64(unsafe.Sizeof(*output)) || uint64(outputLength) > uint64(^uint(0)>>1)/uint64(unsafe.Sizeof(kinmokuseiGoArrayElement)) {
+		return nil, ErrOwnedArrayTooLarge
+	}
+	sourceValues := unsafe.Slice(output, int(outputLength))
+	result := make([]int32, len(sourceValues))
+	for index, value := range sourceValues {
+		result[index] = int32(value)
+	}
+	return result, nil
+}
+
+func RlGetTextureIdDefault() (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlGetTextureIdDefault(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetTextureIdDefault", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlGetVersion() (int32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.int32_t
+	status := int32(C.rkm_rlGetVersion(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlGetVersion", Code: status}
+	}
+	return int32(output), nil
+}
+
+func RlIsStereoRenderEnabled() (bool, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.bool
+	status := int32(C.rkm_rlIsStereoRenderEnabled(&output))
+	if status != 0 {
+		return false, &StatusError{Function: "RlIsStereoRenderEnabled", Code: status}
+	}
+	return bool(output), nil
+}
+
+func RlLoadDrawCube() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlLoadDrawCube())
+	if status != 0 {
+		return &StatusError{Function: "RlLoadDrawCube", Code: status}
+	}
+	return nil
+}
+
+func RlLoadDrawQuad() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlLoadDrawQuad())
+	if status != 0 {
+		return &StatusError{Function: "RlLoadDrawQuad", Code: status}
+	}
+	return nil
+}
+
+func RlLoadFramebuffer() (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadFramebuffer(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadFramebuffer", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadIdentity() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlLoadIdentity())
+	if status != 0 {
+		return &StatusError{Function: "RlLoadIdentity", Code: status}
+	}
+	return nil
+}
+
+func RlLoadRenderBatch(numBuffers int32, bufferElements int32) (uint64, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint64_t
+	status := int32(C.rkm_rlLoadRenderBatch(C.int32_t(numBuffers), C.int32_t(bufferElements), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadRenderBatch", Code: status}
+	}
+	return uint64(output), nil
+}
+
+func RlLoadShader(code string, glType int32) (uint32, error) {
+	if strings.IndexByte(code, 0) >= 0 {
+		return 0, ErrEmbeddedNUL
+	}
+	kinmokuseiCString0 := C.CString(code)
+	defer C.kinmokusei_cffi_free_string(kinmokuseiCString0)
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadShader(kinmokuseiCString0, C.int32_t(glType), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadShader", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadShaderBuffer(data []byte, usageHint int32) (uint32, error) {
+	var kinmokuseiBytes0 *C.uint8_t
+	if len(data) != 0 {
+		kinmokuseiBuffer := C.CBytes(data)
+		kinmokuseiBytes0 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadShaderBuffer(kinmokuseiBytes0, C.size_t(len(data)), C.int32_t(usageHint), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadShaderBuffer", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadShaderProgram(vsCode string, fsCode string) (uint32, error) {
+	if strings.IndexByte(vsCode, 0) >= 0 {
+		return 0, ErrEmbeddedNUL
+	}
+	kinmokuseiCString0 := C.CString(vsCode)
+	defer C.kinmokusei_cffi_free_string(kinmokuseiCString0)
+	if strings.IndexByte(fsCode, 0) >= 0 {
+		return 0, ErrEmbeddedNUL
+	}
+	kinmokuseiCString1 := C.CString(fsCode)
+	defer C.kinmokusei_cffi_free_string(kinmokuseiCString1)
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadShaderProgram(kinmokuseiCString0, kinmokuseiCString1, &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadShaderProgram", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadShaderProgramCompute(csId uint32) (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadShaderProgramCompute(C.uint32_t(csId), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadShaderProgramCompute", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadShaderProgramEx(vsId uint32, fsId uint32) (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadShaderProgramEx(C.uint32_t(vsId), C.uint32_t(fsId), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadShaderProgramEx", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadTexture(data []byte, width int32, height int32, format int32, mipmapCount int32) (uint32, error) {
+	var kinmokuseiBytes0 *C.uint8_t
+	if len(data) != 0 {
+		kinmokuseiBuffer := C.CBytes(data)
+		kinmokuseiBytes0 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadTexture(kinmokuseiBytes0, C.size_t(len(data)), C.int32_t(width), C.int32_t(height), C.int32_t(format), C.int32_t(mipmapCount), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadTexture", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadTextureCubemap(data []byte, size int32, format int32, mipmapCount int32) (uint32, error) {
+	var kinmokuseiBytes0 *C.uint8_t
+	if len(data) != 0 {
+		kinmokuseiBuffer := C.CBytes(data)
+		kinmokuseiBytes0 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadTextureCubemap(kinmokuseiBytes0, C.size_t(len(data)), C.int32_t(size), C.int32_t(format), C.int32_t(mipmapCount), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadTextureCubemap", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadTextureDepth(width int32, height int32, useRenderBuffer bool) (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadTextureDepth(C.int32_t(width), C.int32_t(height), C.bool(useRenderBuffer), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadTextureDepth", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadVertexArray() (uint32, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadVertexArray(&output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadVertexArray", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadVertexBuffer(buffer []byte, dynamic bool) (uint32, error) {
+	var kinmokuseiBytes0 *C.uint8_t
+	if len(buffer) != 0 {
+		kinmokuseiBuffer := C.CBytes(buffer)
+		kinmokuseiBytes0 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadVertexBuffer(kinmokuseiBytes0, C.size_t(len(buffer)), C.bool(dynamic), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadVertexBuffer", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlLoadVertexBufferElement(buffer []byte, dynamic bool) (uint32, error) {
+	var kinmokuseiBytes0 *C.uint8_t
+	if len(buffer) != 0 {
+		kinmokuseiBuffer := C.CBytes(buffer)
+		kinmokuseiBytes0 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output C.uint32_t
+	status := int32(C.rkm_rlLoadVertexBufferElement(kinmokuseiBytes0, C.size_t(len(buffer)), C.bool(dynamic), &output))
+	if status != 0 {
+		return 0, &StatusError{Function: "RlLoadVertexBufferElement", Code: status}
+	}
+	return uint32(output), nil
+}
+
+func RlMatrixMode(mode int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlMatrixMode(C.int32_t(mode)))
+	if status != 0 {
+		return &StatusError{Function: "RlMatrixMode", Code: status}
+	}
+	return nil
+}
+
+func RlMultMatrixf(matf []float32) error {
+	var kinmokuseiArray0 *C.float
+	if len(matf) != 0 {
+		elementSize := uint64(unsafe.Sizeof(*kinmokuseiArray0))
+		if uint64(len(matf)) > uint64(^uint(0)>>1)/elementSize || uint64(len(matf)) > uint64(^C.size_t(0))/elementSize {
+			return ErrBorrowedArrayTooLarge
+		}
+		kinmokuseiBuffer := C.kinmokusei_cffi_alloc_array(C.size_t(len(matf)), C.size_t(elementSize))
+		if kinmokuseiBuffer == nil {
+			return ErrBorrowedArrayAllocation
+		}
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+		kinmokuseiArray0 = (*C.float)(kinmokuseiBuffer)
+		kinmokuseiValues := unsafe.Slice(kinmokuseiArray0, len(matf))
+		for index, value := range matf {
+			kinmokuseiValues[index] = C.float(value)
+		}
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlMultMatrixf(kinmokuseiArray0, C.size_t(len(matf))))
+	if status != 0 {
+		return &StatusError{Function: "RlMultMatrixf", Code: status}
+	}
+	return nil
+}
+
+func RlNormal3f(x float32, y float32, z float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlNormal3f(C.float(x), C.float(y), C.float(z)))
+	if status != 0 {
+		return &StatusError{Function: "RlNormal3f", Code: status}
+	}
+	return nil
+}
+
+func RlOrtho(left float64, right float64, bottom float64, top float64, znear float64, zfar float64) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlOrtho(C.double(left), C.double(right), C.double(bottom), C.double(top), C.double(znear), C.double(zfar)))
+	if status != 0 {
+		return &StatusError{Function: "RlOrtho", Code: status}
+	}
+	return nil
+}
+
+func RlPopMatrix() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlPopMatrix())
+	if status != 0 {
+		return &StatusError{Function: "RlPopMatrix", Code: status}
+	}
+	return nil
+}
+
+func RlPushMatrix() error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlPushMatrix())
+	if status != 0 {
+		return &StatusError{Function: "RlPushMatrix", Code: status}
+	}
+	return nil
+}
+
+func RlReadScreenPixels(width int32, height int32) ([]byte, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output *C.uint8_t
+	var outputLength C.size_t
+	status := int32(C.rkm_rlReadScreenPixels(C.int32_t(width), C.int32_t(height), &output, &outputLength))
+	if output != nil {
+		defer C.rkm_free_bytes(output)
+	}
+	if status != 0 {
+		return nil, &StatusError{Function: "RlReadScreenPixels", Code: status}
+	}
+	if outputLength == 0 {
+		return []byte{}, nil
+	}
+	if output == nil {
+		return nil, ErrNullOwnedBuffer
+	}
+	if uint64(outputLength) > uint64(^uint(0)>>1) {
+		return nil, ErrOwnedBufferTooLarge
+	}
+	sourceBytes := unsafe.Slice((*byte)(unsafe.Pointer(output)), int(outputLength))
+	return append([]byte(nil), sourceBytes...), nil
+}
+
+func RlReadShaderBuffer(id uint32, count uint32, offset uint32) ([]byte, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output *C.uint8_t
+	var outputLength C.size_t
+	status := int32(C.rkm_rlReadShaderBuffer(C.uint32_t(id), C.uint32_t(count), C.uint32_t(offset), &output, &outputLength))
+	if output != nil {
+		defer C.rkm_free_bytes(output)
+	}
+	if status != 0 {
+		return nil, &StatusError{Function: "RlReadShaderBuffer", Code: status}
+	}
+	if outputLength == 0 {
+		return []byte{}, nil
+	}
+	if output == nil {
+		return nil, ErrNullOwnedBuffer
+	}
+	if uint64(outputLength) > uint64(^uint(0)>>1) {
+		return nil, ErrOwnedBufferTooLarge
+	}
+	sourceBytes := unsafe.Slice((*byte)(unsafe.Pointer(output)), int(outputLength))
+	return append([]byte(nil), sourceBytes...), nil
+}
+
+func RlReadTexturePixels(id uint32, width int32, height int32, format int32) ([]byte, error) {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	var output *C.uint8_t
+	var outputLength C.size_t
+	status := int32(C.rkm_rlReadTexturePixels(C.uint32_t(id), C.int32_t(width), C.int32_t(height), C.int32_t(format), &output, &outputLength))
+	if output != nil {
+		defer C.rkm_free_bytes(output)
+	}
+	if status != 0 {
+		return nil, &StatusError{Function: "RlReadTexturePixels", Code: status}
+	}
+	if outputLength == 0 {
+		return []byte{}, nil
+	}
+	if output == nil {
+		return nil, ErrNullOwnedBuffer
+	}
+	if uint64(outputLength) > uint64(^uint(0)>>1) {
+		return nil, ErrOwnedBufferTooLarge
+	}
+	sourceBytes := unsafe.Slice((*byte)(unsafe.Pointer(output)), int(outputLength))
+	return append([]byte(nil), sourceBytes...), nil
+}
+
+func RlResizeFramebuffer(width int32, height int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlResizeFramebuffer(C.int32_t(width), C.int32_t(height)))
+	if status != 0 {
+		return &StatusError{Function: "RlResizeFramebuffer", Code: status}
+	}
+	return nil
+}
+
+func RlRotatef(angle float32, x float32, y float32, z float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlRotatef(C.float(angle), C.float(x), C.float(y), C.float(z)))
+	if status != 0 {
+		return &StatusError{Function: "RlRotatef", Code: status}
+	}
+	return nil
+}
+
+func RlScalef(x float32, y float32, z float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlScalef(C.float(x), C.float(y), C.float(z)))
+	if status != 0 {
+		return &StatusError{Function: "RlScalef", Code: status}
+	}
+	return nil
+}
+
+func RlScissor(x int32, y int32, width int32, height int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlScissor(C.int32_t(x), C.int32_t(y), C.int32_t(width), C.int32_t(height)))
+	if status != 0 {
+		return &StatusError{Function: "RlScissor", Code: status}
+	}
+	return nil
+}
+
+func RlSetBlendFactors(glSrcFactor int32, glDstFactor int32, glEquation int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetBlendFactors(C.int32_t(glSrcFactor), C.int32_t(glDstFactor), C.int32_t(glEquation)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetBlendFactors", Code: status}
+	}
+	return nil
+}
+
+func RlSetBlendFactorsSeparate(glSrcRGB int32, glDstRGB int32, glSrcAlpha int32, glDstAlpha int32, glEqRGB int32, glEqAlpha int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetBlendFactorsSeparate(C.int32_t(glSrcRGB), C.int32_t(glDstRGB), C.int32_t(glSrcAlpha), C.int32_t(glDstAlpha), C.int32_t(glEqRGB), C.int32_t(glEqAlpha)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetBlendFactorsSeparate", Code: status}
+	}
+	return nil
+}
+
+func RlSetBlendMode(mode int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetBlendMode(C.int32_t(mode)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetBlendMode", Code: status}
+	}
+	return nil
+}
+
+func RlSetClipPlanes(nearPlane float64, farPlane float64) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetClipPlanes(C.double(nearPlane), C.double(farPlane)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetClipPlanes", Code: status}
+	}
+	return nil
+}
+
+func RlSetCullFace(mode int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetCullFace(C.int32_t(mode)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetCullFace", Code: status}
+	}
+	return nil
+}
+
+func RlSetFramebufferHeight(height int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetFramebufferHeight(C.int32_t(height)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetFramebufferHeight", Code: status}
+	}
+	return nil
+}
+
+func RlSetFramebufferWidth(width int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetFramebufferWidth(C.int32_t(width)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetFramebufferWidth", Code: status}
+	}
+	return nil
+}
+
+func RlSetLineWidth(width float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetLineWidth(C.float(width)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetLineWidth", Code: status}
+	}
+	return nil
+}
+
+func RlSetMatrixModelview(view Matrix) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetMatrixModelview(kinmokuseiCFFIToMatrix(view)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetMatrixModelview", Code: status}
+	}
+	return nil
+}
+
+func RlSetMatrixProjection(proj Matrix) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetMatrixProjection(kinmokuseiCFFIToMatrix(proj)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetMatrixProjection", Code: status}
+	}
+	return nil
+}
+
+func RlSetMatrixProjectionStereo(right Matrix, left Matrix) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetMatrixProjectionStereo(kinmokuseiCFFIToMatrix(right), kinmokuseiCFFIToMatrix(left)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetMatrixProjectionStereo", Code: status}
+	}
+	return nil
+}
+
+func RlSetMatrixViewOffsetStereo(right Matrix, left Matrix) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetMatrixViewOffsetStereo(kinmokuseiCFFIToMatrix(right), kinmokuseiCFFIToMatrix(left)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetMatrixViewOffsetStereo", Code: status}
+	}
+	return nil
+}
+
+func RlSetPointSize(size float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetPointSize(C.float(size)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetPointSize", Code: status}
+	}
+	return nil
+}
+
+func RlSetRenderBatchActive(batch uint64) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetRenderBatchActive(C.uint64_t(batch)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetRenderBatchActive", Code: status}
+	}
+	return nil
+}
+
+func RlSetShader(id uint32, locs []int32) error {
+	var kinmokuseiArray1 *C.int32_t
+	if len(locs) != 0 {
+		elementSize := uint64(unsafe.Sizeof(*kinmokuseiArray1))
+		if uint64(len(locs)) > uint64(^uint(0)>>1)/elementSize || uint64(len(locs)) > uint64(^C.size_t(0))/elementSize {
+			return ErrBorrowedArrayTooLarge
+		}
+		kinmokuseiBuffer := C.kinmokusei_cffi_alloc_array(C.size_t(len(locs)), C.size_t(elementSize))
+		if kinmokuseiBuffer == nil {
+			return ErrBorrowedArrayAllocation
+		}
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+		kinmokuseiArray1 = (*C.int32_t)(kinmokuseiBuffer)
+		kinmokuseiValues := unsafe.Slice(kinmokuseiArray1, len(locs))
+		for index, value := range locs {
+			kinmokuseiValues[index] = C.int32_t(value)
+		}
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetShader(C.uint32_t(id), kinmokuseiArray1, C.size_t(len(locs))))
+	if status != 0 {
+		return &StatusError{Function: "RlSetShader", Code: status}
+	}
+	return nil
+}
+
+func RlSetTexture(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetTexture(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetTexture", Code: status}
+	}
+	return nil
+}
+
+func RlSetUniform(locIndex int32, value []float32, uniformType int32, count int32) error {
+	var kinmokuseiArray1 *C.float
+	if len(value) != 0 {
+		elementSize := uint64(unsafe.Sizeof(*kinmokuseiArray1))
+		if uint64(len(value)) > uint64(^uint(0)>>1)/elementSize || uint64(len(value)) > uint64(^C.size_t(0))/elementSize {
+			return ErrBorrowedArrayTooLarge
+		}
+		kinmokuseiBuffer := C.kinmokusei_cffi_alloc_array(C.size_t(len(value)), C.size_t(elementSize))
+		if kinmokuseiBuffer == nil {
+			return ErrBorrowedArrayAllocation
+		}
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+		kinmokuseiArray1 = (*C.float)(kinmokuseiBuffer)
+		kinmokuseiValues := unsafe.Slice(kinmokuseiArray1, len(value))
+		for index, value := range value {
+			kinmokuseiValues[index] = C.float(value)
+		}
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetUniform(C.int32_t(locIndex), kinmokuseiArray1, C.size_t(len(value)), C.int32_t(uniformType), C.int32_t(count)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetUniform", Code: status}
+	}
+	return nil
+}
+
+func RlSetUniformInt(locIndex int32, value []int32, uniformType int32, count int32) error {
+	var kinmokuseiArray1 *C.int32_t
+	if len(value) != 0 {
+		elementSize := uint64(unsafe.Sizeof(*kinmokuseiArray1))
+		if uint64(len(value)) > uint64(^uint(0)>>1)/elementSize || uint64(len(value)) > uint64(^C.size_t(0))/elementSize {
+			return ErrBorrowedArrayTooLarge
+		}
+		kinmokuseiBuffer := C.kinmokusei_cffi_alloc_array(C.size_t(len(value)), C.size_t(elementSize))
+		if kinmokuseiBuffer == nil {
+			return ErrBorrowedArrayAllocation
+		}
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+		kinmokuseiArray1 = (*C.int32_t)(kinmokuseiBuffer)
+		kinmokuseiValues := unsafe.Slice(kinmokuseiArray1, len(value))
+		for index, value := range value {
+			kinmokuseiValues[index] = C.int32_t(value)
+		}
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetUniformInt(C.int32_t(locIndex), kinmokuseiArray1, C.size_t(len(value)), C.int32_t(uniformType), C.int32_t(count)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetUniformInt", Code: status}
+	}
+	return nil
+}
+
+func RlSetUniformMatrices(locIndex int32, mat []Matrix) error {
+	var kinmokuseiArray1 *C.Matrix
+	if len(mat) != 0 {
+		elementSize := uint64(unsafe.Sizeof(*kinmokuseiArray1))
+		if uint64(len(mat)) > uint64(^uint(0)>>1)/elementSize || uint64(len(mat)) > uint64(^C.size_t(0))/elementSize {
+			return ErrBorrowedArrayTooLarge
+		}
+		kinmokuseiBuffer := C.kinmokusei_cffi_alloc_array(C.size_t(len(mat)), C.size_t(elementSize))
+		if kinmokuseiBuffer == nil {
+			return ErrBorrowedArrayAllocation
+		}
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+		kinmokuseiArray1 = (*C.Matrix)(kinmokuseiBuffer)
+		kinmokuseiValues := unsafe.Slice(kinmokuseiArray1, len(mat))
+		for index, value := range mat {
+			kinmokuseiValues[index] = kinmokuseiCFFIToMatrix(value)
+		}
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetUniformMatrices(C.int32_t(locIndex), kinmokuseiArray1, C.size_t(len(mat))))
+	if status != 0 {
+		return &StatusError{Function: "RlSetUniformMatrices", Code: status}
+	}
+	return nil
+}
+
+func RlSetUniformMatrix(locIndex int32, mat Matrix) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetUniformMatrix(C.int32_t(locIndex), kinmokuseiCFFIToMatrix(mat)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetUniformMatrix", Code: status}
+	}
+	return nil
+}
+
+func RlSetUniformSampler(locIndex int32, textureId uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetUniformSampler(C.int32_t(locIndex), C.uint32_t(textureId)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetUniformSampler", Code: status}
+	}
+	return nil
+}
+
+func RlSetUniformUint(locIndex int32, value []uint32, uniformType int32, count int32) error {
+	var kinmokuseiArray1 *C.uint32_t
+	if len(value) != 0 {
+		elementSize := uint64(unsafe.Sizeof(*kinmokuseiArray1))
+		if uint64(len(value)) > uint64(^uint(0)>>1)/elementSize || uint64(len(value)) > uint64(^C.size_t(0))/elementSize {
+			return ErrBorrowedArrayTooLarge
+		}
+		kinmokuseiBuffer := C.kinmokusei_cffi_alloc_array(C.size_t(len(value)), C.size_t(elementSize))
+		if kinmokuseiBuffer == nil {
+			return ErrBorrowedArrayAllocation
+		}
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+		kinmokuseiArray1 = (*C.uint32_t)(kinmokuseiBuffer)
+		kinmokuseiValues := unsafe.Slice(kinmokuseiArray1, len(value))
+		for index, value := range value {
+			kinmokuseiValues[index] = C.uint32_t(value)
+		}
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetUniformUint(C.int32_t(locIndex), kinmokuseiArray1, C.size_t(len(value)), C.int32_t(uniformType), C.int32_t(count)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetUniformUint", Code: status}
+	}
+	return nil
+}
+
+func RlSetVertexAttribute(index uint32, compSize int32, glType int32, normalized bool, stride int32, offset int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetVertexAttribute(C.uint32_t(index), C.int32_t(compSize), C.int32_t(glType), C.bool(normalized), C.int32_t(stride), C.int32_t(offset)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetVertexAttribute", Code: status}
+	}
+	return nil
+}
+
+func RlSetVertexAttributeDefault(locIndex int32, value []float32, attribType int32) error {
+	var kinmokuseiArray1 *C.float
+	if len(value) != 0 {
+		elementSize := uint64(unsafe.Sizeof(*kinmokuseiArray1))
+		if uint64(len(value)) > uint64(^uint(0)>>1)/elementSize || uint64(len(value)) > uint64(^C.size_t(0))/elementSize {
+			return ErrBorrowedArrayTooLarge
+		}
+		kinmokuseiBuffer := C.kinmokusei_cffi_alloc_array(C.size_t(len(value)), C.size_t(elementSize))
+		if kinmokuseiBuffer == nil {
+			return ErrBorrowedArrayAllocation
+		}
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+		kinmokuseiArray1 = (*C.float)(kinmokuseiBuffer)
+		kinmokuseiValues := unsafe.Slice(kinmokuseiArray1, len(value))
+		for index, value := range value {
+			kinmokuseiValues[index] = C.float(value)
+		}
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetVertexAttributeDefault(C.int32_t(locIndex), kinmokuseiArray1, C.size_t(len(value)), C.int32_t(attribType)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetVertexAttributeDefault", Code: status}
+	}
+	return nil
+}
+
+func RlSetVertexAttributeDivisor(index uint32, divisor int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlSetVertexAttributeDivisor(C.uint32_t(index), C.int32_t(divisor)))
+	if status != 0 {
+		return &StatusError{Function: "RlSetVertexAttributeDivisor", Code: status}
+	}
+	return nil
+}
+
+func RlTexCoord2f(x float32, y float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlTexCoord2f(C.float(x), C.float(y)))
+	if status != 0 {
+		return &StatusError{Function: "RlTexCoord2f", Code: status}
+	}
+	return nil
+}
+
+func RlTextureParameters(id uint32, param int32, value int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlTextureParameters(C.uint32_t(id), C.int32_t(param), C.int32_t(value)))
+	if status != 0 {
+		return &StatusError{Function: "RlTextureParameters", Code: status}
+	}
+	return nil
+}
+
+func RlTranslatef(x float32, y float32, z float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlTranslatef(C.float(x), C.float(y), C.float(z)))
+	if status != 0 {
+		return &StatusError{Function: "RlTranslatef", Code: status}
+	}
+	return nil
+}
+
+func RlUnloadFramebuffer(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUnloadFramebuffer(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlUnloadFramebuffer", Code: status}
+	}
+	return nil
+}
+
+func RlUnloadRenderBatch(batch uint64) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUnloadRenderBatch(C.uint64_t(batch)))
+	if status != 0 {
+		return &StatusError{Function: "RlUnloadRenderBatch", Code: status}
+	}
+	return nil
+}
+
+func RlUnloadShader(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUnloadShader(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlUnloadShader", Code: status}
+	}
+	return nil
+}
+
+func RlUnloadShaderBuffer(ssboId uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUnloadShaderBuffer(C.uint32_t(ssboId)))
+	if status != 0 {
+		return &StatusError{Function: "RlUnloadShaderBuffer", Code: status}
+	}
+	return nil
+}
+
+func RlUnloadShaderProgram(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUnloadShaderProgram(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlUnloadShaderProgram", Code: status}
+	}
+	return nil
+}
+
+func RlUnloadTexture(id uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUnloadTexture(C.uint32_t(id)))
+	if status != 0 {
+		return &StatusError{Function: "RlUnloadTexture", Code: status}
+	}
+	return nil
+}
+
+func RlUnloadVertexArray(vaoId uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUnloadVertexArray(C.uint32_t(vaoId)))
+	if status != 0 {
+		return &StatusError{Function: "RlUnloadVertexArray", Code: status}
+	}
+	return nil
+}
+
+func RlUnloadVertexBuffer(vboId uint32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUnloadVertexBuffer(C.uint32_t(vboId)))
+	if status != 0 {
+		return &StatusError{Function: "RlUnloadVertexBuffer", Code: status}
+	}
+	return nil
+}
+
+func RlUpdateShaderBuffer(id uint32, data []byte, offset uint32) error {
+	var kinmokuseiBytes1 *C.uint8_t
+	if len(data) != 0 {
+		kinmokuseiBuffer := C.CBytes(data)
+		kinmokuseiBytes1 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUpdateShaderBuffer(C.uint32_t(id), kinmokuseiBytes1, C.size_t(len(data)), C.uint32_t(offset)))
+	if status != 0 {
+		return &StatusError{Function: "RlUpdateShaderBuffer", Code: status}
+	}
+	return nil
+}
+
+func RlUpdateTexture(id uint32, offsetX int32, offsetY int32, width int32, height int32, format int32, data []byte) error {
+	var kinmokuseiBytes6 *C.uint8_t
+	if len(data) != 0 {
+		kinmokuseiBuffer := C.CBytes(data)
+		kinmokuseiBytes6 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUpdateTexture(C.uint32_t(id), C.int32_t(offsetX), C.int32_t(offsetY), C.int32_t(width), C.int32_t(height), C.int32_t(format), kinmokuseiBytes6, C.size_t(len(data))))
+	if status != 0 {
+		return &StatusError{Function: "RlUpdateTexture", Code: status}
+	}
+	return nil
+}
+
+func RlUpdateVertexBuffer(bufferId uint32, data []byte, offset int32) error {
+	var kinmokuseiBytes1 *C.uint8_t
+	if len(data) != 0 {
+		kinmokuseiBuffer := C.CBytes(data)
+		kinmokuseiBytes1 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUpdateVertexBuffer(C.uint32_t(bufferId), kinmokuseiBytes1, C.size_t(len(data)), C.int32_t(offset)))
+	if status != 0 {
+		return &StatusError{Function: "RlUpdateVertexBuffer", Code: status}
+	}
+	return nil
+}
+
+func RlUpdateVertexBufferElements(id uint32, data []byte, offset int32) error {
+	var kinmokuseiBytes1 *C.uint8_t
+	if len(data) != 0 {
+		kinmokuseiBuffer := C.CBytes(data)
+		kinmokuseiBytes1 = (*C.uint8_t)(kinmokuseiBuffer)
+		defer C.kinmokusei_cffi_free_bytes(kinmokuseiBuffer)
+	}
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlUpdateVertexBufferElements(C.uint32_t(id), kinmokuseiBytes1, C.size_t(len(data)), C.int32_t(offset)))
+	if status != 0 {
+		return &StatusError{Function: "RlUpdateVertexBufferElements", Code: status}
+	}
+	return nil
+}
+
+func RlVertex2f(x float32, y float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlVertex2f(C.float(x), C.float(y)))
+	if status != 0 {
+		return &StatusError{Function: "RlVertex2f", Code: status}
+	}
+	return nil
+}
+
+func RlVertex2i(x int32, y int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlVertex2i(C.int32_t(x), C.int32_t(y)))
+	if status != 0 {
+		return &StatusError{Function: "RlVertex2i", Code: status}
+	}
+	return nil
+}
+
+func RlVertex3f(x float32, y float32, z float32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlVertex3f(C.float(x), C.float(y), C.float(z)))
+	if status != 0 {
+		return &StatusError{Function: "RlVertex3f", Code: status}
+	}
+	return nil
+}
+
+func RlViewport(x int32, y int32, width int32, height int32) error {
+	kinmokuseiCFFIMutex.Lock()
+	defer kinmokuseiCFFIMutex.Unlock()
+	status := int32(C.rkm_rlViewport(C.int32_t(x), C.int32_t(y), C.int32_t(width), C.int32_t(height)))
+	if status != 0 {
+		return &StatusError{Function: "RlViewport", Code: status}
+	}
+	return nil
+}
+
 func SaveFileData(fileName string, data []byte) (bool, error) {
 	if strings.IndexByte(fileName, 0) >= 0 {
 		return false, ErrEmbeddedNUL

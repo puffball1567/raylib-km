@@ -198,7 +198,8 @@ processors first.
 ## Vector math
 
 raylib's companion headers `raymath.h` and `rcamera.h` are modules of the
-package, with all of their functions:
+package, with all of their functions; `rlgl.h` is the module described in
+[rlgl](#rlgl).
 
 - [`raylib-km/raymath`](api/raymath.md): vector, matrix and quaternion math.
 - [`raylib-km/rcamera`](api/rcamera.md): moving and rotating a `Camera3D`.
@@ -219,6 +220,45 @@ are compared with those of raylib's C functions in CI.
 | `Vector3ToFloatV(v).v` | `vector3ToFloatV(v)`, a `float32[]` for `setShaderValue` |
 
 Conditions such as `vector2Equals` return `boolean`.
+
+## rlgl
+
+[`raylib-km/rlgl`](api/rlgl.md) is raylib's OpenGL abstraction layer,
+`rlgl.h`, for drawing below raylib's shapes and models: immediate-mode
+vertices, matrices, vertex buffers, shaders and framebuffers. The functions
+and constants keep rlgl's names.
+
+```ts
+import { RL_QUADS, rlBegin, rlColor4ub, rlEnd, rlVertex2f } from "raylib-km/rlgl";
+
+rlBegin(RL_QUADS);
+rlColor4ub(190, 33, 55, 255);
+rlVertex2f(10, 10);
+rlVertex2f(10, 30);
+rlVertex2f(30, 30);
+rlVertex2f(30, 10);
+rlEnd();
+```
+
+The binding checks rlgl's calls as it checks raylib's: they need an open
+window and the main goroutine, and arguments that would make rlgl read or
+write out of bounds throw `RaylibError`. Data crosses as slices, so the binding
+knows their lengths:
+
+| C | Kinmokusei |
+|---|---|
+| `rlLoadVertexBuffer(vertices, sizeof(vertices), false)` | `rlLoadVertexBuffer(float32Bytes(vertices), false)` |
+| `rlLoadTexture(pixels, w, h, format, 1)` | `rlLoadTexture(pixels, w, h, format, 1)`, with `pixels` a `byte[]` of the texture's size |
+| `rlSetUniform(loc, &value, RL_SHADER_UNIFORM_VEC4, 1)` | `rlSetUniform(loc, [r, g, b, a], ShaderUniformDataType.Vec4, 1)` |
+| `rlRenderBatch batch = rlLoadRenderBatch(1, 1024)` | `const batch = rlLoadRenderBatch(1, 1024)`, released with `batch.close()` |
+| `rlSetRenderBatchActive(NULL)` | `rlSetRenderBatchActive(null)` |
+
+IDs of OpenGL objects, such as textures, buffers and shaders, are passed to
+OpenGL as they are, like vertex counts and offsets. OpenGL reports mistakes in
+them as errors, which `rlCheckErrors` logs. `rlglInit`, `rlglClose`,
+`rlLoadExtensions` and `rlGetProcAddress` are not exposed: `initWindow` and
+`closeWindow` set rlgl up and close it. The [coverage table](coverage.md#rlgl-functions)
+lists every function. The module is not available in browser builds yet.
 
 ## Audio effects and capture
 

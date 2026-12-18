@@ -95,6 +95,10 @@ class SpyTypes {
     if (name == "bool") {
       return ok(fmt.Sprintf("rkm_spy_bool(%s);", expr));
     }
+    if (name == "rlRenderBatch") {
+      // A struct of rlgl.h that holds pointers, recorded as its buffer count.
+      return ok(fmt.Sprintf("rkm_spy_int(%s.bufferCount);", expr));
+    }
     if (this.structs[name]) {
       return ok(fmt.Sprintf("rkm_spy_%s(%s);", name, expr));
     }
