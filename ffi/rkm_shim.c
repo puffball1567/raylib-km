@@ -986,16 +986,9 @@ int32_t rkm_CheckCollisionLines(Vector2 startPos1, Vector2 endPos1, Vector2 star
     return RKM_STATUS_OK;
 }
 
-// Element types of the arrays accepted by the SetShaderValue functions.
-enum {
-    RKM_UNIFORM_FLOAT,
-    RKM_UNIFORM_INT,
-    RKM_UNIFORM_UINT,
-};
-
 // Returns the number of components of a uniform type whose values have the
 // given element type, or 0 when the type takes other values.
-static int uniform_components(int32_t uniformType, int element) {
+int rkm_uniform_components(int32_t uniformType, int element) {
     switch (uniformType) {
         case SHADER_UNIFORM_FLOAT: return element == RKM_UNIFORM_FLOAT ? 1 : 0;
         case SHADER_UNIFORM_VEC2: return element == RKM_UNIFORM_FLOAT ? 2 : 0;
@@ -1025,7 +1018,7 @@ static int32_t set_shader_values(uint64_t shader, int32_t locIndex, const void *
     if (status != RKM_STATUS_OK) {
         return status;
     }
-    int components = uniform_components(uniformType, element);
+    int components = rkm_uniform_components(uniformType, element);
     if (components == 0 || count <= 0 || length > RKM_MAX_ARRAY_LENGTH ||
         length != (size_t)components * (size_t)count) {
         return RKM_STATUS_INVALID_ARGUMENT;

@@ -660,3 +660,175 @@ None.
 | `DetachAudioStreamProcessor` | `detachAudioStreamProcessor` | Verified |  | Handwritten. Detaches an `AudioCallback` returned by `attachAudioStreamProcessor` and the like (same as close()). Releasing the stream detaches it first. `tests/api/effects.km` |
 | `AttachAudioMixedProcessor` | `attachAudioMixedProcessor` | Verified |  | Handwritten. Returns the registration as an `AudioCallback`. Samples are 32-bit float stereo. Up to 8 at a time. The callback runs on the audio thread; calling the binding from inside it blocks. `tests/api/effects.km` |
 | `DetachAudioMixedProcessor` | `detachAudioMixedProcessor` | Verified |  | Handwritten. Detaches an `AudioCallback` returned by `attachAudioMixedProcessor` (same as close()). Closing the audio device detaches it first. `tests/api/effects.km` |
+
+## rlgl functions
+
+The functions of `rlgl.h`, in the module [`raylib-km/rlgl`](api/rlgl.md):
+157 are bound: 155 are verified and 2 verified in a real window. The
+module is not available in browser builds yet.
+
+| rlgl | Kinmokusei | Status | Browser | Notes |
+|---|---|---|---|---|
+| `rlMatrixMode` | `rlMatrixMode` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlPushMatrix` | `rlPushMatrix` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlPopMatrix` | `rlPopMatrix` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadIdentity` | `rlLoadIdentity` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlTranslatef` | `rlTranslatef` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlRotatef` | `rlRotatef` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlScalef` | `rlScalef` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlMultMatrixf` | `rlMultMatrixf` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlFrustum` | `rlFrustum` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlOrtho` | `rlOrtho` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlViewport` | `rlViewport` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetClipPlanes` | `rlSetClipPlanes` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetCullDistanceNear` | `rlGetCullDistanceNear` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetCullDistanceFar` | `rlGetCullDistanceFar` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlBegin` | `rlBegin` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnd` | `rlEnd` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlVertex2i` | `rlVertex2i` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlVertex2f` | `rlVertex2f` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlVertex3f` | `rlVertex3f` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlTexCoord2f` | `rlTexCoord2f` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlNormal3f` | `rlNormal3f` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlColor4ub` | `rlColor4ub` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlColor3f` | `rlColor3f` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlColor4f` | `rlColor4f` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableVertexArray` | `rlEnableVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableVertexArray` | `rlDisableVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableVertexBuffer` | `rlEnableVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableVertexBuffer` | `rlDisableVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableVertexBufferElement` | `rlEnableVertexBufferElement` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableVertexBufferElement` | `rlDisableVertexBufferElement` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableVertexAttribute` | `rlEnableVertexAttribute` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableVertexAttribute` | `rlDisableVertexAttribute` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableStatePointer` | | Unneeded | | Only for OpenGL 1.1, which raylib-km does not build for |
+| `rlDisableStatePointer` | | Unneeded | | Only for OpenGL 1.1, which raylib-km does not build for |
+| `rlActiveTextureSlot` | `rlActiveTextureSlot` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableTexture` | `rlEnableTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableTexture` | `rlDisableTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableTextureCubemap` | `rlEnableTextureCubemap` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableTextureCubemap` | `rlDisableTextureCubemap` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlTextureParameters` | `rlTextureParameters` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlCubemapParameters` | `rlCubemapParameters` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableShader` | `rlEnableShader` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableShader` | `rlDisableShader` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableFramebuffer` | `rlEnableFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableFramebuffer` | `rlDisableFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetActiveFramebuffer` | `rlGetActiveFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlActiveDrawBuffers` | `rlActiveDrawBuffers` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlBlitFramebuffer` | `rlBlitFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlBindFramebuffer` | `rlBindFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableColorBlend` | `rlEnableColorBlend` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableColorBlend` | `rlDisableColorBlend` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableDepthTest` | `rlEnableDepthTest` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableDepthTest` | `rlDisableDepthTest` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableDepthMask` | `rlEnableDepthMask` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableDepthMask` | `rlDisableDepthMask` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableBackfaceCulling` | `rlEnableBackfaceCulling` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableBackfaceCulling` | `rlDisableBackfaceCulling` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlColorMask` | `rlColorMask` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetCullFace` | `rlSetCullFace` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableScissorTest` | `rlEnableScissorTest` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableScissorTest` | `rlDisableScissorTest` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlScissor` | `rlScissor` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnablePointMode` | `rlEnablePointMode` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisablePointMode` | `rlDisablePointMode` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetPointSize` | `rlSetPointSize` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetPointSize` | `rlGetPointSize` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableWireMode` | `rlEnableWireMode` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableWireMode` | `rlDisableWireMode` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetLineWidth` | `rlSetLineWidth` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetLineWidth` | `rlGetLineWidth` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableSmoothLines` | `rlEnableSmoothLines` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableSmoothLines` | `rlDisableSmoothLines` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlEnableStereoRender` | `rlEnableStereoRender` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDisableStereoRender` | `rlDisableStereoRender` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlIsStereoRenderEnabled` | `rlIsStereoRenderEnabled` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlClearColor` | `rlClearColor` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlClearScreenBuffers` | `rlClearScreenBuffers` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlCheckErrors` | `rlCheckErrors` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetBlendMode` | `rlSetBlendMode` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetBlendFactors` | `rlSetBlendFactors` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetBlendFactorsSeparate` | `rlSetBlendFactorsSeparate` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlglInit` | | Unneeded | | initWindow initializes rlgl |
+| `rlglClose` | | Unneeded | | closeWindow closes rlgl |
+| `rlLoadExtensions` | | Unneeded | | initWindow loads the OpenGL functions |
+| `rlGetProcAddress` | | Unneeded | | Returns a C function pointer, which Kinmokusei programs cannot call |
+| `rlGetVersion` | `rlGetVersion` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetFramebufferWidth` | `rlSetFramebufferWidth` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetFramebufferWidth` | `rlGetFramebufferWidth` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetFramebufferHeight` | `rlSetFramebufferHeight` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetFramebufferHeight` | `rlGetFramebufferHeight` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetTextureIdDefault` | `rlGetTextureIdDefault` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetShaderIdDefault` | `rlGetShaderIdDefault` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetShaderLocsDefault` | `rlGetShaderLocsDefault` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlLoadRenderBatch` | `rlLoadRenderBatch` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlUnloadRenderBatch` | `rlUnloadRenderBatch` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlDrawRenderBatch` | `rlDrawRenderBatch` | Verified in a real window |  | Handwritten. `tests/api/rlgl.km` |
+| `rlSetRenderBatchActive` | `rlSetRenderBatchActive` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlDrawRenderBatchActive` | `rlDrawRenderBatchActive` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlCheckRenderBatchLimit` | `rlCheckRenderBatchLimit` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetTexture` | `rlSetTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadVertexArray` | `rlLoadVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadVertexBuffer` | `rlLoadVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadVertexBufferElement` | `rlLoadVertexBufferElement` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUpdateVertexBuffer` | `rlUpdateVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUpdateVertexBufferElements` | `rlUpdateVertexBufferElements` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUnloadVertexArray` | `rlUnloadVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUnloadVertexBuffer` | `rlUnloadVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetVertexAttribute` | `rlSetVertexAttribute` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetVertexAttributeDivisor` | `rlSetVertexAttributeDivisor` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetVertexAttributeDefault` | `rlSetVertexAttributeDefault` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlDrawVertexArray` | `rlDrawVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDrawVertexArrayElements` | `rlDrawVertexArrayElements` | Verified in a real window |  | Handwritten. `tests/api/rlgl.km` |
+| `rlDrawVertexArrayInstanced` | `rlDrawVertexArrayInstanced` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlDrawVertexArrayElementsInstanced` | `rlDrawVertexArrayElementsInstanced` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlLoadTexture` | `rlLoadTexture` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlLoadTextureDepth` | `rlLoadTextureDepth` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadTextureCubemap` | `rlLoadTextureCubemap` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlUpdateTexture` | `rlUpdateTexture` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlGetGlTextureFormats` | `rlGetGlTextureFormats` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlGetPixelFormatName` | `rlGetPixelFormatName` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUnloadTexture` | `rlUnloadTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGenTextureMipmaps` | `rlGenTextureMipmaps` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlReadTexturePixels` | `rlReadTexturePixels` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlReadScreenPixels` | `rlReadScreenPixels` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlLoadFramebuffer` | `rlLoadFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlFramebufferAttach` | `rlFramebufferAttach` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlFramebufferComplete` | `rlFramebufferComplete` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUnloadFramebuffer` | `rlUnloadFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlCopyFramebuffer` | `rlCopyFramebuffer` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlResizeFramebuffer` | `rlResizeFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadShader` | `rlLoadShader` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadShaderProgram` | `rlLoadShaderProgram` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadShaderProgramEx` | `rlLoadShaderProgramEx` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadShaderProgramCompute` | `rlLoadShaderProgramCompute` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUnloadShader` | `rlUnloadShader` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUnloadShaderProgram` | `rlUnloadShaderProgram` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetLocationUniform` | `rlGetLocationUniform` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetLocationAttrib` | `rlGetLocationAttrib` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetUniform` | `rlSetUniform` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlSetUniformMatrix` | `rlSetUniformMatrix` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetUniformMatrices` | `rlSetUniformMatrices` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetUniformSampler` | `rlSetUniformSampler` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetShader` | `rlSetShader` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlComputeShaderDispatch` | `rlComputeShaderDispatch` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadShaderBuffer` | `rlLoadShaderBuffer` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlUnloadShaderBuffer` | `rlUnloadShaderBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlUpdateShaderBuffer` | `rlUpdateShaderBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlBindShaderBuffer` | `rlBindShaderBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlReadShaderBuffer` | `rlReadShaderBuffer` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
+| `rlCopyShaderBuffer` | `rlCopyShaderBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetShaderBufferSize` | `rlGetShaderBufferSize` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlBindImageTexture` | `rlBindImageTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixModelview` | `rlGetMatrixModelview` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixProjection` | `rlGetMatrixProjection` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixTransform` | `rlGetMatrixTransform` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixProjectionStereo` | `rlGetMatrixProjectionStereo` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixViewOffsetStereo` | `rlGetMatrixViewOffsetStereo` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetMatrixProjection` | `rlSetMatrixProjection` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetMatrixModelview` | `rlSetMatrixModelview` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetMatrixProjectionStereo` | `rlSetMatrixProjectionStereo` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlSetMatrixViewOffsetStereo` | `rlSetMatrixViewOffsetStereo` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadDrawCube` | `rlLoadDrawCube` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlLoadDrawQuad` | `rlLoadDrawQuad` | Verified |  | `tests/spy/rlgl_cases.km` |

@@ -12,12 +12,13 @@
 // raymath.km and rcamera.km their pages in docs/api/. Run
 // `keika ffi generate` in ffi/ afterwards.
 
-import { emitApiDocs, emitRaymathDocs, emitRcameraDocs } from "./apidoc";
+import { emitApiDocs, emitRaymathDocs, emitRcameraDocs, emitRlglDocs } from "./apidoc";
 import { emitSpyHeader } from "./spy";
 import { loadApi } from "./api";
 import { ManifestFunction, Verified, emitCoverage, emitKinmokusei, emitManifest, emitShimHeader, emitShimSource, emitSmokeTest } from "./emit";
 import { emitMathCases, headerFunctions } from "./math";
 import { Model, Status } from "./model";
+import { emitRlgl, emitRlglCases, rlglFunctions } from "./rlgl";
 import { WEB_HANDWRITTEN, emitWebKinmokusei, emitWebShim, emitWebSignatures, webBindings } from "./web";
 import go json from "encoding/json";
 import go errors from "errors";
@@ -96,7 +97,14 @@ function write(project: bstring, relative: bstring, content: bstring): Result<vo
 }
 
 function run(project: bstring): Result<void> {
-  const api = loadApi(filepath.Join(project, "generator", "raylib_api.json"))?;
+  let api = loadApi(filepath.Join(project, "generator", "raylib_api.json"))?;
+  // rlgl.h's functions follow raylib.h's and use the same binding rules.
+  const rlglData = os.ReadFile(filepath.Join(project, "ffi", "raylib", "src", "rlgl.h"))?;
+  const rlglHeader = bstring(rlglData);
+  const declared = rlglFunctions(rlglHeader)?;
+  for (const definition of declared) {
+    api.functions = append(api.functions, definition);
+  }
   let model = new Model(api);
   model.build()?;
   const handwrittenManifest = readHandwrittenManifest(filepath.Join(project, "generator", "handwritten_manifest.json"))?;
@@ -117,6 +125,11 @@ function run(project: bstring): Result<void> {
   const source = emitKinmokusei(model, bstring(handwrittenSource), web)?;
 
   write(project, "raylib.km", source)?;
+  const handwrittenRlgl = os.ReadFile(filepath.Join(project, "generator", "handwritten_rlgl.km"))?;
+  const rlglSource = emitRlgl(model, rlglHeader, bstring(handwrittenRlgl))?;
+  write(project, "rlgl.km", rlglSource)?;
+  const rlglCases = emitRlglCases(model)?;
+  write(project, "tests/spy/rlgl_cases.km", rlglCases)?;
   const handwrittenCallbacks = readHandwrittenCallbacks(filepath.Join(project, "generator", "handwritten_callbacks.json"))?;
   write(project, "ffi/manifest.json", emitManifest(model, handwrittenManifest, handwrittenCallbacks))?;
   write(project, "ffi/rkm_api.h", emitShimHeader(model))?;
@@ -137,6 +150,7 @@ function run(project: bstring): Result<void> {
   for (const [file, content] of apiPages) {
     write(project, "docs/api/" + file, content)?;
   }
+  write(project, "docs/api/rlgl.md", emitRlglDocs(rlglSource, rlglHeader))?;
   const raymathSource = os.ReadFile(filepath.Join(project, "raymath.km"))?;
   write(project, "docs/api/raymath.md", emitRaymathDocs(bstring(raymathSource)))?;
   const rcameraSource = os.ReadFile(filepath.Join(project, "rcamera.km"))?;

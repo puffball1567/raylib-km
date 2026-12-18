@@ -1,0 +1,63 @@
+// Convention tests of the handwritten rlgl functions. The generated ones are
+// checked in rlgl_cases.km.
+
+import { PixelFormat, ShaderAttributeDataType, ShaderUniformDataType } from "../../raylib";
+import {
+  rlCopyFramebuffer,
+  rlDrawVertexArrayElementsInstanced,
+  rlGenTextureMipmaps,
+  rlGetGlTextureFormats,
+  rlGetShaderLocsDefault,
+  rlLoadRenderBatch,
+  rlLoadShaderBuffer,
+  rlLoadTexture,
+  rlLoadTextureCubemap,
+  rlMultMatrixf,
+  rlReadScreenPixels,
+  rlReadShaderBuffer,
+  rlReadTexturePixels,
+  rlSetRenderBatchActive,
+  rlSetShader,
+  rlSetUniform,
+  rlSetUniformInt,
+  rlSetUniformUint,
+  rlSetVertexAttributeDefault,
+  rlUnloadRenderBatch,
+  rlUnloadTexture,
+  rlUpdateTexture,
+} from "../../rlgl";
+import { expectCall } from "./support";
+import go fmt from "fmt";
+
+const RGBA = PixelFormat.UncompressedR8g8b8a8;
+
+export function checkRlglHandwritten(): void {
+  expectCall(() => { rlMultMatrixf([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }, "rlMultMatrixf(ptr)");
+  expectCall(() => { const _ = rlGetShaderLocsDefault(); }, "rlGetShaderLocsDefault()");
+  expectCall(() => { rlSetShader(0, makeSlice[int32](32)); }, "rlSetShader(0, ptr)");
+  expectCall(() => { rlSetVertexAttributeDefault(5, [1, 2, 3], ShaderAttributeDataType.Vec3); }, "rlSetVertexAttributeDefault(5, ptr, 2, 3)");
+  expectCall(() => { rlDrawVertexArrayElementsInstanced(2, 3, 4); }, "rlDrawVertexArrayElementsInstanced(2, 3, NULL, 4)");
+  expectCall(() => { rlSetUniform(6, [1, 2, 3, 4], ShaderUniformDataType.Vec2, 2); }, "rlSetUniform(6, ptr, 1, 2)");
+  expectCall(() => { rlSetUniformInt(6, [1, 2, 3], ShaderUniformDataType.Int, 3); }, "rlSetUniform(6, ptr, 4, 3)");
+  expectCall(() => { rlSetUniformUint(6, [1, 2], ShaderUniformDataType.Uint, 2); }, "rlSetUniform(6, ptr, 8, 2)");
+  expectCall(() => { const _ = rlLoadTextureCubemap([], 4, RGBA, 1); }, "rlLoadTextureCubemap(NULL, 4, 7, 1)");
+  expectCall(() => { const _ = rlLoadShaderBuffer([1, 2, 3], 5); }, "rlLoadShaderBuffer(3, ptr, 5)");
+  expectCall(() => { const _ = rlReadShaderBuffer(2, 3, 4); }, "rlReadShaderBuffer(2, ptr, 3, 4)");
+  expectCall(() => { const [_, _, _] = rlGetGlTextureFormats(RGBA); }, "rlGetGlTextureFormats(7, ptr, ptr, ptr)");
+  expectCall(() => { const _ = rlReadScreenPixels(4, 3); }, "rlReadScreenPixels(4, 3)");
+
+  let id: uint32 = 0;
+  expectCall(() => { id = rlLoadTexture(makeSlice[byte](24), 3, 2, RGBA, 1); }, "rlLoadTexture(ptr, 3, 2, 7, 1)");
+  expectCall(() => { rlUpdateTexture(id, 1, 0, 2, 1, RGBA, makeSlice[byte](8)); }, fmt.Sprintf("rlUpdateTexture(%d, 1, 0, 2, 1, 7, ptr)", id));
+  expectCall(() => { const _ = rlReadTexturePixels(id, 3, 2, RGBA); }, fmt.Sprintf("rlReadTexturePixels(%d, 3, 2, 7)", id));
+  expectCall(() => { const _ = rlGenTextureMipmaps(id, 3, 2, RGBA); }, fmt.Sprintf("rlGenTextureMipmaps(%d, 3, 2, 7, ptr)", id));
+  rlUnloadTexture(id);
+
+  expectCall(() => { const _ = rlCopyFramebuffer(1, 2, 3, 4, RGBA); }, "rlCopyFramebuffer(1, 2, 3, 4, 7, ptr)");
+
+  let batch = rlLoadRenderBatch(1, 1);
+  expectCall(() => { batch.close(); batch = rlLoadRenderBatch(2, 64); }, "rlLoadRenderBatch(2, 64)");
+  expectCall(() => { rlSetRenderBatchActive(batch); }, "rlSetRenderBatchActive(ptr)");
+  expectCall(() => { rlSetRenderBatchActive(null); }, "rlSetRenderBatchActive(NULL)");
+  expectCall(() => { rlUnloadRenderBatch(batch); }, "rlUnloadRenderBatch(0)");
+}

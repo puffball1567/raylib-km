@@ -27,7 +27,7 @@ function run(): Result<void> {
 ```
 
 - All 619 functions of raylib 6.2 are covered and tested.
-- raylib's companion headers raymath and rcamera are included as modules.
+- raylib's companion headers raymath, rcamera and rlgl are included as modules.
 - Incorrect calls throw `RaylibError` instead of reaching raylib, and known
   raylib 6.2 issues that would corrupt memory are worked around.
 - raylib's C sources are compiled with your program; no installation is needed.

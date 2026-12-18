@@ -1307,9 +1307,9 @@ void rkm_automation_event_list_remove(uint64_t handle) {
 
 int32_t rkm_CloseWindow(void) {
     RKM_REQUIRE_WINDOW();
-    rkm_font_clear(); rkm_shader_clear(); rkm_model_clear(); rkm_mesh_clear(); rkm_material_clear();
+    rkm_font_clear(); rkm_shader_clear(); rkm_model_clear(); rkm_mesh_clear(); rkm_material_clear(); rkm_rlgl_batches_clear();
     CloseWindow();
-    rkm_resources_reset();
+    rkm_resources_reset(); rkm_rlgl_locations_clear(); rkm_rlgl_textures_clear();
     return RKM_STATUS_OK;
 }
 
@@ -8436,6 +8436,1187 @@ int32_t rkm_SetAudioStreamBufferSizeDefault(int32_t size) {
         return RKM_STATUS_INVALID_ARGUMENT;
     }
     SetAudioStreamBufferSizeDefault(size);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlMatrixMode(int32_t mode) {
+    RKM_REQUIRE_WINDOW();
+    rlMatrixMode(mode);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlPushMatrix(void) {
+    RKM_REQUIRE_WINDOW();
+    rlPushMatrix();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlPopMatrix(void) {
+    RKM_REQUIRE_WINDOW();
+    rlPopMatrix();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadIdentity(void) {
+    RKM_REQUIRE_WINDOW();
+    rlLoadIdentity();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlTranslatef(float x, float y, float z) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(z))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlTranslatef(x, y, z);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlRotatef(float angle, float x, float y, float z) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(angle))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(z))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlRotatef(angle, x, y, z);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlScalef(float x, float y, float z) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(z))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlScalef(x, y, z);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlFrustum(double left, double right, double bottom, double top, double znear, double zfar) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(left))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(right))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(bottom))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(top))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(znear))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(zfar))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlFrustum(left, right, bottom, top, znear, zfar);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlOrtho(double left, double right, double bottom, double top, double znear, double zfar) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(left))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(right))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(bottom))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(top))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(znear))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(zfar))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlOrtho(left, right, bottom, top, znear, zfar);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlViewport(int32_t x, int32_t y, int32_t width, int32_t height) {
+    RKM_REQUIRE_WINDOW();
+    if (!(width >= 0 && height >= 0)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlViewport(x, y, width, height);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetClipPlanes(double nearPlane, double farPlane) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(nearPlane))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(farPlane))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetClipPlanes(nearPlane, farPlane);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetCullDistanceNear(double *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetCullDistanceNear();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetCullDistanceFar(double *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetCullDistanceFar();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlBegin(int32_t mode) {
+    RKM_REQUIRE_WINDOW();
+    if (!(mode == RL_LINES || mode == RL_TRIANGLES || mode == RL_QUADS)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlBegin(mode);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnd(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnd();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlVertex2i(int32_t x, int32_t y) {
+    RKM_REQUIRE_WINDOW();
+    rlVertex2i(x, y);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlVertex2f(float x, float y) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlVertex2f(x, y);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlVertex3f(float x, float y, float z) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(z))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlVertex3f(x, y, z);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlTexCoord2f(float x, float y) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlTexCoord2f(x, y);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlNormal3f(float x, float y, float z) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(z))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlNormal3f(x, y, z);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlColor4ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
+    RKM_REQUIRE_WINDOW();
+    rlColor4ub(r, g, b, a);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlColor3f(float x, float y, float z) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(z))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlColor3f(x, y, z);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlColor4f(float x, float y, float z, float w) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(x))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(y))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(z))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(isfinite(w))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlColor4f(x, y, z, w);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableVertexArray(uint32_t vaoId, bool *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(vaoId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlEnableVertexArray(vaoId);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableVertexArray(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableVertexArray();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableVertexBuffer(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlEnableVertexBuffer(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableVertexBuffer(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableVertexBuffer();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableVertexBufferElement(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlEnableVertexBufferElement(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableVertexBufferElement(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableVertexBufferElement();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableVertexAttribute(uint32_t index) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(index))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlEnableVertexAttribute(index);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableVertexAttribute(uint32_t index) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(index))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlDisableVertexAttribute(index);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlActiveTextureSlot(int32_t slot) {
+    RKM_REQUIRE_WINDOW();
+    rlActiveTextureSlot(slot);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableTexture(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlEnableTexture(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableTexture(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableTexture();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableTextureCubemap(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlEnableTextureCubemap(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableTextureCubemap(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableTextureCubemap();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlTextureParameters(uint32_t id, int32_t param, int32_t value) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlTextureParameters(id, param, value);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlCubemapParameters(uint32_t id, int32_t param, int32_t value) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlCubemapParameters(id, param, value);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableShader(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlEnableShader(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableShader(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableShader();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableFramebuffer(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlEnableFramebuffer(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableFramebuffer(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableFramebuffer();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetActiveFramebuffer(uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetActiveFramebuffer();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlActiveDrawBuffers(int32_t count) {
+    RKM_REQUIRE_WINDOW();
+    if (!(count >= 0 && count <= 8)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlActiveDrawBuffers(count);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlBlitFramebuffer(int32_t srcX, int32_t srcY, int32_t srcWidth, int32_t srcHeight, int32_t dstX, int32_t dstY, int32_t dstWidth, int32_t dstHeight, int32_t bufferMask) {
+    RKM_REQUIRE_WINDOW();
+    rlBlitFramebuffer(srcX, srcY, srcWidth, srcHeight, dstX, dstY, dstWidth, dstHeight, bufferMask);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlBindFramebuffer(uint32_t target, uint32_t framebuffer) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(target))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(framebuffer))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlBindFramebuffer(target, framebuffer);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableColorBlend(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnableColorBlend();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableColorBlend(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableColorBlend();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableDepthTest(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnableDepthTest();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableDepthTest(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableDepthTest();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableDepthMask(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnableDepthMask();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableDepthMask(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableDepthMask();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableBackfaceCulling(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnableBackfaceCulling();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableBackfaceCulling(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableBackfaceCulling();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlColorMask(bool r, bool g, bool b, bool a) {
+    RKM_REQUIRE_WINDOW();
+    rlColorMask(r, g, b, a);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetCullFace(int32_t mode) {
+    RKM_REQUIRE_WINDOW();
+    rlSetCullFace(mode);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableScissorTest(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnableScissorTest();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableScissorTest(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableScissorTest();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlScissor(int32_t x, int32_t y, int32_t width, int32_t height) {
+    RKM_REQUIRE_WINDOW();
+    if (!(width >= 0 && height >= 0)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlScissor(x, y, width, height);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnablePointMode(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnablePointMode();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisablePointMode(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisablePointMode();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetPointSize(float size) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(size))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetPointSize(size);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetPointSize(float *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetPointSize();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableWireMode(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnableWireMode();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableWireMode(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableWireMode();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetLineWidth(float width) {
+    RKM_REQUIRE_WINDOW();
+    if (!(isfinite(width))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetLineWidth(width);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetLineWidth(float *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetLineWidth();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableSmoothLines(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnableSmoothLines();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableSmoothLines(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableSmoothLines();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlEnableStereoRender(void) {
+    RKM_REQUIRE_WINDOW();
+    rlEnableStereoRender();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDisableStereoRender(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDisableStereoRender();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlIsStereoRenderEnabled(bool *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlIsStereoRenderEnabled();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlClearColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
+    RKM_REQUIRE_WINDOW();
+    rlClearColor(r, g, b, a);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlClearScreenBuffers(void) {
+    RKM_REQUIRE_WINDOW();
+    rlClearScreenBuffers();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlCheckErrors(void) {
+    RKM_REQUIRE_WINDOW();
+    rlCheckErrors();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetBlendMode(int32_t mode) {
+    RKM_REQUIRE_WINDOW();
+    rlSetBlendMode(mode);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetBlendFactors(int32_t glSrcFactor, int32_t glDstFactor, int32_t glEquation) {
+    RKM_REQUIRE_WINDOW();
+    rlSetBlendFactors(glSrcFactor, glDstFactor, glEquation);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetBlendFactorsSeparate(int32_t glSrcRGB, int32_t glDstRGB, int32_t glSrcAlpha, int32_t glDstAlpha, int32_t glEqRGB, int32_t glEqAlpha) {
+    RKM_REQUIRE_WINDOW();
+    rlSetBlendFactorsSeparate(glSrcRGB, glDstRGB, glSrcAlpha, glDstAlpha, glEqRGB, glEqAlpha);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetVersion(int32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetVersion();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetFramebufferWidth(int32_t width) {
+    RKM_REQUIRE_WINDOW();
+    if (!(width >= 0)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetFramebufferWidth(width);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetFramebufferWidth(int32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetFramebufferWidth();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetFramebufferHeight(int32_t height) {
+    RKM_REQUIRE_WINDOW();
+    if (!(height >= 0)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetFramebufferHeight(height);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetFramebufferHeight(int32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetFramebufferHeight();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetTextureIdDefault(uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetTextureIdDefault();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetShaderIdDefault(uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetShaderIdDefault();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDrawRenderBatchActive(void) {
+    RKM_REQUIRE_WINDOW();
+    rlDrawRenderBatchActive();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlCheckRenderBatchLimit(int32_t vCount, bool *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(vCount >= 0 && vCount <= RKM_MAX_ARRAY_LENGTH)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlCheckRenderBatchLimit(vCount);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetTexture(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetTexture(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadVertexArray(uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlLoadVertexArray();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadVertexBuffer(const uint8_t *buffer, size_t buffer_length, bool dynamic, uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(buffer_length <= RKM_MAX_BUFFER_BYTES)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlLoadVertexBuffer((const void *)buffer, (int)buffer_length, dynamic);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadVertexBufferElement(const uint8_t *buffer, size_t buffer_length, bool dynamic, uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(buffer_length <= RKM_MAX_BUFFER_BYTES)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlLoadVertexBufferElement((const void *)buffer, (int)buffer_length, dynamic);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUpdateVertexBuffer(uint32_t bufferId, const uint8_t *data, size_t data_length, int32_t offset) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(bufferId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(data_length <= RKM_MAX_BUFFER_BYTES)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(offset >= 0)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUpdateVertexBuffer(bufferId, (const void *)data, (int)data_length, offset);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUpdateVertexBufferElements(uint32_t id, const uint8_t *data, size_t data_length, int32_t offset) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(data_length <= RKM_MAX_BUFFER_BYTES)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(offset >= 0)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUpdateVertexBufferElements(id, (const void *)data, (int)data_length, offset);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUnloadVertexArray(uint32_t vaoId) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(vaoId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUnloadVertexArray(vaoId);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUnloadVertexBuffer(uint32_t vboId) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(vboId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUnloadVertexBuffer(vboId);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetVertexAttribute(uint32_t index, int32_t compSize, int32_t glType, bool normalized, int32_t stride, int32_t offset) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(index))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetVertexAttribute(index, compSize, glType, normalized, stride, offset);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetVertexAttributeDivisor(uint32_t index, int32_t divisor) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(index))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetVertexAttributeDivisor(index, divisor);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDrawVertexArray(int32_t offset, int32_t count) {
+    RKM_REQUIRE_WINDOW();
+    rlDrawVertexArray(offset, count);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlDrawVertexArrayInstanced(int32_t offset, int32_t count, int32_t instances) {
+    RKM_REQUIRE_WINDOW();
+    rlDrawVertexArrayInstanced(offset, count, instances);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadTextureDepth(int32_t width, int32_t height, bool useRenderBuffer, uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(width > 0 && height > 0 && width <= 16384 && height <= 16384)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlLoadTextureDepth(width, height, useRenderBuffer);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetPixelFormatName(uint32_t format, char **result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(format))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    const char *value = rlGetPixelFormatName(format);
+    *result = (char *)(value != NULL ? value : "");
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUnloadTexture(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUnloadTexture(id);
+    rkm_rlgl_texture_forget(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadFramebuffer(uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlLoadFramebuffer();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlFramebufferAttach(uint32_t id, uint32_t texId, int32_t attachType, int32_t texType, int32_t mipLevel) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(texId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlFramebufferAttach(id, texId, attachType, texType, mipLevel);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlFramebufferComplete(uint32_t id, bool *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlFramebufferComplete(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUnloadFramebuffer(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUnloadFramebuffer(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlResizeFramebuffer(int32_t width, int32_t height) {
+    RKM_REQUIRE_WINDOW();
+    if (!(width > 0 && height > 0 && width <= 16384 && height <= 16384)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlResizeFramebuffer(width, height);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadShader(const char *code, int32_t glType, uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(glType == RL_VERTEX_SHADER || glType == RL_FRAGMENT_SHADER || glType == RL_COMPUTE_SHADER)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlLoadShader(code, glType);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadShaderProgram(const char *vsCode, const char *fsCode, uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlLoadShaderProgram((vsCode[0] != '\0' ? vsCode : NULL), (fsCode[0] != '\0' ? fsCode : NULL));
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadShaderProgramEx(uint32_t vsId, uint32_t fsId, uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(vsId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(fsId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlLoadShaderProgramEx(vsId, fsId);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadShaderProgramCompute(uint32_t csId, uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(csId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlLoadShaderProgramCompute(csId);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUnloadShader(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUnloadShader(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUnloadShaderProgram(uint32_t id) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUnloadShaderProgram(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetLocationUniform(uint32_t id, const char *uniformName, int32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlGetLocationUniform(id, uniformName);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetLocationAttrib(uint32_t id, const char *attribName, int32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlGetLocationAttrib(id, attribName);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetUniformMatrix(int32_t locIndex, Matrix mat) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_finite_Matrix(mat))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetUniformMatrix(locIndex, mat);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetUniformMatrices(int32_t locIndex, const Matrix *mat, size_t mat_length) {
+    RKM_REQUIRE_WINDOW();
+    if (!(mat_length <= RKM_MAX_ARRAY_LENGTH)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_finite_Matrix_array(mat, mat_length))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetUniformMatrices(locIndex, (const Matrix *)mat, (int)mat_length);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetUniformSampler(int32_t locIndex, uint32_t textureId) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(textureId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetUniformSampler(locIndex, textureId);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlComputeShaderDispatch(uint32_t groupX, uint32_t groupY, uint32_t groupZ) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(groupX))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(groupY))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(groupZ))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlComputeShaderDispatch(groupX, groupY, groupZ);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUnloadShaderBuffer(uint32_t ssboId) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(ssboId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUnloadShaderBuffer(ssboId);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlUpdateShaderBuffer(uint32_t id, const uint8_t *data, size_t data_length, uint32_t offset) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(data_length <= RKM_MAX_BUFFER_BYTES)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(offset))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlUpdateShaderBuffer(id, (const void *)data, (int)data_length, offset);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlBindShaderBuffer(uint32_t id, uint32_t index) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(index))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlBindShaderBuffer(id, index);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlCopyShaderBuffer(uint32_t destId, uint32_t srcId, uint32_t destOffset, uint32_t srcOffset, uint32_t count) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(destId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(srcId))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(destOffset))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(srcOffset))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(count))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlCopyShaderBuffer(destId, srcId, destOffset, srcOffset, count);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetShaderBufferSize(uint32_t id, uint32_t *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlGetShaderBufferSize(id);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlBindImageTexture(uint32_t id, uint32_t index, int32_t format, bool readonly) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_gl_id_ok(id))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_gl_id_ok(index))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlBindImageTexture(id, index, format, readonly);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetMatrixModelview(Matrix *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetMatrixModelview();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetMatrixProjection(Matrix *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetMatrixProjection();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetMatrixTransform(Matrix *result) {
+    RKM_REQUIRE_WINDOW();
+    *result = rlGetMatrixTransform();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetMatrixProjectionStereo(int32_t eye, Matrix *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(eye == 0 || eye == 1)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlGetMatrixProjectionStereo(eye);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlGetMatrixViewOffsetStereo(int32_t eye, Matrix *result) {
+    RKM_REQUIRE_WINDOW();
+    if (!(eye == 0 || eye == 1)) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    *result = rlGetMatrixViewOffsetStereo(eye);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetMatrixProjection(Matrix proj) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_finite_Matrix(proj))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetMatrixProjection(proj);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetMatrixModelview(Matrix view) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_finite_Matrix(view))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetMatrixModelview(view);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetMatrixProjectionStereo(Matrix right, Matrix left) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_finite_Matrix(right))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_finite_Matrix(left))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetMatrixProjectionStereo(right, left);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlSetMatrixViewOffsetStereo(Matrix right, Matrix left) {
+    RKM_REQUIRE_WINDOW();
+    if (!(rkm_finite_Matrix(right))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    if (!(rkm_finite_Matrix(left))) {
+        return RKM_STATUS_INVALID_ARGUMENT;
+    }
+    rlSetMatrixViewOffsetStereo(right, left);
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadDrawCube(void) {
+    RKM_REQUIRE_WINDOW();
+    rlLoadDrawCube();
+    return RKM_STATUS_OK;
+}
+
+int32_t rkm_rlLoadDrawQuad(void) {
+    RKM_REQUIRE_WINDOW();
+    rlLoadDrawQuad();
     return RKM_STATUS_OK;
 }
 

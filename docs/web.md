@@ -131,7 +131,8 @@ results are numbers, text arguments and plain structs such as `Vector2`,
 [Coverage](coverage.md) lists them.
 
 All of [raymath](api/raymath.md) and [rcamera](api/rcamera.md) is available
-too; these modules run in the program itself.
+too; these modules run in the program itself. [rlgl](api/rlgl.md) is not
+available yet.
 
 Functions that use resources held by raylib, such as `Image`, `Font`,
 `Sound`, `Music`, `Shader` and `Model`, are not available yet, nor are

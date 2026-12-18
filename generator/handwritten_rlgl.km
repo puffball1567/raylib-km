@@ -1,0 +1,201 @@
+// Handwritten functions
+
+// Handwritten parts of the rlgl module. The generator appends this file to
+// rlgl.km, so it can use the generated conversions and check().
+
+// A render batch: vertex buffers that collect what is drawn between
+// rlDrawRenderBatch calls. Release it with close() or rlUnloadRenderBatch().
+export class RenderBatch {
+  private id: uint64;
+
+  constructor(id: uint64) {
+    this.id = id;
+  }
+
+  public function handle(): uint64 {
+    return this.id;
+  }
+
+  // Unloads the batch. When it is active, rlgl's own batch becomes active.
+  public function close(): void {
+    check(ffi.RlUnloadRenderBatch(this.id));
+  }
+}
+
+// Load a render batch with numBuffers sets of vertex buffers, at most 16, of
+// bufferElements quads each, at most 16384
+export function rlLoadRenderBatch(numBuffers: int32, bufferElements: int32): RenderBatch {
+  const [result, err] = ffi.RlLoadRenderBatch(numBuffers, bufferElements);
+  check(err);
+  return new RenderBatch(result);
+}
+
+// Unload a render batch
+export function rlUnloadRenderBatch(batch: RenderBatch): void {
+  batch.close();
+}
+
+// Draw a render batch's data and reset it
+export function rlDrawRenderBatch(batch: RenderBatch): void {
+  check(ffi.RlDrawRenderBatch(batch.handle()));
+}
+
+// Set the active render batch, which collects what is drawn from now on.
+// null selects rlgl's own batch.
+export function rlSetRenderBatchActive(batch: RenderBatch | null): void {
+  if (batch == null) {
+    check(ffi.RlSetRenderBatchActive(0));
+    return;
+  }
+  check(ffi.RlSetRenderBatchActive(batch.handle()));
+}
+
+// Multiply the current matrix by another matrix, given as 16 values in
+// column-major order, as matrixToFloatV of raylib-km/raymath returns them
+export function rlMultMatrixf(matf: float32[]): void {
+  check(ffi.RlMultMatrixf(matf));
+}
+
+// Get the default shader's 32 locations, or an empty slice when the renderer
+// has no shaders
+export function rlGetShaderLocsDefault(): int32[] {
+  const [result, err] = ffi.RlGetShaderLocsDefault();
+  check(err);
+  return result;
+}
+
+// Set the current shader and its 32 locations, indexed by
+// ShaderLocationIndex
+export function rlSetShader(id: uint32, locs: int32[]): void {
+  check(ffi.RlSetShader(id, locs));
+}
+
+// Set the value a vertex attribute has when no buffer provides it. value
+// holds the 1 to 4 components of attribType.
+export function rlSetVertexAttributeDefault(locIndex: int32, value: float32[], attribType: ShaderAttributeDataType): void {
+  check(ffi.RlSetVertexAttributeDefault(locIndex, value, int32(attribType)));
+}
+
+// Draw the active vertex array with the uint16 indices of its element
+// buffer, from index offset
+export function rlDrawVertexArrayElements(offset: int32, count: int32): void {
+  check(ffi.RlDrawVertexArrayElements(offset, count));
+}
+
+// Draw the active vertex array with the uint16 indices of its element
+// buffer, instances times
+export function rlDrawVertexArrayElementsInstanced(offset: int32, count: int32, instances: int32): void {
+  check(ffi.RlDrawVertexArrayElementsInstanced(offset, count, instances));
+}
+
+// Load a texture and return its ID, or 0 on failure. data holds the pixels of
+// every mipmap level; empty data leaves the pixels unset.
+export function rlLoadTexture(data: byte[], width: int32, height: int32, format: PixelFormat, mipmapCount: int32): uint32 {
+  const [result, err] = ffi.RlLoadTexture(data, width, height, int32(format), mipmapCount);
+  check(err);
+  return result;
+}
+
+// Load a cubemap texture and return its ID, or 0 on failure. data holds the
+// six square faces of every mipmap level; empty data leaves the pixels unset.
+export function rlLoadTextureCubemap(data: byte[], size: int32, format: PixelFormat, mipmapCount: int32): uint32 {
+  const [result, err] = ffi.RlLoadTextureCubemap(data, size, int32(format), mipmapCount);
+  check(err);
+  return result;
+}
+
+// Update a rectangle of a texture. data holds its width * height pixels.
+export function rlUpdateTexture(id: uint32, offsetX: int32, offsetY: int32, width: int32, height: int32, format: PixelFormat, data: byte[]): void {
+  check(ffi.RlUpdateTexture(id, offsetX, offsetY, width, height, int32(format), data));
+}
+
+// Get OpenGL's internal format, format and type for a pixel format; they are
+// 0 when OpenGL does not support it
+export function rlGetGlTextureFormats(format: PixelFormat): (uint32, uint32, uint32) {
+  const [result, err] = ffi.RlGetGlTextureFormats(int32(format));
+  check(err);
+  return result[0], result[1], result[2];
+}
+
+// Generate a texture's mipmaps. Returns the number of levels, or 0 when they
+// could not be generated.
+export function rlGenTextureMipmaps(id: uint32, width: int32, height: int32, format: PixelFormat): int32 {
+  const [result, err] = ffi.RlGenTextureMipmaps(id, width, height, int32(format));
+  check(err);
+  return result;
+}
+
+// Read a texture's pixels, converted to an uncompressed format. width and
+// height must be the size the texture was loaded with, by rlLoadTexture or by
+// raylib-km.
+export function rlReadTexturePixels(id: uint32, width: int32, height: int32, format: PixelFormat): byte[] {
+  const [result, err] = ffi.RlReadTexturePixels(id, width, height, int32(format));
+  check(err);
+  return result;
+}
+
+// Read the lower left width * height pixels of the screen as RGBA, with the
+// top row first
+export function rlReadScreenPixels(width: int32, height: int32): byte[] {
+  const [result, err] = ffi.RlReadScreenPixels(width, height);
+  check(err);
+  return result;
+}
+
+// Copy a rectangle of the software renderer's framebuffer. With OpenGL the
+// result is empty; use rlReadScreenPixels.
+export function rlCopyFramebuffer(x: int32, y: int32, width: int32, height: int32, format: PixelFormat): byte[] {
+  const [result, err] = ffi.RlCopyFramebuffer(x, y, width, height, int32(format));
+  check(err);
+  return result;
+}
+
+// Set a uniform of float, vec2, vec3 or vec4 type. value holds the components
+// of count values.
+export function rlSetUniform(locIndex: int32, value: float32[], uniformType: ShaderUniformDataType, count: int32): void {
+  check(ffi.RlSetUniform(locIndex, value, int32(uniformType), count));
+}
+
+// Set a uniform of int, ivec2, ivec3, ivec4 or sampler2D type
+export function rlSetUniformInt(locIndex: int32, value: int32[], uniformType: ShaderUniformDataType, count: int32): void {
+  check(ffi.RlSetUniformInt(locIndex, value, int32(uniformType), count));
+}
+
+// Set a uniform of uint, uvec2, uvec3 or uvec4 type
+export function rlSetUniformUint(locIndex: int32, value: uint32[], uniformType: ShaderUniformDataType, count: int32): void {
+  check(ffi.RlSetUniformUint(locIndex, value, int32(uniformType), count));
+}
+
+// Load a shader storage buffer holding data and return its ID, or 0 when
+// OpenGL 4.3 is not enabled, as in raylib-km's builds
+export function rlLoadShaderBuffer(data: byte[], usageHint: int32): uint32 {
+  const [result, err] = ffi.RlLoadShaderBuffer(data, usageHint);
+  check(err);
+  return result;
+}
+
+// Read count bytes of a shader storage buffer from offset. They are 0 when
+// OpenGL 4.3 is not enabled.
+export function rlReadShaderBuffer(id: uint32, count: uint32, offset: uint32): byte[] {
+  const [result, err] = ffi.RlReadShaderBuffer(id, count, offset);
+  check(err);
+  return result;
+}
+
+// Bytes of the values as OpenGL reads them, for the vertex buffer functions
+export function float32Bytes(values: float32[]): byte[] {
+  let result = makeSlice[byte](len(values) * 4);
+  for (const [index, value] of values) {
+    binary.NativeEndian.PutUint32(result[index * 4:], math.Float32bits(value));
+  }
+  return result;
+}
+
+// Bytes of uint16 values, for rlLoadVertexBufferElement
+export function uint16Bytes(values: uint16[]): byte[] {
+  let result = makeSlice[byte](len(values) * 2);
+  for (const [index, value] of values) {
+    binary.NativeEndian.PutUint16(result[index * 2:], value);
+  }
+  return result;
+}

@@ -1,0 +1,71 @@
+// Helpers of the convention tests: run a call and compare the raylib and rlgl
+// calls the shim recorded for it.
+
+import { Matrix } from "../../raylib";
+import go ffi from "github.com/puffball1567/raylib-km/ffi";
+import go fmt from "fmt";
+import go strings from "strings";
+
+let failures = 0;
+
+export function failureCount(): int {
+  return failures;
+}
+
+export function fail(message: bstring): void {
+  fmt.Println("FAIL:", message);
+  failures += 1;
+}
+
+// Runs action and returns the raylib calls it made.
+export function recorded(action: () => void): bstring {
+  const _ = ffi.SpyTake();
+  action();
+  return ffi.SpyTake();
+}
+
+// Checks that action calls raylib with exactly the expected line.
+export function expectCall(action: () => void, expected: bstring): void {
+  const record = recorded(action);
+  if (!strings.Contains("\n" + record, "\n" + expected + "\n")) {
+    fail(fmt.Sprintf("want %s, got %q", expected, record));
+  }
+}
+
+// Checks that action makes a call whose line starts with prefix and ends with
+// suffix, for arguments too long to write out.
+export function expectCallParts(action: () => void, prefix: bstring, suffix: bstring): void {
+  const record = recorded(action);
+  for (const line of strings.Split(record, "\n")) {
+    if (strings.HasPrefix(line, prefix) && strings.HasSuffix(line, suffix)) {
+      return;
+    }
+  }
+  fail(fmt.Sprintf("want %s...%s, got %q", prefix, suffix, record));
+}
+
+export function expect(condition: boolean, message: bstring): void {
+  if (!condition) {
+    fail(message);
+  }
+}
+
+// A matrix whose values all differ: n, n + 0.25, and so on, in the order of
+// the C struct's fields.
+export function sampleMatrix(n: float32): Matrix {
+  return Matrix {
+    m0: n, m4: n + 0.25, m8: n + 0.5, m12: n + 0.75,
+    m1: n + 1, m5: n + 1.25, m9: n + 1.5, m13: n + 1.75,
+    m2: n + 2, m6: n + 2.25, m10: n + 2.5, m14: n + 2.75,
+    m3: n + 3, m7: n + 3.25, m11: n + 3.5, m15: n + 3.75,
+  };
+}
+
+// The record of sampleMatrix(n).
+export function spyMatrix(n: float64): bstring {
+  let values: bstring[] = [];
+  for (let i = 0; i < 16; i++) {
+    values = append(values, fmt.Sprintf("%g", n + float64(i) * 0.25));
+  }
+  return "{" + strings.Join(values, ", ") + "}";
+}

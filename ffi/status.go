@@ -8,6 +8,7 @@ import "C"
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // raylib reads files through the shim's loaders, which accept only regular
@@ -68,5 +69,10 @@ func Describe(err error) string {
 	default:
 		reason = fmt.Sprintf("unknown status %d", status.Code)
 	}
-	return status.Function + ": " + reason
+	// rlgl's functions start with a lowercase rl, which Go names cannot.
+	name := status.Function
+	if strings.HasPrefix(name, "Rl") {
+		name = "rl" + name[2:]
+	}
+	return name + ": " + reason
 }
