@@ -602,7 +602,7 @@ export class Model {
             return fail(errors.New("ARRAY_PARAMS: not a pointer followed by a count: " + entry));
           }
           const count = definition.params[index + 1];
-          if (count.name != parts[1] || count.Type != "int") {
+          if (count.name != parts[1] || (count.Type != "int" && count.Type != "unsigned int")) {
             return fail(errors.New("ARRAY_PARAMS: the next parameter is not int " + parts[1] + ": " + entry));
           }
           found = true;
@@ -1080,6 +1080,9 @@ export class Model {
         }
         continue;
       }
+      if (strings.HasPrefix(definition.name, "rl") && param.Type.manifest == "uint32") {
+        binding.argumentChecks = append(binding.argumentChecks, "rkm_gl_id_ok(" + param.name + ")");
+      }
       const limit = this.paramLimits[param.name];
       if (limit != "" && param.Type.manifest == "int32") {
         this.usedParamLimits[param.name] = true;
@@ -1126,7 +1129,12 @@ export class Model {
   // coordinate checks as single arguments.
   private function arrayChecks(name: bstring, param: BoundParam): bstring[] {
     const length = param.name + "_length";
-    let checks: bstring[] = [length + " <= RKM_MAX_ARRAY_LENGTH"];
+    let limit: bstring = "RKM_MAX_ARRAY_LENGTH";
+    if (strings.HasPrefix(name, "rl") && param.Type.transport == "byte") {
+      // Vertex and shader buffers, whose sizes rlgl passes to OpenGL as int.
+      limit = "RKM_MAX_BUFFER_BYTES";
+    }
+    let checks: bstring[] = [length + " <= " + limit];
     let element: bstring = "";
     if (param.Type.transport == "float32") {
       element = "float";

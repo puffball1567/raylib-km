@@ -17,7 +17,7 @@
 // Functions whose parameters or results need more, such as resource handles,
 // arrays and owned memory, are not available in browser builds yet.
 
-import { Writer, comment, generated, lowerCamel, quote } from "./emit";
+import { Writer, comment, lowerCamel, quote, raylibBindings } from "./emit";
 import { Binding, Kind, Model, Pod, PodField, Resolved } from "./model";
 import go strconv from "strconv";
 import go strings from "strings";
@@ -136,7 +136,7 @@ function webCapable(pods: Map<bstring, Pod>, binding: Binding): boolean {
 export function webBindings(model: Model): Binding[] {
   const pods = podsByName(model);
   let result: Binding[] = [];
-  for (const binding of generated(model)) {
+  for (const binding of raylibBindings(model)) {
     if (webCapable(pods, binding)) {
       result = append(result, binding);
     }

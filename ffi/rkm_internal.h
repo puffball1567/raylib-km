@@ -55,6 +55,41 @@
 // int limit.
 #define RKM_MAX_ARRAY_LENGTH (1 << 20)
 
+// Element types of the arrays accepted by the SetShaderValue functions.
+enum {
+    RKM_UNIFORM_FLOAT,
+    RKM_UNIFORM_INT,
+    RKM_UNIFORM_UINT,
+};
+
+// Number of components of a uniform type, or 0 when its values have another
+// element type. Defined in rkm_shim.c.
+int rkm_uniform_components(int32_t uniformType, int element);
+
+// State kept for rlgl functions, in rkm_rlgl.c. The render batches are
+// unloaded before the window closes and the shader locations after it. A
+// texture's recorded size is forgotten when rlUnloadTexture unloads it.
+void rkm_rlgl_batches_clear(void);
+void rkm_rlgl_locations_clear(void);
+void rkm_rlgl_textures_clear(void);
+void rkm_rlgl_texture_forget(uint32_t id);
+
+// rlgl's software renderer looks up objects by converting their IDs to int
+// and comparing them with its pool's capacity, so IDs from 2^31 are read past
+// the pool (raylib 6.2's rlsw.h, sw_pool_get). Its builds accept only smaller
+// IDs; OpenGL reports unknown IDs as errors.
+static inline bool rkm_gl_id_ok(uint32_t id) {
+#if defined(GRAPHICS_API_OPENGL_SOFTWARE)
+    return id <= INT32_MAX;
+#else
+    (void)id;
+    return true;
+#endif
+}
+
+// Maximum number of bytes in an OpenGL buffer argument.
+#define RKM_MAX_BUFFER_BYTES (INT32_MAX / 2)
+
 // Maximum length of a text argument or result of the text replacement
 // functions.
 #define RKM_MAX_TEXT_LENGTH (1 << 20)

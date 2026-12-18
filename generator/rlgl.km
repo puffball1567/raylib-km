@@ -1,0 +1,342 @@
+// The rlgl module: raylib's OpenGL abstraction layer, rlgl.h.
+//
+// The functions declared in rlgl.h are added to the API definition, so they go
+// through the same binding rules and checked shim as raylib.h's. Their public
+// API is the separate module rlgl.km.
+
+import { FunctionDef, Param } from "./api";
+import { Writer, comment, emitArrayConversion, emitConversions, emitFunction, rlglBindings } from "./emit";
+import { Binding, Kind, Model } from "./model";
+import go errors from "errors";
+import go strconv from "strconv";
+import go strings from "strings";
+
+// Splits a C declaration such as `const void *data` into type and name.
+function splitDeclaration(text: bstring): Result<Param> {
+  const trimmed = strings.TrimSpace(text);
+  const cut = strings.LastIndexAny(trimmed, " *");
+  if (cut < 0) {
+    return fail(errors.New("unexpected declaration: " + text));
+  }
+  let name = trimmed[cut + 1:];
+  if (name == "type") {
+    // A keyword in Go. The parameters of this name take OpenGL constants.
+    name = "glType";
+  }
+  return ok(Param { Type: strings.TrimSpace(trimmed[:cut + 1]), name: name });
+}
+
+// The functions rlgl.h declares, one on each line starting with RLAPI.
+export function rlglFunctions(header: bstring): Result<FunctionDef[]> {
+  let result: FunctionDef[] = [];
+  for (const line of strings.Split(strings.ReplaceAll(header, "\r\n", "\n"), "\n")) {
+    if (!strings.HasPrefix(line, "RLAPI ")) {
+      continue;
+    }
+    const open = strings.Index(line, "(");
+    const close = strings.Index(line, ");");
+    if (open < 0 || close < open) {
+      return fail(errors.New("unexpected declaration: " + line));
+    }
+    const head = splitDeclaration(line[len("RLAPI "):open])?;
+    let params: Param[] = [];
+    const list = strings.TrimSpace(line[open + 1:close]);
+    if (list != "void") {
+      for (const part of strings.Split(list, ",")) {
+        const param = splitDeclaration(part)?;
+        params = append(params, param);
+      }
+    }
+    let description: bstring = "";
+    const [_, text, found] = strings.Cut(line[close:], "//");
+    if (found) {
+      description = strings.TrimSpace(text);
+    }
+    result = append(result, FunctionDef { name: head.name, description: description, returnType: head.Type, params: params });
+  }
+  return ok(result);
+}
+
+// Enums of rlgl.h exported as constants. The others have the same values as
+// enums of raylib.h, which the functions take instead.
+const CONSTANT_ENUMS: bstring[] = ["rlGlVersion", "rlFramebufferAttachType", "rlFramebufferAttachTextureType", "rlCullMode"];
+
+// Defines that configure rlgl when raylib is compiled and are not arguments
+// or results of its functions.
+const CONFIGURATION: bstring[] = [
+  "RL_DEFAULT_BATCH_",
+  "RL_MAX_MATRIX_STACK_SIZE",
+  "RL_CULL_DISTANCE_",
+  "RL_DEFAULT_SHADER_",
+];
+
+struct Constant {
+  public name: bstring;
+  public value: bstring;
+  public description: bstring;
+}
+
+function isConfiguration(name: bstring): boolean {
+  for (const prefix of CONFIGURATION) {
+    if (strings.HasPrefix(name, prefix)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function constants(header: bstring): Result<Constant[]> {
+  let result: Constant[] = [];
+  let seen = makeMap[bstring, boolean]();
+  let block: Constant[] = [];
+  let inEnum = false;
+  let next = 0;
+  for (const raw of strings.Split(strings.ReplaceAll(header, "\r\n", "\n"), "\n")) {
+    if (strings.HasPrefix(raw, "#if defined(RLGL_IMPLEMENTATION)")) {
+      break;
+    }
+    const [code, note, _] = strings.Cut(raw, "//");
+    const line = strings.TrimSpace(code);
+    const description = strings.TrimSpace(note);
+    if (line == "typedef enum {") {
+      inEnum = true;
+      block = [];
+      next = 0;
+      continue;
+    }
+    if (inEnum && strings.HasPrefix(line, "}")) {
+      inEnum = false;
+      const name = strings.TrimSpace(strings.Trim(line, "};"));
+      for (const wanted of CONSTANT_ENUMS) {
+        if (name == wanted) {
+          for (const entry of block) {
+            result = append(result, entry);
+          }
+        }
+      }
+      continue;
+    }
+    if (inEnum) {
+      const [left, right, assigned] = strings.Cut(strings.TrimSuffix(line, ","), "=");
+      if (assigned) {
+        const value = strconv.Atoi(strings.TrimSpace(right))?;
+        next = value;
+      }
+      if (strings.TrimSpace(left) != "") {
+        block = append(block, Constant { name: strings.TrimSpace(left), value: strconv.Itoa(next), description: description });
+        next += 1;
+      }
+      continue;
+    }
+    const fields = strings.Fields(line);
+    if (len(fields) != 3 || fields[0] != "#define" || !strings.HasPrefix(fields[1], "RL_") || isConfiguration(fields[1]) || seen[fields[1]]) {
+      continue;
+    }
+    const [value, err] = strconv.ParseInt(fields[2], 0, 64);
+    if (err != nil) {
+      continue;
+    }
+    seen[fields[1]] = true;
+    let text = fields[2];
+    if (value < 0x10000 && !strings.HasPrefix(text, "0x")) {
+      text = strconv.FormatInt(value, 10);
+    }
+    result = append(result, Constant { name: fields[1], value: text, description: description });
+  }
+  return ok(result);
+}
+
+// rlgl.km.
+export function emitRlgl(model: Model, header: bstring, handwritten: bstring): Result<bstring> {
+  let out = new Writer();
+  out.line("// Code generated by the raylib-km generator. DO NOT EDIT.");
+  out.line("");
+  out.line("// rlgl for Kinmokusei: raylib's OpenGL abstraction layer.");
+  out.line("//");
+  out.line("// Import it from \"raylib-km/rlgl\". Functions and constants keep rlgl's names.");
+  out.line("// Calls are checked as in raylib-km: they need an open window and the main");
+  out.line("// goroutine, and arguments that would make rlgl access memory out of bounds");
+  out.line("// throw RaylibError. IDs of OpenGL objects and vertex ranges are passed to");
+  out.line("// OpenGL as they are; OpenGL reports errors in them through rlCheckErrors.");
+  out.line("//");
+  out.line("// The module is not available in browser builds.");
+  out.line("");
+  out.line("//km:if !(js && wasm)");
+  out.line("import go ffi from \"github.com/puffball1567/raylib-km/ffi\";");
+  out.line("import {");
+  for (const name of ["BlendMode", "Matrix", "PixelFormat", "RaylibError", "ShaderAttributeDataType", "ShaderUniformDataType"]) {
+    out.line("  " + name + ",");
+  }
+  out.line("} from \"./raylib\";");
+  out.line("import go binary from \"encoding/binary\";");
+  out.line("import go math from \"math\";");
+  out.line("");
+  out.line("function check(err: error): void {");
+  out.line("  if (err != nil) {");
+  out.line("    throw new RaylibError(ffi.Describe(err));");
+  out.line("  }");
+  out.line("}");
+  for (const pod of model.pods) {
+    if (pod.name == "Matrix") {
+      emitConversions(out, pod);
+      emitArrayConversion(out, pod.name);
+    }
+  }
+  out.line("");
+  out.line("// Constants");
+  out.line("");
+  const values = constants(header)?;
+  for (const entry of values) {
+    comment(out, "", entry.description);
+    out.line("export const " + entry.name + ": int32 = " + entry.value + ";");
+  }
+  out.line("");
+  out.line("// Functions");
+  for (const binding of rlglBindings(model)) {
+    emitFunction(out, binding);
+  }
+  out.line("");
+  out.line(strings.TrimRight(handwritten, "\n"));
+  out.line("//km:endif");
+  return ok(out.text());
+}
+
+// Samples for the arguments of the convention test are distinct so that
+// swapped arguments are noticed. Parameters that accept only certain values
+// are listed, keyed "function.parameter", with the argument and the value
+// rlgl receives.
+const CASE_ARGUMENTS: bstring[] = [
+  "rlBegin.mode=RL_QUADS|7",
+  "rlGetMatrixProjectionStereo.eye=1|1",
+  "rlGetMatrixViewOffsetStereo.eye=1|1",
+  "rlLoadShader.glType=RL_FRAGMENT_SHADER|35632",
+];
+
+struct Sample {
+  public km: bstring;
+  public spy: bstring;
+}
+
+function sampleArgument(binding: Binding, index: int): Result<Sample> {
+  const param = binding.params[index];
+  for (const entry of CASE_ARGUMENTS) {
+    const [key, value, _] = strings.Cut(entry, "=");
+    if (key == binding.definition.name + "." + param.name) {
+      const [argument, received, _] = strings.Cut(value, "|");
+      return ok(Sample { km: argument, spy: received });
+    }
+  }
+  const digits = strconv.Itoa(index + 2);
+  switch (param.Type.kind) {
+    case Kind.Enum {
+      return ok(Sample { km: param.Type.km + "(" + digits + ")", spy: digits });
+    }
+    case Kind.Text {
+      return ok(Sample { km: "\"text" + digits + "\"", spy: "\"text" + digits + "\"" });
+    }
+    case Kind.Pod {
+      return ok(Sample { km: "sampleMatrix(" + digits + ")", spy: "\" + spyMatrix(" + digits + ") + \"" });
+    }
+    case Kind.Array {
+      if (param.Type.transport == "byte") {
+        return ok(Sample { km: "[1, 2, 3, 4]", spy: "ptr, 4" });
+      }
+      return ok(Sample { km: "[sampleMatrix(1), sampleMatrix(2), sampleMatrix(3)]", spy: "ptr, 3" });
+    }
+    case Kind.Scalar {
+      switch (param.Type.km) {
+        case "boolean" {
+          if (index % 2 == 0) {
+            return ok(Sample { km: "true", spy: "true" });
+          }
+          return ok(Sample { km: "false", spy: "false" });
+        }
+        case "float32", "float64" {
+          return ok(Sample { km: digits + ".5", spy: digits + ".5" });
+        }
+      }
+      return ok(Sample { km: digits, spy: digits });
+    }
+  }
+  return fail(errors.New("no sample argument for " + binding.definition.name + "." + param.name));
+}
+
+// tests/spy/rlgl_cases.km: calls each generated rlgl function and checks the
+// arguments rlgl receives.
+export function emitRlglCases(model: Model): Result<bstring> {
+  let out = new Writer();
+  out.line("// Code generated by the raylib-km generator. DO NOT EDIT.");
+  out.line("");
+  out.line("// Checks that each rlgl function passes its arguments on; see rlgl.km.");
+  out.line("");
+  let names: bstring[] = [];
+  for (const entry of CASE_ARGUMENTS) {
+    const [_, value, _] = strings.Cut(entry, "=");
+    const [argument, _, _] = strings.Cut(value, "|");
+    if (strings.HasPrefix(argument, "RL_")) {
+      names = append(names, argument);
+    }
+  }
+  for (const binding of rlglBindings(model)) {
+    names = append(names, binding.definition.name);
+  }
+  out.line("import {");
+  for (const name of names) {
+    out.line("  " + name + ",");
+  }
+  out.line("} from \"../../rlgl\";");
+  let enums = makeMap[bstring, boolean]();
+  let body = new Writer();
+  for (const binding of rlglBindings(model)) {
+    let km: bstring[] = [];
+    let spy: bstring[] = [];
+    for (const [index, param] of binding.params) {
+      const sample = sampleArgument(binding, index)?;
+      km = append(km, sample.km);
+      spy = append(spy, sample.spy);
+      if (param.Type.kind == Kind.Enum) {
+        enums[param.Type.km] = true;
+      }
+    }
+    const expected = "\"" + binding.definition.name + "(" + escapeText(strings.Join(spy, ", ")) + ")\"";
+    const call = binding.definition.name + "(" + strings.Join(km, ", ") + ")";
+    let statement = call + ";";
+    if (binding.result.kind != Kind.Void) {
+      statement = "const _ = " + call + ";";
+    }
+    body.line("  expectCall(() => {");
+    body.line("    " + statement);
+    body.line("  }, " + expected + ");");
+  }
+  let enumNames: bstring[] = [];
+  for (const name of ["BlendMode", "PixelFormat", "ShaderAttributeDataType", "ShaderUniformDataType"]) {
+    if (enums[name]) {
+      enumNames = append(enumNames, name);
+    }
+  }
+  if (len(enumNames) > 0) {
+    out.line("import { " + strings.Join(enumNames, ", ") + " } from \"../../raylib\";");
+  }
+  out.line("import { expectCall, sampleMatrix, spyMatrix } from \"./support\";");
+  out.line("");
+  out.line("export function checkRlgl(): void {");
+  for (const line of body.lines) {
+    out.line(line);
+  }
+  out.line("}");
+  return ok(out.text());
+}
+
+// Escapes the quotes of text arguments inside the expected line, and leaves
+// the quotes that end the literal around a spyMatrix call.
+function escapeText(text: bstring): bstring {
+  let parts: bstring[] = [];
+  for (const part of strings.Split(text, ", ")) {
+    if (strings.HasPrefix(part, "\"text")) {
+      parts = append(parts, "\\" + part[:len(part) - 1] + "\\\"");
+    } else {
+      parts = append(parts, part);
+    }
+  }
+  return strings.Join(parts, ", ");
+}

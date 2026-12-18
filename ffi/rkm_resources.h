@@ -16,6 +16,9 @@
 // Reports whether the value was handed out by the binding and not released.
 bool rkm_texture_is_live(Texture texture);
 bool rkm_render_texture_is_live(RenderTexture target);
+// Reports whether a texture with the given OpenGL ID is registered and every
+// registered texture with the ID has the size.
+bool rkm_texture_size_is(unsigned int id, int width, int height);
 
 // Registers a value returned by raylib. Owned values may be released through
 // the binding; borrowed values belong to raylib. Returns a status code.

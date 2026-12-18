@@ -5,7 +5,9 @@
 // cannot silently drift from raylib. Entries of the form "Key=Value" are split
 // at the first "=".
 
-// Functions implemented by hand in ffi/rkm_shim.c and generator/handwritten.km.
+// Functions implemented by hand: raylib.h's in ffi/rkm_shim.c and
+// generator/handwritten.km, and rlgl.h's in ffi/rkm_rlgl.c and
+// generator/handwritten_rlgl.km.
 export const HANDWRITTEN: bstring[] = [
   "InitWindow",
   "InitAudioDevice",
@@ -66,6 +68,27 @@ export const HANDWRITTEN: bstring[] = [
   "SetSaveFileDataCallback",
   "SetLoadFileTextCallback",
   "SetSaveFileTextCallback",
+  "rlMultMatrixf",
+  "rlGetShaderLocsDefault",
+  "rlLoadRenderBatch",
+  "rlUnloadRenderBatch",
+  "rlDrawRenderBatch",
+  "rlSetRenderBatchActive",
+  "rlSetVertexAttributeDefault",
+  "rlDrawVertexArrayElements",
+  "rlDrawVertexArrayElementsInstanced",
+  "rlLoadTexture",
+  "rlLoadTextureCubemap",
+  "rlUpdateTexture",
+  "rlGetGlTextureFormats",
+  "rlGenTextureMipmaps",
+  "rlReadTexturePixels",
+  "rlReadScreenPixels",
+  "rlCopyFramebuffer",
+  "rlSetUniform",
+  "rlSetShader",
+  "rlLoadShaderBuffer",
+  "rlReadShaderBuffer",
 ];
 
 // Functions that are deliberately not bound, with the reason.
@@ -75,6 +98,12 @@ export const EXCLUDED: bstring[] = [
 // Functions that are not bound because the binding fulfills their purpose in
 // another way, with how. They are listed as unneeded rather than unsupported.
 export const UNNEEDED: bstring[] = [
+  "rlglInit=initWindow initializes rlgl",
+  "rlglClose=closeWindow closes rlgl",
+  "rlLoadExtensions=initWindow loads the OpenGL functions",
+  "rlGetProcAddress=Returns a C function pointer, which Kinmokusei programs cannot call",
+  "rlEnableStatePointer=Only for OpenGL 1.1, which raylib-km does not build for",
+  "rlDisableStatePointer=Only for OpenGL 1.1, which raylib-km does not build for",
   "UnloadFileData=The binding copies the result and frees raylib's memory with this function",
   "UnloadFileText=The binding copies the result and frees raylib's memory with this function",
   "UnloadImageColors=The binding copies the result and frees raylib's memory with this function",
@@ -359,6 +388,20 @@ export const PRECONDITIONS: bstring[] = [
   "ImageTextEx=rkm_text_image_ok(font_ref, text, fontSize, spacing)",
   "ImageDrawTextEx=rkm_text_image_ok(font_ref, text, fontSize, spacing)",
   "ImageDrawTextPro=rkm_text_image_ok(font_ref, text, fontSize, spacing)",
+  "rlBegin=mode == RL_LINES || mode == RL_TRIANGLES || mode == RL_QUADS",
+  "rlViewport=width >= 0 && height >= 0",
+  "rlScissor=width >= 0 && height >= 0",
+  "rlActiveDrawBuffers=count >= 0 && count <= 8",
+  "rlSetFramebufferWidth=width >= 0",
+  "rlSetFramebufferHeight=height >= 0",
+  "rlResizeFramebuffer=width > 0 && height > 0 && width <= 16384 && height <= 16384",
+  "rlCheckRenderBatchLimit=vCount >= 0 && vCount <= RKM_MAX_ARRAY_LENGTH",
+  "rlLoadTextureDepth=width > 0 && height > 0 && width <= 16384 && height <= 16384",
+  "rlUpdateVertexBuffer=offset >= 0",
+  "rlUpdateVertexBufferElements=offset >= 0",
+  "rlLoadShader=glType == RL_VERTEX_SHADER || glType == RL_FRAGMENT_SHADER || glType == RL_COMPUTE_SHADER",
+  "rlGetMatrixProjectionStereo=eye == 0 || eye == 1",
+  "rlGetMatrixViewOffsetStereo=eye == 0 || eye == 1",
   "WaitTime=isfinite(seconds) && seconds >= 0 && seconds <= 86400",
   "OpenURL=rkm_url_ok(url)",
 ];
@@ -529,7 +572,8 @@ export const AFTER_CALL: bstring[] = [
   "BeginTextureMode=rkm_render_texture_activate(target);",
   "EndTextureMode=rkm_render_texture_deactivate();",
   "EndDrawing=rkm_automation_sync();",
-  "CloseWindow=rkm_resources_reset();",
+  "CloseWindow=rkm_resources_reset(); rkm_rlgl_locations_clear(); rkm_rlgl_textures_clear();",
+  "rlUnloadTexture=rkm_rlgl_texture_forget(id);",
   "BeginShaderMode=rkm_shader_mode_begin(shader);",
   "EndShaderMode=rkm_shader_mode_end();",
   "SetShapesTexture=rkm_shapes_texture_set(texture.id);",
@@ -555,7 +599,7 @@ export const BEFORE_CALL: bstring[] = [
   "SetWindowTitle=title = rkm_window_title_keep(title); if (title == NULL) { return RKM_STATUS_OUT_OF_MEMORY; }",
   "SetShapesTexture=if (rec.width == 0 || rec.height == 0) { rkm_shapes_texture_restore(); return RKM_STATUS_OK; }",
   "LoadFontFromImage=if (!rkm_font_image_ok(image_ref, key, firstChar)) { return RKM_STATUS_LOAD_FAILED; }",
-  "CloseWindow=rkm_font_clear(); rkm_shader_clear(); rkm_model_clear(); rkm_mesh_clear(); rkm_material_clear();",
+  "CloseWindow=rkm_font_clear(); rkm_shader_clear(); rkm_model_clear(); rkm_mesh_clear(); rkm_material_clear(); rkm_rlgl_batches_clear();",
 ];
 
 // Notes shown in docs/coverage.md, such as why a bound function cannot be
@@ -726,6 +770,12 @@ export const ARRAY_PARAMS: bstring[] = [
   "ComputeSHA1.data=dataSize",
   "ComputeSHA256.data=dataSize",
   "LoadUTF8.codepoints=length",
+  "rlLoadVertexBuffer.buffer=size",
+  "rlLoadVertexBufferElement.buffer=size",
+  "rlUpdateVertexBuffer.data=dataSize",
+  "rlUpdateVertexBufferElements.data=dataSize",
+  "rlUpdateShaderBuffer.data=dataSize",
+  "rlSetUniformMatrices.mat=count",
 ];
 
 // Handle parameters, keyed "Function.parameter", whose value the returned
@@ -742,6 +792,8 @@ export const NULLABLE_STRINGS: bstring[] = [
   "LoadShader.fsFileName",
   "LoadShaderFromMemory.vsCode",
   "LoadShaderFromMemory.fsCode",
+  "rlLoadShaderProgram.vsCode",
+  "rlLoadShaderProgram.fsCode",
 ];
 
 // Functions whose `char *` result points to a static buffer in raylib. The
@@ -871,6 +923,7 @@ export const ENUM_USES: bstring[] = [
   "LoadRenderTextureEx.format=PixelFormat",
   "LoadTextureCubemap.layout=CubemapLayout",
   "GetPixelDataSize.format=PixelFormat",
+  "rlSetBlendMode.mode=BlendMode",
 ];
 
 // Enum types for struct fields, keyed "Struct.field". Fields of handle types

@@ -1,0 +1,276 @@
+// The rlgl module: immediate-mode drawing, matrices, textures and render
+// batches with both renderers, and shaders, vertex buffers and framebuffers in
+// a real window with OpenGL.
+
+import {
+  BLUE,
+  Color,
+  Image,
+  MAROON,
+  PixelFormat,
+  RAYWHITE,
+  ShaderUniformDataType,
+  beginDrawing,
+  clearBackground,
+  drawRectangle,
+  endDrawing,
+  getImageColor,
+  getRenderHeight,
+  getRenderWidth,
+  loadImageFromScreen,
+} from "../../raylib";
+import { matrixToFloatV, matrixTranslate } from "../../raymath";
+import {
+  RL_ATTACHMENT_COLOR_CHANNEL0,
+  RL_ATTACHMENT_TEXTURE2D,
+  RL_FLOAT,
+  RL_OPENGL_33,
+  RL_OPENGL_SOFTWARE,
+  RL_QUADS,
+  RL_TRIANGLES,
+  float32Bytes,
+  rlBegin,
+  rlClearColor,
+  rlClearScreenBuffers,
+  rlColor4ub,
+  rlDisableFramebuffer,
+  rlDisableShader,
+  rlDisableVertexArray,
+  rlDrawRenderBatch,
+  rlDrawRenderBatchActive,
+  rlDrawVertexArray,
+  rlDrawVertexArrayElements,
+  rlEnableFramebuffer,
+  rlEnableShader,
+  rlEnableVertexArray,
+  rlEnableVertexAttribute,
+  rlEnd,
+  rlFramebufferAttach,
+  rlFramebufferComplete,
+  rlGenTextureMipmaps,
+  rlGetCullDistanceNear,
+  rlGetLocationUniform,
+  rlGetMatrixModelview,
+  rlGetMatrixProjectionStereo,
+  rlGetShaderIdDefault,
+  rlGetVersion,
+  rlLoadFramebuffer,
+  rlLoadRenderBatch,
+  rlLoadShaderProgram,
+  rlLoadTexture,
+  rlLoadVertexArray,
+  rlLoadVertexBuffer,
+  rlLoadVertexBufferElement,
+  rlMultMatrixf,
+  rlPopMatrix,
+  rlPushMatrix,
+  rlReadScreenPixels,
+  rlReadTexturePixels,
+  rlSetClipPlanes,
+  rlSetMatrixModelview,
+  rlSetRenderBatchActive,
+  rlSetShader,
+  rlSetUniform,
+  rlSetVertexAttribute,
+  rlTranslatef,
+  rlUnloadFramebuffer,
+  rlUnloadShaderProgram,
+  rlUnloadTexture,
+  rlUnloadVertexArray,
+  rlUnloadVertexBuffer,
+  rlUpdateTexture,
+  rlVertex2f,
+  rlViewport,
+  uint16Bytes,
+} from "../../rlgl";
+import go bytes from "bytes";
+import { expect, expectInt, failureCount, keepFailedFrame, throwsRaylibError } from "./check";
+
+const RGBA = PixelFormat.UncompressedR8g8b8a8;
+
+// Draws one frame and returns it. The caller closes the image.
+function frame(draw: () => void): Image {
+  beginDrawing();
+  clearBackground(RAYWHITE);
+  draw();
+  endDrawing();
+  return loadImageFromScreen();
+}
+
+function expectPixel(image: Image, x: int32, y: int32, color: Color, message: bstring): void {
+  expect(getImageColor(image, x, y) == color, message);
+}
+
+// A square from (x, y) with sides of 20 pixels, in rlgl's immediate mode.
+function square(x: float32, y: float32): void {
+  rlBegin(RL_QUADS);
+  rlColor4ub(MAROON.r, MAROON.g, MAROON.b, MAROON.a);
+  rlVertex2f(x, y);
+  rlVertex2f(x, y + 20);
+  rlVertex2f(x + 20, y + 20);
+  rlVertex2f(x + 20, y);
+  rlEnd();
+}
+
+export function checkRlgl(realWindow: boolean): void {
+  const before = failureCount();
+  if (realWindow) {
+    expectInt(int64(rlGetVersion()), int64(RL_OPENGL_33), "rlGetVersion reports OpenGL 3.3");
+  } else {
+    expectInt(int64(rlGetVersion()), int64(RL_OPENGL_SOFTWARE), "rlGetVersion reports the software renderer");
+  }
+
+  const image = frame(() => {
+    square(10, 10);
+    rlPushMatrix();
+    rlTranslatef(60, 0, 0);
+    square(10, 10);
+    rlPopMatrix();
+    rlPushMatrix();
+    rlMultMatrixf(matrixToFloatV(matrixTranslate(0, 60, 0)));
+    rlBegin(RL_TRIANGLES);
+    rlColor4ub(BLUE.r, BLUE.g, BLUE.b, BLUE.a);
+    rlVertex2f(10, 10);
+    rlVertex2f(10, 40);
+    rlVertex2f(40, 10);
+    rlEnd();
+    rlPopMatrix();
+  });
+  expectPixel(image, 20, 20, MAROON, "rlBegin(RL_QUADS) draws a quad");
+  expectPixel(image, 80, 20, MAROON, "rlTranslatef moves what follows");
+  expectPixel(image, 45, 20, RAYWHITE, "the quads leave the space between them empty");
+  expectPixel(image, 15, 75, BLUE, "rlMultMatrixf applies a matrix and RL_TRIANGLES draws a triangle");
+  expectPixel(image, 15, 20 + 100, RAYWHITE, "rlPopMatrix restores the matrix");
+  if (failureCount() != before) {
+    keepFailedFrame(image, "rlgl immediate mode");
+  }
+  image.close();
+
+  // Textures loaded with rlLoadTexture are read back at their size.
+  const pixels: byte[] = [1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255];
+  const id = rlLoadTexture(pixels, 2, 2, RGBA, 1);
+  expect(id != 0, "rlLoadTexture loads a texture");
+  if (realWindow) {
+    expect(bytes.Equal(rlReadTexturePixels(id, 2, 2, RGBA), pixels), "rlReadTexturePixels returns the pixels loaded");
+    rlUpdateTexture(id, 1, 1, 1, 1, RGBA, [20, 30, 40, 255]);
+    const updated = rlReadTexturePixels(id, 2, 2, RGBA);
+    expect(len(updated) == 16 && updated[12] == 20 && updated[15] == 255 && updated[0] == 1, "rlUpdateTexture replaces a rectangle of pixels");
+    expectInt(int64(rlGenTextureMipmaps(id, 2, 2, RGBA)), 2, "rlGenTextureMipmaps reports two levels for 2x2 pixels");
+  }
+  expect(throwsRaylibError(() => { const _ = rlReadTexturePixels(id, 4, 4, RGBA); }), "rlReadTexturePixels rejects a size the texture was not loaded with");
+  expect(throwsRaylibError(() => { rlUpdateTexture(id, 0, 0, 2, 2, RGBA, [1, 2, 3]); }), "rlUpdateTexture rejects data of the wrong length");
+  expect(throwsRaylibError(() => { const _ = rlLoadTexture([1, 2, 3], 2, 2, RGBA, 1); }), "rlLoadTexture rejects data of the wrong length");
+  rlUnloadTexture(id);
+  expect(throwsRaylibError(() => { const _ = rlReadTexturePixels(id, 2, 2, RGBA); }), "rlReadTexturePixels rejects an unloaded texture");
+
+  // A render batch collects what is drawn while it is active.
+  const batch = rlLoadRenderBatch(1, 64);
+  const batched = frame(() => {
+    rlSetRenderBatchActive(batch);
+    drawRectangle(100, 100, 30, 30, MAROON);
+    rlDrawRenderBatch(batch);
+    rlSetRenderBatchActive(null);
+  });
+  if (realWindow) {
+    expectPixel(batched, 115, 115, MAROON, "rlDrawRenderBatch draws a batch's shapes");
+  }
+  batched.close();
+  batch.close();
+  expect(throwsRaylibError(() => { rlDrawRenderBatch(batch); }), "a released render batch is rejected");
+  expect(throwsRaylibError(() => { rlLoadRenderBatch(1, 0); }), "rlLoadRenderBatch rejects batches without quads");
+
+  // Arguments that would make rlgl read or write out of bounds.
+  expect(throwsRaylibError(() => { rlBegin(99); }), "rlBegin rejects an unknown mode");
+  expect(throwsRaylibError(() => { const _ = rlGetMatrixProjectionStereo(2); }), "rlGetMatrixProjectionStereo rejects an eye other than 0 and 1");
+  expect(throwsRaylibError(() => { rlMultMatrixf([1, 2, 3]); }), "rlMultMatrixf needs 16 values");
+  expect(throwsRaylibError(() => { rlSetShader(rlGetShaderIdDefault(), [0, 1, 2]); }), "rlSetShader needs 32 locations");
+  expect(throwsRaylibError(() => { rlSetUniform(0, [1, 2, 3], ShaderUniformDataType.Vec2, 1); }), "rlSetUniform needs the uniform's components");
+  expect(len(rlReadScreenPixels(4, 3)) == 48, "rlReadScreenPixels returns 4 bytes for each pixel");
+}
+
+const VERTEX = "#version 330\n" +
+  "in vec3 vertexPosition;\n" +
+  "void main() { gl_Position = vec4(vertexPosition, 1.0); }\n";
+
+const FRAGMENT = "#version 330\n" +
+  "uniform vec4 color;\n" +
+  "out vec4 finalColor;\n" +
+  "void main() { finalColor = color; }\n";
+
+// Draws two triangles that cover the window with the vertex array, through
+// an element buffer or not, and returns the frame.
+function drawWithShader(shader: uint32, color: float32[], elements: boolean): Image {
+  const vao = rlLoadVertexArray();
+  rlEnableVertexArray(vao);
+  const vbo = rlLoadVertexBuffer(float32Bytes([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), false);
+  rlSetVertexAttribute(0, 3, RL_FLOAT, false, 0, 0);
+  rlEnableVertexAttribute(0);
+  let ebo: uint32 = 0;
+  if (elements) {
+    ebo = rlLoadVertexBufferElement(uint16Bytes([0, 1, 2, 3, 4, 5]), false);
+  }
+  rlDisableVertexArray();
+  const image = frame(() => {
+    rlDrawRenderBatchActive();
+    rlEnableShader(shader);
+    rlSetUniform(rlGetLocationUniform(shader, "color"), color, ShaderUniformDataType.Vec4, 1);
+    rlEnableVertexArray(vao);
+    if (elements) {
+      rlDrawVertexArrayElements(0, 6);
+    } else {
+      rlDrawVertexArray(0, 6);
+    }
+    rlDisableVertexArray();
+    rlDisableShader();
+  });
+  if (ebo != 0) {
+    rlUnloadVertexBuffer(ebo);
+  }
+  rlUnloadVertexBuffer(vbo);
+  rlUnloadVertexArray(vao);
+  return image;
+}
+
+// Needs OpenGL: the software renderer has no shaders, vertex buffers or
+// framebuffers of its own.
+export function checkRlglGpu(): void {
+  const before = failureCount();
+  rlSetClipPlanes(0.5, 100);
+  expect(rlGetCullDistanceNear() == 0.5, "rlSetClipPlanes sets the near plane");
+  rlSetClipPlanes(0.05, 4000);
+  const view = matrixTranslate(1, 2, 3);
+  const saved = rlGetMatrixModelview();
+  rlSetMatrixModelview(view);
+  expect(rlGetMatrixModelview() == view, "rlGetMatrixModelview returns the matrix set");
+  rlSetMatrixModelview(saved);
+
+  const shader = rlLoadShaderProgram(VERTEX, FRAGMENT);
+  expect(shader != 0 && shader != rlGetShaderIdDefault(), "rlLoadShaderProgram compiles a shader");
+  expect(rlGetLocationUniform(shader, "color") >= 0, "rlGetLocationUniform finds a uniform");
+  const drawn = drawWithShader(shader, [0, 0, 1, 1], false);
+  expectPixel(drawn, getRenderWidth() / 2, getRenderHeight() / 2, Color { r: 0, g: 0, b: 255, a: 255 }, "rlDrawVertexArray draws with the shader's uniform");
+  if (failureCount() != before) {
+    keepFailedFrame(drawn, "rlgl vertex array");
+  }
+  drawn.close();
+  const indexed = drawWithShader(shader, [0, 1, 0, 1], true);
+  expectPixel(indexed, 10, 10, Color { r: 0, g: 255, b: 0, a: 255 }, "rlDrawVertexArrayElements draws the indexed triangles");
+  indexed.close();
+  rlUnloadShaderProgram(shader);
+
+  // A framebuffer with a texture attached, cleared to a color.
+  const fbo = rlLoadFramebuffer();
+  const texture = rlLoadTexture([], 4, 4, RGBA, 1);
+  rlFramebufferAttach(fbo, texture, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
+  expect(rlFramebufferComplete(fbo), "rlFramebufferComplete accepts a framebuffer with a color texture");
+  rlEnableFramebuffer(fbo);
+  rlViewport(0, 0, 4, 4);
+  rlClearColor(10, 20, 30, 255);
+  rlClearScreenBuffers();
+  rlDisableFramebuffer();
+  rlViewport(0, 0, getRenderWidth(), getRenderHeight());
+  const cleared = rlReadTexturePixels(texture, 4, 4, RGBA);
+  expect(len(cleared) == 64 && cleared[0] == 10 && cleared[1] == 20 && cleared[2] == 30, "rlClearScreenBuffers clears the attached texture");
+  rlUnloadFramebuffer(fbo);
+  rlUnloadTexture(texture);
+}

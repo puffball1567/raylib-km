@@ -1,0 +1,36 @@
+import {
+  Camera3D,
+  KeyboardKey,
+  Vector2,
+  getFrameTime,
+  isKeyDown,
+} from "raylib-km";
+import { vector2Add, vector2Normalize, vector2Scale } from "raylib-km/raymath";
+import { cameraMoveForward, cameraYaw } from "raylib-km/rcamera";
+
+// Moves a position with the arrow keys, at the same speed in every direction.
+export function steer(position: Vector2, speed: float32): Vector2 {
+  let direction = Vector2 { x: 0, y: 0 };
+  if (isKeyDown(KeyboardKey.Left)) {
+    direction.x -= 1;
+  }
+  if (isKeyDown(KeyboardKey.Right)) {
+    direction.x += 1;
+  }
+  if (isKeyDown(KeyboardKey.Up)) {
+    direction.y -= 1;
+  }
+  if (isKeyDown(KeyboardKey.Down)) {
+    direction.y += 1;
+  }
+  return vector2Add(position, vector2Scale(vector2Normalize(direction), speed * getFrameTime()));
+}
+
+// Walks a camera forward at eye level while turning it.
+export function walk(camera: Camera3D): Camera3D {
+  const turned = cameraYaw(camera, 0.5 * getFrameTime(), false);
+  return cameraMoveForward(turned, 2 * getFrameTime(), true);
+}
+
+function main(): void {
+}

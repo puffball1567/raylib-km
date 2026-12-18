@@ -14,4 +14,10 @@ Each raylib function `DrawText` is the Kinmokusei function `drawText`.
 - [raylib-km additions](additions.md): 9 functions
 - [Types and constants](types.md)
 
+Three modules of the package cover raylib's companion headers:
+
+- [raymath](raymath.md): vector, matrix and quaternion math
+- [rcamera](rcamera.md): moving and rotating a 3D camera
+- [rlgl](rlgl.md): the OpenGL abstraction layer
+
 The [coverage table](../coverage.md) shows how each function is tested.

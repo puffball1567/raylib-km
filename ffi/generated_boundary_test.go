@@ -20899,4 +20899,1691 @@ func generatedBoundaryCalls(check func(name string, err error)) {
 	check("SetAudioStreamBufferSizeDefault", SetAudioStreamBufferSizeDefault(-1))
 	check("SetAudioStreamBufferSizeDefault", SetAudioStreamBufferSizeDefault(math.MinInt32))
 	check("SetAudioStreamBufferSizeDefault", SetAudioStreamBufferSizeDefault(math.MaxInt32))
+	check("rlMatrixMode", RlMatrixMode(1))
+	check("rlMatrixMode", RlMatrixMode(0))
+	check("rlMatrixMode", RlMatrixMode(-1))
+	check("rlMatrixMode", RlMatrixMode(math.MinInt32))
+	check("rlMatrixMode", RlMatrixMode(math.MaxInt32))
+	check("rlPushMatrix", RlPushMatrix())
+	check("rlPopMatrix", RlPopMatrix())
+	check("rlLoadIdentity", RlLoadIdentity())
+	check("rlTranslatef", RlTranslatef(1, 1, 1))
+	check("rlTranslatef", RlTranslatef(0, 1, 1))
+	check("rlTranslatef", RlTranslatef(-1, 1, 1))
+	check("rlTranslatef", RlTranslatef(float32(math.NaN()), 1, 1))
+	check("rlTranslatef", RlTranslatef(float32(math.Inf(1)), 1, 1))
+	check("rlTranslatef", RlTranslatef(float32(math.Inf(-1)), 1, 1))
+	check("rlTranslatef", RlTranslatef(1e30, 1, 1))
+	check("rlTranslatef", RlTranslatef(-1e30, 1, 1))
+	check("rlTranslatef", RlTranslatef(1, 0, 1))
+	check("rlTranslatef", RlTranslatef(1, -1, 1))
+	check("rlTranslatef", RlTranslatef(1, float32(math.NaN()), 1))
+	check("rlTranslatef", RlTranslatef(1, float32(math.Inf(1)), 1))
+	check("rlTranslatef", RlTranslatef(1, float32(math.Inf(-1)), 1))
+	check("rlTranslatef", RlTranslatef(1, 1e30, 1))
+	check("rlTranslatef", RlTranslatef(1, -1e30, 1))
+	check("rlTranslatef", RlTranslatef(1, 1, 0))
+	check("rlTranslatef", RlTranslatef(1, 1, -1))
+	check("rlTranslatef", RlTranslatef(1, 1, float32(math.NaN())))
+	check("rlTranslatef", RlTranslatef(1, 1, float32(math.Inf(1))))
+	check("rlTranslatef", RlTranslatef(1, 1, float32(math.Inf(-1))))
+	check("rlTranslatef", RlTranslatef(1, 1, 1e30))
+	check("rlTranslatef", RlTranslatef(1, 1, -1e30))
+	check("rlRotatef", RlRotatef(1, 1, 1, 1))
+	check("rlRotatef", RlRotatef(0, 1, 1, 1))
+	check("rlRotatef", RlRotatef(-1, 1, 1, 1))
+	check("rlRotatef", RlRotatef(float32(math.NaN()), 1, 1, 1))
+	check("rlRotatef", RlRotatef(float32(math.Inf(1)), 1, 1, 1))
+	check("rlRotatef", RlRotatef(float32(math.Inf(-1)), 1, 1, 1))
+	check("rlRotatef", RlRotatef(1e30, 1, 1, 1))
+	check("rlRotatef", RlRotatef(-1e30, 1, 1, 1))
+	check("rlRotatef", RlRotatef(1, 0, 1, 1))
+	check("rlRotatef", RlRotatef(1, -1, 1, 1))
+	check("rlRotatef", RlRotatef(1, float32(math.NaN()), 1, 1))
+	check("rlRotatef", RlRotatef(1, float32(math.Inf(1)), 1, 1))
+	check("rlRotatef", RlRotatef(1, float32(math.Inf(-1)), 1, 1))
+	check("rlRotatef", RlRotatef(1, 1e30, 1, 1))
+	check("rlRotatef", RlRotatef(1, -1e30, 1, 1))
+	check("rlRotatef", RlRotatef(1, 1, 0, 1))
+	check("rlRotatef", RlRotatef(1, 1, -1, 1))
+	check("rlRotatef", RlRotatef(1, 1, float32(math.NaN()), 1))
+	check("rlRotatef", RlRotatef(1, 1, float32(math.Inf(1)), 1))
+	check("rlRotatef", RlRotatef(1, 1, float32(math.Inf(-1)), 1))
+	check("rlRotatef", RlRotatef(1, 1, 1e30, 1))
+	check("rlRotatef", RlRotatef(1, 1, -1e30, 1))
+	check("rlRotatef", RlRotatef(1, 1, 1, 0))
+	check("rlRotatef", RlRotatef(1, 1, 1, -1))
+	check("rlRotatef", RlRotatef(1, 1, 1, float32(math.NaN())))
+	check("rlRotatef", RlRotatef(1, 1, 1, float32(math.Inf(1))))
+	check("rlRotatef", RlRotatef(1, 1, 1, float32(math.Inf(-1))))
+	check("rlRotatef", RlRotatef(1, 1, 1, 1e30))
+	check("rlRotatef", RlRotatef(1, 1, 1, -1e30))
+	check("rlScalef", RlScalef(1, 1, 1))
+	check("rlScalef", RlScalef(0, 1, 1))
+	check("rlScalef", RlScalef(-1, 1, 1))
+	check("rlScalef", RlScalef(float32(math.NaN()), 1, 1))
+	check("rlScalef", RlScalef(float32(math.Inf(1)), 1, 1))
+	check("rlScalef", RlScalef(float32(math.Inf(-1)), 1, 1))
+	check("rlScalef", RlScalef(1e30, 1, 1))
+	check("rlScalef", RlScalef(-1e30, 1, 1))
+	check("rlScalef", RlScalef(1, 0, 1))
+	check("rlScalef", RlScalef(1, -1, 1))
+	check("rlScalef", RlScalef(1, float32(math.NaN()), 1))
+	check("rlScalef", RlScalef(1, float32(math.Inf(1)), 1))
+	check("rlScalef", RlScalef(1, float32(math.Inf(-1)), 1))
+	check("rlScalef", RlScalef(1, 1e30, 1))
+	check("rlScalef", RlScalef(1, -1e30, 1))
+	check("rlScalef", RlScalef(1, 1, 0))
+	check("rlScalef", RlScalef(1, 1, -1))
+	check("rlScalef", RlScalef(1, 1, float32(math.NaN())))
+	check("rlScalef", RlScalef(1, 1, float32(math.Inf(1))))
+	check("rlScalef", RlScalef(1, 1, float32(math.Inf(-1))))
+	check("rlScalef", RlScalef(1, 1, 1e30))
+	check("rlScalef", RlScalef(1, 1, -1e30))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(0, 1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(-1, 1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(math.NaN(), 1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(math.Inf(1), 1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(math.Inf(-1), 1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1e300, 1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(-1e300, 1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 0, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, -1, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, math.NaN(), 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, math.Inf(1), 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, math.Inf(-1), 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1e300, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, -1e300, 1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 0, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, -1, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, math.NaN(), 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, math.Inf(1), 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, math.Inf(-1), 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1e300, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, -1e300, 1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 0, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, -1, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, math.NaN(), 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, math.Inf(1), 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, math.Inf(-1), 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1e300, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, -1e300, 1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 0, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, -1, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, math.NaN(), 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, math.Inf(1), 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, math.Inf(-1), 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1e300, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, -1e300, 1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1, 0))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1, -1))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1, math.NaN()))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1, math.Inf(1)))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1, math.Inf(-1)))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1, 1e300))
+	check("rlFrustum", RlFrustum(1, 1, 1, 1, 1, -1e300))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(0, 1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(-1, 1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(math.NaN(), 1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(math.Inf(1), 1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(math.Inf(-1), 1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1e300, 1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(-1e300, 1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 0, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, -1, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, math.NaN(), 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, math.Inf(1), 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, math.Inf(-1), 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1e300, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, -1e300, 1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 0, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, -1, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, math.NaN(), 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, math.Inf(1), 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, math.Inf(-1), 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1e300, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, -1e300, 1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 0, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, -1, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, math.NaN(), 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, math.Inf(1), 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, math.Inf(-1), 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1e300, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, -1e300, 1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 0, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, -1, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, math.NaN(), 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, math.Inf(1), 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, math.Inf(-1), 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1e300, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, -1e300, 1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1, 0))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1, -1))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1, math.NaN()))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1, math.Inf(1)))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1, math.Inf(-1)))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1, 1e300))
+	check("rlOrtho", RlOrtho(1, 1, 1, 1, 1, -1e300))
+	check("rlViewport", RlViewport(1, 1, 1, 1))
+	check("rlViewport", RlViewport(0, 1, 1, 1))
+	check("rlViewport", RlViewport(-1, 1, 1, 1))
+	check("rlViewport", RlViewport(math.MinInt32, 1, 1, 1))
+	check("rlViewport", RlViewport(math.MaxInt32, 1, 1, 1))
+	check("rlViewport", RlViewport(1, 0, 1, 1))
+	check("rlViewport", RlViewport(1, -1, 1, 1))
+	check("rlViewport", RlViewport(1, math.MinInt32, 1, 1))
+	check("rlViewport", RlViewport(1, math.MaxInt32, 1, 1))
+	check("rlViewport", RlViewport(1, 1, 0, 1))
+	check("rlViewport", RlViewport(1, 1, -1, 1))
+	check("rlViewport", RlViewport(1, 1, math.MinInt32, 1))
+	check("rlViewport", RlViewport(1, 1, math.MaxInt32, 1))
+	check("rlViewport", RlViewport(1, 1, 1, 0))
+	check("rlViewport", RlViewport(1, 1, 1, -1))
+	check("rlViewport", RlViewport(1, 1, 1, math.MinInt32))
+	check("rlViewport", RlViewport(1, 1, 1, math.MaxInt32))
+	check("rlSetClipPlanes", RlSetClipPlanes(1, 1))
+	check("rlSetClipPlanes", RlSetClipPlanes(0, 1))
+	check("rlSetClipPlanes", RlSetClipPlanes(-1, 1))
+	check("rlSetClipPlanes", RlSetClipPlanes(math.NaN(), 1))
+	check("rlSetClipPlanes", RlSetClipPlanes(math.Inf(1), 1))
+	check("rlSetClipPlanes", RlSetClipPlanes(math.Inf(-1), 1))
+	check("rlSetClipPlanes", RlSetClipPlanes(1e300, 1))
+	check("rlSetClipPlanes", RlSetClipPlanes(-1e300, 1))
+	check("rlSetClipPlanes", RlSetClipPlanes(1, 0))
+	check("rlSetClipPlanes", RlSetClipPlanes(1, -1))
+	check("rlSetClipPlanes", RlSetClipPlanes(1, math.NaN()))
+	check("rlSetClipPlanes", RlSetClipPlanes(1, math.Inf(1)))
+	check("rlSetClipPlanes", RlSetClipPlanes(1, math.Inf(-1)))
+	check("rlSetClipPlanes", RlSetClipPlanes(1, 1e300))
+	check("rlSetClipPlanes", RlSetClipPlanes(1, -1e300))
+	{
+		_, err := RlGetCullDistanceNear()
+		check("rlGetCullDistanceNear", err)
+	}
+	{
+		_, err := RlGetCullDistanceFar()
+		check("rlGetCullDistanceFar", err)
+	}
+	check("rlBegin", RlBegin(1))
+	check("rlBegin", RlBegin(0))
+	check("rlBegin", RlBegin(-1))
+	check("rlBegin", RlBegin(math.MinInt32))
+	check("rlBegin", RlBegin(math.MaxInt32))
+	check("rlEnd", RlEnd())
+	check("rlVertex2i", RlVertex2i(1, 1))
+	check("rlVertex2i", RlVertex2i(0, 1))
+	check("rlVertex2i", RlVertex2i(-1, 1))
+	check("rlVertex2i", RlVertex2i(math.MinInt32, 1))
+	check("rlVertex2i", RlVertex2i(math.MaxInt32, 1))
+	check("rlVertex2i", RlVertex2i(1, 0))
+	check("rlVertex2i", RlVertex2i(1, -1))
+	check("rlVertex2i", RlVertex2i(1, math.MinInt32))
+	check("rlVertex2i", RlVertex2i(1, math.MaxInt32))
+	check("rlVertex2f", RlVertex2f(1, 1))
+	check("rlVertex2f", RlVertex2f(0, 1))
+	check("rlVertex2f", RlVertex2f(-1, 1))
+	check("rlVertex2f", RlVertex2f(float32(math.NaN()), 1))
+	check("rlVertex2f", RlVertex2f(float32(math.Inf(1)), 1))
+	check("rlVertex2f", RlVertex2f(float32(math.Inf(-1)), 1))
+	check("rlVertex2f", RlVertex2f(1e30, 1))
+	check("rlVertex2f", RlVertex2f(-1e30, 1))
+	check("rlVertex2f", RlVertex2f(1, 0))
+	check("rlVertex2f", RlVertex2f(1, -1))
+	check("rlVertex2f", RlVertex2f(1, float32(math.NaN())))
+	check("rlVertex2f", RlVertex2f(1, float32(math.Inf(1))))
+	check("rlVertex2f", RlVertex2f(1, float32(math.Inf(-1))))
+	check("rlVertex2f", RlVertex2f(1, 1e30))
+	check("rlVertex2f", RlVertex2f(1, -1e30))
+	check("rlVertex3f", RlVertex3f(1, 1, 1))
+	check("rlVertex3f", RlVertex3f(0, 1, 1))
+	check("rlVertex3f", RlVertex3f(-1, 1, 1))
+	check("rlVertex3f", RlVertex3f(float32(math.NaN()), 1, 1))
+	check("rlVertex3f", RlVertex3f(float32(math.Inf(1)), 1, 1))
+	check("rlVertex3f", RlVertex3f(float32(math.Inf(-1)), 1, 1))
+	check("rlVertex3f", RlVertex3f(1e30, 1, 1))
+	check("rlVertex3f", RlVertex3f(-1e30, 1, 1))
+	check("rlVertex3f", RlVertex3f(1, 0, 1))
+	check("rlVertex3f", RlVertex3f(1, -1, 1))
+	check("rlVertex3f", RlVertex3f(1, float32(math.NaN()), 1))
+	check("rlVertex3f", RlVertex3f(1, float32(math.Inf(1)), 1))
+	check("rlVertex3f", RlVertex3f(1, float32(math.Inf(-1)), 1))
+	check("rlVertex3f", RlVertex3f(1, 1e30, 1))
+	check("rlVertex3f", RlVertex3f(1, -1e30, 1))
+	check("rlVertex3f", RlVertex3f(1, 1, 0))
+	check("rlVertex3f", RlVertex3f(1, 1, -1))
+	check("rlVertex3f", RlVertex3f(1, 1, float32(math.NaN())))
+	check("rlVertex3f", RlVertex3f(1, 1, float32(math.Inf(1))))
+	check("rlVertex3f", RlVertex3f(1, 1, float32(math.Inf(-1))))
+	check("rlVertex3f", RlVertex3f(1, 1, 1e30))
+	check("rlVertex3f", RlVertex3f(1, 1, -1e30))
+	check("rlTexCoord2f", RlTexCoord2f(1, 1))
+	check("rlTexCoord2f", RlTexCoord2f(0, 1))
+	check("rlTexCoord2f", RlTexCoord2f(-1, 1))
+	check("rlTexCoord2f", RlTexCoord2f(float32(math.NaN()), 1))
+	check("rlTexCoord2f", RlTexCoord2f(float32(math.Inf(1)), 1))
+	check("rlTexCoord2f", RlTexCoord2f(float32(math.Inf(-1)), 1))
+	check("rlTexCoord2f", RlTexCoord2f(1e30, 1))
+	check("rlTexCoord2f", RlTexCoord2f(-1e30, 1))
+	check("rlTexCoord2f", RlTexCoord2f(1, 0))
+	check("rlTexCoord2f", RlTexCoord2f(1, -1))
+	check("rlTexCoord2f", RlTexCoord2f(1, float32(math.NaN())))
+	check("rlTexCoord2f", RlTexCoord2f(1, float32(math.Inf(1))))
+	check("rlTexCoord2f", RlTexCoord2f(1, float32(math.Inf(-1))))
+	check("rlTexCoord2f", RlTexCoord2f(1, 1e30))
+	check("rlTexCoord2f", RlTexCoord2f(1, -1e30))
+	check("rlNormal3f", RlNormal3f(1, 1, 1))
+	check("rlNormal3f", RlNormal3f(0, 1, 1))
+	check("rlNormal3f", RlNormal3f(-1, 1, 1))
+	check("rlNormal3f", RlNormal3f(float32(math.NaN()), 1, 1))
+	check("rlNormal3f", RlNormal3f(float32(math.Inf(1)), 1, 1))
+	check("rlNormal3f", RlNormal3f(float32(math.Inf(-1)), 1, 1))
+	check("rlNormal3f", RlNormal3f(1e30, 1, 1))
+	check("rlNormal3f", RlNormal3f(-1e30, 1, 1))
+	check("rlNormal3f", RlNormal3f(1, 0, 1))
+	check("rlNormal3f", RlNormal3f(1, -1, 1))
+	check("rlNormal3f", RlNormal3f(1, float32(math.NaN()), 1))
+	check("rlNormal3f", RlNormal3f(1, float32(math.Inf(1)), 1))
+	check("rlNormal3f", RlNormal3f(1, float32(math.Inf(-1)), 1))
+	check("rlNormal3f", RlNormal3f(1, 1e30, 1))
+	check("rlNormal3f", RlNormal3f(1, -1e30, 1))
+	check("rlNormal3f", RlNormal3f(1, 1, 0))
+	check("rlNormal3f", RlNormal3f(1, 1, -1))
+	check("rlNormal3f", RlNormal3f(1, 1, float32(math.NaN())))
+	check("rlNormal3f", RlNormal3f(1, 1, float32(math.Inf(1))))
+	check("rlNormal3f", RlNormal3f(1, 1, float32(math.Inf(-1))))
+	check("rlNormal3f", RlNormal3f(1, 1, 1e30))
+	check("rlNormal3f", RlNormal3f(1, 1, -1e30))
+	check("rlColor4ub", RlColor4ub(1, 1, 1, 1))
+	check("rlColor4ub", RlColor4ub(0, 1, 1, 1))
+	check("rlColor4ub", RlColor4ub(255, 1, 1, 1))
+	check("rlColor4ub", RlColor4ub(1, 0, 1, 1))
+	check("rlColor4ub", RlColor4ub(1, 255, 1, 1))
+	check("rlColor4ub", RlColor4ub(1, 1, 0, 1))
+	check("rlColor4ub", RlColor4ub(1, 1, 255, 1))
+	check("rlColor4ub", RlColor4ub(1, 1, 1, 0))
+	check("rlColor4ub", RlColor4ub(1, 1, 1, 255))
+	check("rlColor3f", RlColor3f(1, 1, 1))
+	check("rlColor3f", RlColor3f(0, 1, 1))
+	check("rlColor3f", RlColor3f(-1, 1, 1))
+	check("rlColor3f", RlColor3f(float32(math.NaN()), 1, 1))
+	check("rlColor3f", RlColor3f(float32(math.Inf(1)), 1, 1))
+	check("rlColor3f", RlColor3f(float32(math.Inf(-1)), 1, 1))
+	check("rlColor3f", RlColor3f(1e30, 1, 1))
+	check("rlColor3f", RlColor3f(-1e30, 1, 1))
+	check("rlColor3f", RlColor3f(1, 0, 1))
+	check("rlColor3f", RlColor3f(1, -1, 1))
+	check("rlColor3f", RlColor3f(1, float32(math.NaN()), 1))
+	check("rlColor3f", RlColor3f(1, float32(math.Inf(1)), 1))
+	check("rlColor3f", RlColor3f(1, float32(math.Inf(-1)), 1))
+	check("rlColor3f", RlColor3f(1, 1e30, 1))
+	check("rlColor3f", RlColor3f(1, -1e30, 1))
+	check("rlColor3f", RlColor3f(1, 1, 0))
+	check("rlColor3f", RlColor3f(1, 1, -1))
+	check("rlColor3f", RlColor3f(1, 1, float32(math.NaN())))
+	check("rlColor3f", RlColor3f(1, 1, float32(math.Inf(1))))
+	check("rlColor3f", RlColor3f(1, 1, float32(math.Inf(-1))))
+	check("rlColor3f", RlColor3f(1, 1, 1e30))
+	check("rlColor3f", RlColor3f(1, 1, -1e30))
+	check("rlColor4f", RlColor4f(1, 1, 1, 1))
+	check("rlColor4f", RlColor4f(0, 1, 1, 1))
+	check("rlColor4f", RlColor4f(-1, 1, 1, 1))
+	check("rlColor4f", RlColor4f(float32(math.NaN()), 1, 1, 1))
+	check("rlColor4f", RlColor4f(float32(math.Inf(1)), 1, 1, 1))
+	check("rlColor4f", RlColor4f(float32(math.Inf(-1)), 1, 1, 1))
+	check("rlColor4f", RlColor4f(1e30, 1, 1, 1))
+	check("rlColor4f", RlColor4f(-1e30, 1, 1, 1))
+	check("rlColor4f", RlColor4f(1, 0, 1, 1))
+	check("rlColor4f", RlColor4f(1, -1, 1, 1))
+	check("rlColor4f", RlColor4f(1, float32(math.NaN()), 1, 1))
+	check("rlColor4f", RlColor4f(1, float32(math.Inf(1)), 1, 1))
+	check("rlColor4f", RlColor4f(1, float32(math.Inf(-1)), 1, 1))
+	check("rlColor4f", RlColor4f(1, 1e30, 1, 1))
+	check("rlColor4f", RlColor4f(1, -1e30, 1, 1))
+	check("rlColor4f", RlColor4f(1, 1, 0, 1))
+	check("rlColor4f", RlColor4f(1, 1, -1, 1))
+	check("rlColor4f", RlColor4f(1, 1, float32(math.NaN()), 1))
+	check("rlColor4f", RlColor4f(1, 1, float32(math.Inf(1)), 1))
+	check("rlColor4f", RlColor4f(1, 1, float32(math.Inf(-1)), 1))
+	check("rlColor4f", RlColor4f(1, 1, 1e30, 1))
+	check("rlColor4f", RlColor4f(1, 1, -1e30, 1))
+	check("rlColor4f", RlColor4f(1, 1, 1, 0))
+	check("rlColor4f", RlColor4f(1, 1, 1, -1))
+	check("rlColor4f", RlColor4f(1, 1, 1, float32(math.NaN())))
+	check("rlColor4f", RlColor4f(1, 1, 1, float32(math.Inf(1))))
+	check("rlColor4f", RlColor4f(1, 1, 1, float32(math.Inf(-1))))
+	check("rlColor4f", RlColor4f(1, 1, 1, 1e30))
+	check("rlColor4f", RlColor4f(1, 1, 1, -1e30))
+	{
+		_, err := RlEnableVertexArray(1)
+		check("rlEnableVertexArray", err)
+	}
+	{
+		_, err := RlEnableVertexArray(0)
+		check("rlEnableVertexArray", err)
+	}
+	{
+		_, err := RlEnableVertexArray(math.MaxUint32)
+		check("rlEnableVertexArray", err)
+	}
+	check("rlDisableVertexArray", RlDisableVertexArray())
+	check("rlEnableVertexBuffer", RlEnableVertexBuffer(1))
+	check("rlEnableVertexBuffer", RlEnableVertexBuffer(0))
+	check("rlEnableVertexBuffer", RlEnableVertexBuffer(math.MaxUint32))
+	check("rlDisableVertexBuffer", RlDisableVertexBuffer())
+	check("rlEnableVertexBufferElement", RlEnableVertexBufferElement(1))
+	check("rlEnableVertexBufferElement", RlEnableVertexBufferElement(0))
+	check("rlEnableVertexBufferElement", RlEnableVertexBufferElement(math.MaxUint32))
+	check("rlDisableVertexBufferElement", RlDisableVertexBufferElement())
+	check("rlEnableVertexAttribute", RlEnableVertexAttribute(1))
+	check("rlEnableVertexAttribute", RlEnableVertexAttribute(0))
+	check("rlEnableVertexAttribute", RlEnableVertexAttribute(math.MaxUint32))
+	check("rlDisableVertexAttribute", RlDisableVertexAttribute(1))
+	check("rlDisableVertexAttribute", RlDisableVertexAttribute(0))
+	check("rlDisableVertexAttribute", RlDisableVertexAttribute(math.MaxUint32))
+	check("rlActiveTextureSlot", RlActiveTextureSlot(1))
+	check("rlActiveTextureSlot", RlActiveTextureSlot(0))
+	check("rlActiveTextureSlot", RlActiveTextureSlot(-1))
+	check("rlActiveTextureSlot", RlActiveTextureSlot(math.MinInt32))
+	check("rlActiveTextureSlot", RlActiveTextureSlot(math.MaxInt32))
+	check("rlEnableTexture", RlEnableTexture(1))
+	check("rlEnableTexture", RlEnableTexture(0))
+	check("rlEnableTexture", RlEnableTexture(math.MaxUint32))
+	check("rlDisableTexture", RlDisableTexture())
+	check("rlEnableTextureCubemap", RlEnableTextureCubemap(1))
+	check("rlEnableTextureCubemap", RlEnableTextureCubemap(0))
+	check("rlEnableTextureCubemap", RlEnableTextureCubemap(math.MaxUint32))
+	check("rlDisableTextureCubemap", RlDisableTextureCubemap())
+	check("rlTextureParameters", RlTextureParameters(1, 1, 1))
+	check("rlTextureParameters", RlTextureParameters(0, 1, 1))
+	check("rlTextureParameters", RlTextureParameters(math.MaxUint32, 1, 1))
+	check("rlTextureParameters", RlTextureParameters(1, 0, 1))
+	check("rlTextureParameters", RlTextureParameters(1, -1, 1))
+	check("rlTextureParameters", RlTextureParameters(1, math.MinInt32, 1))
+	check("rlTextureParameters", RlTextureParameters(1, math.MaxInt32, 1))
+	check("rlTextureParameters", RlTextureParameters(1, 1, 0))
+	check("rlTextureParameters", RlTextureParameters(1, 1, -1))
+	check("rlTextureParameters", RlTextureParameters(1, 1, math.MinInt32))
+	check("rlTextureParameters", RlTextureParameters(1, 1, math.MaxInt32))
+	check("rlCubemapParameters", RlCubemapParameters(1, 1, 1))
+	check("rlCubemapParameters", RlCubemapParameters(0, 1, 1))
+	check("rlCubemapParameters", RlCubemapParameters(math.MaxUint32, 1, 1))
+	check("rlCubemapParameters", RlCubemapParameters(1, 0, 1))
+	check("rlCubemapParameters", RlCubemapParameters(1, -1, 1))
+	check("rlCubemapParameters", RlCubemapParameters(1, math.MinInt32, 1))
+	check("rlCubemapParameters", RlCubemapParameters(1, math.MaxInt32, 1))
+	check("rlCubemapParameters", RlCubemapParameters(1, 1, 0))
+	check("rlCubemapParameters", RlCubemapParameters(1, 1, -1))
+	check("rlCubemapParameters", RlCubemapParameters(1, 1, math.MinInt32))
+	check("rlCubemapParameters", RlCubemapParameters(1, 1, math.MaxInt32))
+	check("rlEnableShader", RlEnableShader(1))
+	check("rlEnableShader", RlEnableShader(0))
+	check("rlEnableShader", RlEnableShader(math.MaxUint32))
+	check("rlDisableShader", RlDisableShader())
+	check("rlEnableFramebuffer", RlEnableFramebuffer(1))
+	check("rlEnableFramebuffer", RlEnableFramebuffer(0))
+	check("rlEnableFramebuffer", RlEnableFramebuffer(math.MaxUint32))
+	check("rlDisableFramebuffer", RlDisableFramebuffer())
+	{
+		_, err := RlGetActiveFramebuffer()
+		check("rlGetActiveFramebuffer", err)
+	}
+	check("rlActiveDrawBuffers", RlActiveDrawBuffers(1))
+	check("rlActiveDrawBuffers", RlActiveDrawBuffers(0))
+	check("rlActiveDrawBuffers", RlActiveDrawBuffers(-1))
+	check("rlActiveDrawBuffers", RlActiveDrawBuffers(math.MinInt32))
+	check("rlActiveDrawBuffers", RlActiveDrawBuffers(math.MaxInt32))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(0, 1, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(-1, 1, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(math.MinInt32, 1, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(math.MaxInt32, 1, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 0, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, -1, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, math.MinInt32, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, math.MaxInt32, 1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 0, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, -1, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, math.MinInt32, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, math.MaxInt32, 1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 0, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, -1, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, math.MinInt32, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, math.MaxInt32, 1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 0, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, -1, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, math.MinInt32, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, math.MaxInt32, 1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 0, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, -1, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, math.MinInt32, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, math.MaxInt32, 1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 0, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, -1, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, math.MinInt32, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, math.MaxInt32, 1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, 0, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, -1, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, math.MinInt32, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, math.MaxInt32, 1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, 1, 0))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, 1, -1))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, 1, math.MinInt32))
+	check("rlBlitFramebuffer", RlBlitFramebuffer(1, 1, 1, 1, 1, 1, 1, 1, math.MaxInt32))
+	check("rlBindFramebuffer", RlBindFramebuffer(1, 1))
+	check("rlBindFramebuffer", RlBindFramebuffer(0, 1))
+	check("rlBindFramebuffer", RlBindFramebuffer(math.MaxUint32, 1))
+	check("rlBindFramebuffer", RlBindFramebuffer(1, 0))
+	check("rlBindFramebuffer", RlBindFramebuffer(1, math.MaxUint32))
+	check("rlEnableColorBlend", RlEnableColorBlend())
+	check("rlDisableColorBlend", RlDisableColorBlend())
+	check("rlEnableDepthTest", RlEnableDepthTest())
+	check("rlDisableDepthTest", RlDisableDepthTest())
+	check("rlEnableDepthMask", RlEnableDepthMask())
+	check("rlDisableDepthMask", RlDisableDepthMask())
+	check("rlEnableBackfaceCulling", RlEnableBackfaceCulling())
+	check("rlDisableBackfaceCulling", RlDisableBackfaceCulling())
+	check("rlColorMask", RlColorMask(false, false, false, false))
+	check("rlColorMask", RlColorMask(true, false, false, false))
+	check("rlColorMask", RlColorMask(false, true, false, false))
+	check("rlColorMask", RlColorMask(false, false, true, false))
+	check("rlColorMask", RlColorMask(false, false, false, true))
+	check("rlSetCullFace", RlSetCullFace(1))
+	check("rlSetCullFace", RlSetCullFace(0))
+	check("rlSetCullFace", RlSetCullFace(-1))
+	check("rlSetCullFace", RlSetCullFace(math.MinInt32))
+	check("rlSetCullFace", RlSetCullFace(math.MaxInt32))
+	check("rlEnableScissorTest", RlEnableScissorTest())
+	check("rlDisableScissorTest", RlDisableScissorTest())
+	check("rlScissor", RlScissor(1, 1, 1, 1))
+	check("rlScissor", RlScissor(0, 1, 1, 1))
+	check("rlScissor", RlScissor(-1, 1, 1, 1))
+	check("rlScissor", RlScissor(math.MinInt32, 1, 1, 1))
+	check("rlScissor", RlScissor(math.MaxInt32, 1, 1, 1))
+	check("rlScissor", RlScissor(1, 0, 1, 1))
+	check("rlScissor", RlScissor(1, -1, 1, 1))
+	check("rlScissor", RlScissor(1, math.MinInt32, 1, 1))
+	check("rlScissor", RlScissor(1, math.MaxInt32, 1, 1))
+	check("rlScissor", RlScissor(1, 1, 0, 1))
+	check("rlScissor", RlScissor(1, 1, -1, 1))
+	check("rlScissor", RlScissor(1, 1, math.MinInt32, 1))
+	check("rlScissor", RlScissor(1, 1, math.MaxInt32, 1))
+	check("rlScissor", RlScissor(1, 1, 1, 0))
+	check("rlScissor", RlScissor(1, 1, 1, -1))
+	check("rlScissor", RlScissor(1, 1, 1, math.MinInt32))
+	check("rlScissor", RlScissor(1, 1, 1, math.MaxInt32))
+	check("rlEnablePointMode", RlEnablePointMode())
+	check("rlDisablePointMode", RlDisablePointMode())
+	check("rlSetPointSize", RlSetPointSize(1))
+	check("rlSetPointSize", RlSetPointSize(0))
+	check("rlSetPointSize", RlSetPointSize(-1))
+	check("rlSetPointSize", RlSetPointSize(float32(math.NaN())))
+	check("rlSetPointSize", RlSetPointSize(float32(math.Inf(1))))
+	check("rlSetPointSize", RlSetPointSize(float32(math.Inf(-1))))
+	check("rlSetPointSize", RlSetPointSize(1e30))
+	check("rlSetPointSize", RlSetPointSize(-1e30))
+	{
+		_, err := RlGetPointSize()
+		check("rlGetPointSize", err)
+	}
+	check("rlEnableWireMode", RlEnableWireMode())
+	check("rlDisableWireMode", RlDisableWireMode())
+	check("rlSetLineWidth", RlSetLineWidth(1))
+	check("rlSetLineWidth", RlSetLineWidth(0))
+	check("rlSetLineWidth", RlSetLineWidth(-1))
+	check("rlSetLineWidth", RlSetLineWidth(float32(math.NaN())))
+	check("rlSetLineWidth", RlSetLineWidth(float32(math.Inf(1))))
+	check("rlSetLineWidth", RlSetLineWidth(float32(math.Inf(-1))))
+	check("rlSetLineWidth", RlSetLineWidth(1e30))
+	check("rlSetLineWidth", RlSetLineWidth(-1e30))
+	{
+		_, err := RlGetLineWidth()
+		check("rlGetLineWidth", err)
+	}
+	check("rlEnableSmoothLines", RlEnableSmoothLines())
+	check("rlDisableSmoothLines", RlDisableSmoothLines())
+	check("rlEnableStereoRender", RlEnableStereoRender())
+	check("rlDisableStereoRender", RlDisableStereoRender())
+	{
+		_, err := RlIsStereoRenderEnabled()
+		check("rlIsStereoRenderEnabled", err)
+	}
+	check("rlClearColor", RlClearColor(1, 1, 1, 1))
+	check("rlClearColor", RlClearColor(0, 1, 1, 1))
+	check("rlClearColor", RlClearColor(255, 1, 1, 1))
+	check("rlClearColor", RlClearColor(1, 0, 1, 1))
+	check("rlClearColor", RlClearColor(1, 255, 1, 1))
+	check("rlClearColor", RlClearColor(1, 1, 0, 1))
+	check("rlClearColor", RlClearColor(1, 1, 255, 1))
+	check("rlClearColor", RlClearColor(1, 1, 1, 0))
+	check("rlClearColor", RlClearColor(1, 1, 1, 255))
+	check("rlClearScreenBuffers", RlClearScreenBuffers())
+	check("rlCheckErrors", RlCheckErrors())
+	check("rlSetBlendMode", RlSetBlendMode(1))
+	check("rlSetBlendMode", RlSetBlendMode(0))
+	check("rlSetBlendMode", RlSetBlendMode(-1))
+	check("rlSetBlendMode", RlSetBlendMode(math.MinInt32))
+	check("rlSetBlendMode", RlSetBlendMode(math.MaxInt32))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, 1, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(0, 1, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(-1, 1, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(math.MinInt32, 1, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(math.MaxInt32, 1, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, 0, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, -1, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, math.MinInt32, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, math.MaxInt32, 1))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, 1, 0))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, 1, -1))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, 1, math.MinInt32))
+	check("rlSetBlendFactors", RlSetBlendFactors(1, 1, math.MaxInt32))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(0, 1, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(-1, 1, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(math.MinInt32, 1, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(math.MaxInt32, 1, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 0, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, -1, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, math.MinInt32, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, math.MaxInt32, 1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 0, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, -1, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, math.MinInt32, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, math.MaxInt32, 1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 0, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, -1, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, math.MinInt32, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, math.MaxInt32, 1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, 0, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, -1, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, math.MinInt32, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, math.MaxInt32, 1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, 1, 0))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, 1, -1))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, 1, math.MinInt32))
+	check("rlSetBlendFactorsSeparate", RlSetBlendFactorsSeparate(1, 1, 1, 1, 1, math.MaxInt32))
+	{
+		_, err := RlGetVersion()
+		check("rlGetVersion", err)
+	}
+	check("rlSetFramebufferWidth", RlSetFramebufferWidth(1))
+	check("rlSetFramebufferWidth", RlSetFramebufferWidth(0))
+	check("rlSetFramebufferWidth", RlSetFramebufferWidth(-1))
+	check("rlSetFramebufferWidth", RlSetFramebufferWidth(math.MinInt32))
+	check("rlSetFramebufferWidth", RlSetFramebufferWidth(math.MaxInt32))
+	{
+		_, err := RlGetFramebufferWidth()
+		check("rlGetFramebufferWidth", err)
+	}
+	check("rlSetFramebufferHeight", RlSetFramebufferHeight(1))
+	check("rlSetFramebufferHeight", RlSetFramebufferHeight(0))
+	check("rlSetFramebufferHeight", RlSetFramebufferHeight(-1))
+	check("rlSetFramebufferHeight", RlSetFramebufferHeight(math.MinInt32))
+	check("rlSetFramebufferHeight", RlSetFramebufferHeight(math.MaxInt32))
+	{
+		_, err := RlGetFramebufferHeight()
+		check("rlGetFramebufferHeight", err)
+	}
+	{
+		_, err := RlGetTextureIdDefault()
+		check("rlGetTextureIdDefault", err)
+	}
+	{
+		_, err := RlGetShaderIdDefault()
+		check("rlGetShaderIdDefault", err)
+	}
+	check("rlDrawRenderBatchActive", RlDrawRenderBatchActive())
+	{
+		_, err := RlCheckRenderBatchLimit(1)
+		check("rlCheckRenderBatchLimit", err)
+	}
+	{
+		_, err := RlCheckRenderBatchLimit(0)
+		check("rlCheckRenderBatchLimit", err)
+	}
+	{
+		_, err := RlCheckRenderBatchLimit(-1)
+		check("rlCheckRenderBatchLimit", err)
+	}
+	{
+		_, err := RlCheckRenderBatchLimit(math.MinInt32)
+		check("rlCheckRenderBatchLimit", err)
+	}
+	{
+		_, err := RlCheckRenderBatchLimit(math.MaxInt32)
+		check("rlCheckRenderBatchLimit", err)
+	}
+	check("rlSetTexture", RlSetTexture(1))
+	check("rlSetTexture", RlSetTexture(0))
+	check("rlSetTexture", RlSetTexture(math.MaxUint32))
+	{
+		_, err := RlLoadVertexArray()
+		check("rlLoadVertexArray", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{1, 1, 1, 1}, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer(nil, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{}, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{1}, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{1, 1}, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{1, 1, 1}, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{1, 1, 1, 1, 1}, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{1, 0, 1, 1}, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{1, 255, 1, 1}, false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer(make([]byte, 100000), false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer(make([]byte, 1<<20+1), false)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBuffer([]byte{1, 1, 1, 1}, true)
+		check("rlLoadVertexBuffer", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{1, 1, 1, 1}, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement(nil, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{}, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{1}, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{1, 1}, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{1, 1, 1}, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{1, 1, 1, 1, 1}, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{1, 0, 1, 1}, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{1, 255, 1, 1}, false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement(make([]byte, 100000), false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement(make([]byte, 1<<20+1), false)
+		check("rlLoadVertexBufferElement", err)
+	}
+	{
+		_, err := RlLoadVertexBufferElement([]byte{1, 1, 1, 1}, true)
+		check("rlLoadVertexBufferElement", err)
+	}
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(0, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(math.MaxUint32, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, nil, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 1, 1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 1, 1, 1, 1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 0, 1, 1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 255, 1, 1}, 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, make([]byte, 100000), 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, make([]byte, 1<<20+1), 1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 1, 1, 1}, 0))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 1, 1, 1}, -1))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 1, 1, 1}, math.MinInt32))
+	check("rlUpdateVertexBuffer", RlUpdateVertexBuffer(1, []byte{1, 1, 1, 1}, math.MaxInt32))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(0, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(math.MaxUint32, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, nil, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 1, 1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 1, 1, 1, 1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 0, 1, 1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 255, 1, 1}, 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, make([]byte, 100000), 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, make([]byte, 1<<20+1), 1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 1, 1, 1}, 0))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 1, 1, 1}, -1))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 1, 1, 1}, math.MinInt32))
+	check("rlUpdateVertexBufferElements", RlUpdateVertexBufferElements(1, []byte{1, 1, 1, 1}, math.MaxInt32))
+	check("rlUnloadVertexArray", RlUnloadVertexArray(1))
+	check("rlUnloadVertexArray", RlUnloadVertexArray(0))
+	check("rlUnloadVertexArray", RlUnloadVertexArray(math.MaxUint32))
+	check("rlUnloadVertexBuffer", RlUnloadVertexBuffer(1))
+	check("rlUnloadVertexBuffer", RlUnloadVertexBuffer(0))
+	check("rlUnloadVertexBuffer", RlUnloadVertexBuffer(math.MaxUint32))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(0, 1, 1, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(math.MaxUint32, 1, 1, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 0, 1, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, -1, 1, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, math.MinInt32, 1, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, math.MaxInt32, 1, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 0, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, -1, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, math.MinInt32, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, math.MaxInt32, false, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, true, 1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, 0, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, -1, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, math.MinInt32, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, math.MaxInt32, 1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, 1, 0))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, 1, -1))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, 1, math.MinInt32))
+	check("rlSetVertexAttribute", RlSetVertexAttribute(1, 1, 1, false, 1, math.MaxInt32))
+	check("rlSetVertexAttributeDivisor", RlSetVertexAttributeDivisor(1, 1))
+	check("rlSetVertexAttributeDivisor", RlSetVertexAttributeDivisor(0, 1))
+	check("rlSetVertexAttributeDivisor", RlSetVertexAttributeDivisor(math.MaxUint32, 1))
+	check("rlSetVertexAttributeDivisor", RlSetVertexAttributeDivisor(1, 0))
+	check("rlSetVertexAttributeDivisor", RlSetVertexAttributeDivisor(1, -1))
+	check("rlSetVertexAttributeDivisor", RlSetVertexAttributeDivisor(1, math.MinInt32))
+	check("rlSetVertexAttributeDivisor", RlSetVertexAttributeDivisor(1, math.MaxInt32))
+	check("rlDrawVertexArray", RlDrawVertexArray(1, 1))
+	check("rlDrawVertexArray", RlDrawVertexArray(0, 1))
+	check("rlDrawVertexArray", RlDrawVertexArray(-1, 1))
+	check("rlDrawVertexArray", RlDrawVertexArray(math.MinInt32, 1))
+	check("rlDrawVertexArray", RlDrawVertexArray(math.MaxInt32, 1))
+	check("rlDrawVertexArray", RlDrawVertexArray(1, 0))
+	check("rlDrawVertexArray", RlDrawVertexArray(1, -1))
+	check("rlDrawVertexArray", RlDrawVertexArray(1, math.MinInt32))
+	check("rlDrawVertexArray", RlDrawVertexArray(1, math.MaxInt32))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, 1, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(0, 1, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(-1, 1, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(math.MinInt32, 1, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(math.MaxInt32, 1, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, 0, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, -1, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, math.MinInt32, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, math.MaxInt32, 1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, 1, 0))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, 1, -1))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, 1, math.MinInt32))
+	check("rlDrawVertexArrayInstanced", RlDrawVertexArrayInstanced(1, 1, math.MaxInt32))
+	{
+		_, err := RlLoadTextureDepth(1, 1, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(0, 1, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(-1, 1, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(math.MinInt32, 1, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(math.MaxInt32, 1, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(1, 0, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(1, -1, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(1, math.MinInt32, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(1, math.MaxInt32, false)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlLoadTextureDepth(1, 1, true)
+		check("rlLoadTextureDepth", err)
+	}
+	{
+		_, err := RlGetPixelFormatName(1)
+		check("rlGetPixelFormatName", err)
+	}
+	{
+		_, err := RlGetPixelFormatName(0)
+		check("rlGetPixelFormatName", err)
+	}
+	{
+		_, err := RlGetPixelFormatName(math.MaxUint32)
+		check("rlGetPixelFormatName", err)
+	}
+	check("rlUnloadTexture", RlUnloadTexture(1))
+	check("rlUnloadTexture", RlUnloadTexture(0))
+	check("rlUnloadTexture", RlUnloadTexture(math.MaxUint32))
+	{
+		_, err := RlLoadFramebuffer()
+		check("rlLoadFramebuffer", err)
+	}
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(0, 1, 1, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(math.MaxUint32, 1, 1, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 0, 1, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, math.MaxUint32, 1, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 0, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, -1, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, math.MinInt32, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, math.MaxInt32, 1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, 0, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, -1, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, math.MinInt32, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, math.MaxInt32, 1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, 1, 0))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, 1, -1))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, 1, math.MinInt32))
+	check("rlFramebufferAttach", RlFramebufferAttach(1, 1, 1, 1, math.MaxInt32))
+	{
+		_, err := RlFramebufferComplete(1)
+		check("rlFramebufferComplete", err)
+	}
+	{
+		_, err := RlFramebufferComplete(0)
+		check("rlFramebufferComplete", err)
+	}
+	{
+		_, err := RlFramebufferComplete(math.MaxUint32)
+		check("rlFramebufferComplete", err)
+	}
+	check("rlUnloadFramebuffer", RlUnloadFramebuffer(1))
+	check("rlUnloadFramebuffer", RlUnloadFramebuffer(0))
+	check("rlUnloadFramebuffer", RlUnloadFramebuffer(math.MaxUint32))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(1, 1))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(0, 1))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(-1, 1))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(math.MinInt32, 1))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(math.MaxInt32, 1))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(1, 0))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(1, -1))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(1, math.MinInt32))
+	check("rlResizeFramebuffer", RlResizeFramebuffer(1, math.MaxInt32))
+	{
+		_, err := RlLoadShader("raylib-km", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("/", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("C:", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(".", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("a.", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(255, false), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(256, false), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(257, false), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(1023, false), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(1024, false), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(1025, false), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(4095, true), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(4096, true), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(4097, true), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(100000, false), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(sized(100000, true), 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("a    ", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("\x80", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("\xff", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("\xf0", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("a\xe3\x81", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("\xc0\x80", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("\xed\xa0\x80", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader(strings.Repeat("\u3042", 341) + "\xe3", 1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("raylib-km", 0)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("raylib-km", -1)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("raylib-km", math.MinInt32)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShader("raylib-km", math.MaxInt32)
+		check("rlLoadShader", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("/", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("C:", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(".", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("a.", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(255, false), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(256, false), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(257, false), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(1023, false), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(1024, false), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(1025, false), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(4095, true), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(4096, true), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(4097, true), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(100000, false), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(sized(100000, true), "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("a    ", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("\x80", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("\xff", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("\xf0", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("a\xe3\x81", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("\xc0\x80", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("\xed\xa0\x80", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram(strings.Repeat("\u3042", 341) + "\xe3", "raylib-km")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "/")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "C:")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", ".")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "a.")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(255, false))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(256, false))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(257, false))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(1023, false))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(1024, false))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(1025, false))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(4095, true))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(4096, true))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(4097, true))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(100000, false))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", sized(100000, true))
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "a    ")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "\x80")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "\xff")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "\xf0")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "a\xe3\x81")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "\xc0\x80")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", "\xed\xa0\x80")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgram("raylib-km", strings.Repeat("\u3042", 341) + "\xe3")
+		check("rlLoadShaderProgram", err)
+	}
+	{
+		_, err := RlLoadShaderProgramEx(1, 1)
+		check("rlLoadShaderProgramEx", err)
+	}
+	{
+		_, err := RlLoadShaderProgramEx(0, 1)
+		check("rlLoadShaderProgramEx", err)
+	}
+	{
+		_, err := RlLoadShaderProgramEx(math.MaxUint32, 1)
+		check("rlLoadShaderProgramEx", err)
+	}
+	{
+		_, err := RlLoadShaderProgramEx(1, 0)
+		check("rlLoadShaderProgramEx", err)
+	}
+	{
+		_, err := RlLoadShaderProgramEx(1, math.MaxUint32)
+		check("rlLoadShaderProgramEx", err)
+	}
+	{
+		_, err := RlLoadShaderProgramCompute(1)
+		check("rlLoadShaderProgramCompute", err)
+	}
+	{
+		_, err := RlLoadShaderProgramCompute(0)
+		check("rlLoadShaderProgramCompute", err)
+	}
+	{
+		_, err := RlLoadShaderProgramCompute(math.MaxUint32)
+		check("rlLoadShaderProgramCompute", err)
+	}
+	check("rlUnloadShader", RlUnloadShader(1))
+	check("rlUnloadShader", RlUnloadShader(0))
+	check("rlUnloadShader", RlUnloadShader(math.MaxUint32))
+	check("rlUnloadShaderProgram", RlUnloadShaderProgram(1))
+	check("rlUnloadShaderProgram", RlUnloadShaderProgram(0))
+	check("rlUnloadShaderProgram", RlUnloadShaderProgram(math.MaxUint32))
+	{
+		_, err := RlGetLocationUniform(1, "raylib-km")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(0, "raylib-km")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(math.MaxUint32, "raylib-km")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "/")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "C:")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, ".")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "a.")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(255, false))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(256, false))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(257, false))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(1023, false))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(1024, false))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(1025, false))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(4095, true))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(4096, true))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(4097, true))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(100000, false))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, sized(100000, true))
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "a    ")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "\x80")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "\xff")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "\xf0")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "a\xe3\x81")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "\xc0\x80")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, "\xed\xa0\x80")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationUniform(1, strings.Repeat("\u3042", 341) + "\xe3")
+		check("rlGetLocationUniform", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "raylib-km")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(0, "raylib-km")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(math.MaxUint32, "raylib-km")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "/")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "C:")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, ".")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "a.")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(255, false))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(256, false))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(257, false))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(1023, false))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(1024, false))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(1025, false))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(4095, true))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(4096, true))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(4097, true))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(100000, false))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, sized(100000, true))
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "a    ")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "\x80")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "\xff")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "\xf0")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "a\xe3\x81")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "\xc0\x80")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, "\xed\xa0\x80")
+		check("rlGetLocationAttrib", err)
+	}
+	{
+		_, err := RlGetLocationAttrib(1, strings.Repeat("\u3042", 341) + "\xe3")
+		check("rlGetLocationAttrib", err)
+	}
+	check("rlSetUniformMatrix", RlSetUniformMatrix(1, Matrix{}))
+	check("rlSetUniformMatrix", RlSetUniformMatrix(0, Matrix{}))
+	check("rlSetUniformMatrix", RlSetUniformMatrix(-1, Matrix{}))
+	check("rlSetUniformMatrix", RlSetUniformMatrix(math.MinInt32, Matrix{}))
+	check("rlSetUniformMatrix", RlSetUniformMatrix(math.MaxInt32, Matrix{}))
+	check("rlSetUniformMatrix", RlSetUniformMatrix(1, Matrix{M0: -1, M4: -1, M8: -1, M12: -1, M1: -1, M5: -1, M9: -1, M13: -1, M2: -1, M6: -1, M10: -1, M14: -1, M3: -1, M7: -1, M11: -1, M15: -1}))
+	check("rlSetUniformMatrix", RlSetUniformMatrix(1, Matrix{M0: float32(math.NaN()), M4: float32(math.NaN()), M8: float32(math.NaN()), M12: float32(math.NaN()), M1: float32(math.NaN()), M5: float32(math.NaN()), M9: float32(math.NaN()), M13: float32(math.NaN()), M2: float32(math.NaN()), M6: float32(math.NaN()), M10: float32(math.NaN()), M14: float32(math.NaN()), M3: float32(math.NaN()), M7: float32(math.NaN()), M11: float32(math.NaN()), M15: float32(math.NaN())}))
+	check("rlSetUniformMatrix", RlSetUniformMatrix(1, Matrix{M0: float32(math.Inf(1)), M4: float32(math.Inf(1)), M8: float32(math.Inf(1)), M12: float32(math.Inf(1)), M1: float32(math.Inf(1)), M5: float32(math.Inf(1)), M9: float32(math.Inf(1)), M13: float32(math.Inf(1)), M2: float32(math.Inf(1)), M6: float32(math.Inf(1)), M10: float32(math.Inf(1)), M14: float32(math.Inf(1)), M3: float32(math.Inf(1)), M7: float32(math.Inf(1)), M11: float32(math.Inf(1)), M15: float32(math.Inf(1))}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(0, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(-1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(math.MinInt32, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(math.MaxInt32, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, nil))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 0, M4: 0, M8: 0, M12: 0, M1: 0, M5: 0, M9: 0, M13: 0, M2: 0, M6: 0, M10: 0, M14: 0, M3: 0, M7: 0, M11: 0, M15: 0}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: -1, M4: -1, M8: -1, M12: -1, M1: -1, M5: -1, M9: -1, M13: -1, M2: -1, M6: -1, M10: -1, M14: -1, M3: -1, M7: -1, M11: -1, M15: -1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: float32(math.NaN()), M4: float32(math.NaN()), M8: float32(math.NaN()), M12: float32(math.NaN()), M1: float32(math.NaN()), M5: float32(math.NaN()), M9: float32(math.NaN()), M13: float32(math.NaN()), M2: float32(math.NaN()), M6: float32(math.NaN()), M10: float32(math.NaN()), M14: float32(math.NaN()), M3: float32(math.NaN()), M7: float32(math.NaN()), M11: float32(math.NaN()), M15: float32(math.NaN())}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: float32(math.Inf(1)), M4: float32(math.Inf(1)), M8: float32(math.Inf(1)), M12: float32(math.Inf(1)), M1: float32(math.Inf(1)), M5: float32(math.Inf(1)), M9: float32(math.Inf(1)), M13: float32(math.Inf(1)), M2: float32(math.Inf(1)), M6: float32(math.Inf(1)), M10: float32(math.Inf(1)), M14: float32(math.Inf(1)), M3: float32(math.Inf(1)), M7: float32(math.Inf(1)), M11: float32(math.Inf(1)), M15: float32(math.Inf(1))}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: float32(math.Inf(-1)), M4: float32(math.Inf(-1)), M8: float32(math.Inf(-1)), M12: float32(math.Inf(-1)), M1: float32(math.Inf(-1)), M5: float32(math.Inf(-1)), M9: float32(math.Inf(-1)), M13: float32(math.Inf(-1)), M2: float32(math.Inf(-1)), M6: float32(math.Inf(-1)), M10: float32(math.Inf(-1)), M14: float32(math.Inf(-1)), M3: float32(math.Inf(-1)), M7: float32(math.Inf(-1)), M11: float32(math.Inf(-1)), M15: float32(math.Inf(-1))}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1e30, M4: 1e30, M8: 1e30, M12: 1e30, M1: 1e30, M5: 1e30, M9: 1e30, M13: 1e30, M2: 1e30, M6: 1e30, M10: 1e30, M14: 1e30, M3: 1e30, M7: 1e30, M11: 1e30, M15: 1e30}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, []Matrix{Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: -1e30, M4: -1e30, M8: -1e30, M12: -1e30, M1: -1e30, M5: -1e30, M9: -1e30, M13: -1e30, M2: -1e30, M6: -1e30, M10: -1e30, M14: -1e30, M3: -1e30, M7: -1e30, M11: -1e30, M15: -1e30}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}, Matrix{M0: 1, M4: 1, M8: 1, M12: 1, M1: 1, M5: 1, M9: 1, M13: 1, M2: 1, M6: 1, M10: 1, M14: 1, M3: 1, M7: 1, M11: 1, M15: 1}}))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, make([]Matrix, 100000)))
+	check("rlSetUniformMatrices", RlSetUniformMatrices(1, make([]Matrix, 1<<20+1)))
+	check("rlSetUniformSampler", RlSetUniformSampler(1, 1))
+	check("rlSetUniformSampler", RlSetUniformSampler(0, 1))
+	check("rlSetUniformSampler", RlSetUniformSampler(-1, 1))
+	check("rlSetUniformSampler", RlSetUniformSampler(math.MinInt32, 1))
+	check("rlSetUniformSampler", RlSetUniformSampler(math.MaxInt32, 1))
+	check("rlSetUniformSampler", RlSetUniformSampler(1, 0))
+	check("rlSetUniformSampler", RlSetUniformSampler(1, math.MaxUint32))
+	check("rlComputeShaderDispatch", RlComputeShaderDispatch(1, 1, 1))
+	check("rlComputeShaderDispatch", RlComputeShaderDispatch(0, 1, 1))
+	check("rlComputeShaderDispatch", RlComputeShaderDispatch(math.MaxUint32, 1, 1))
+	check("rlComputeShaderDispatch", RlComputeShaderDispatch(1, 0, 1))
+	check("rlComputeShaderDispatch", RlComputeShaderDispatch(1, math.MaxUint32, 1))
+	check("rlComputeShaderDispatch", RlComputeShaderDispatch(1, 1, 0))
+	check("rlComputeShaderDispatch", RlComputeShaderDispatch(1, 1, math.MaxUint32))
+	check("rlUnloadShaderBuffer", RlUnloadShaderBuffer(1))
+	check("rlUnloadShaderBuffer", RlUnloadShaderBuffer(0))
+	check("rlUnloadShaderBuffer", RlUnloadShaderBuffer(math.MaxUint32))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(0, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(math.MaxUint32, []byte{1, 1, 1, 1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, nil, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1, 1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1, 1, 1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1, 1, 1, 1, 1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1, 0, 1, 1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1, 255, 1, 1}, 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, make([]byte, 100000), 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, make([]byte, 1<<20+1), 1))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1, 1, 1, 1}, 0))
+	check("rlUpdateShaderBuffer", RlUpdateShaderBuffer(1, []byte{1, 1, 1, 1}, math.MaxUint32))
+	check("rlBindShaderBuffer", RlBindShaderBuffer(1, 1))
+	check("rlBindShaderBuffer", RlBindShaderBuffer(0, 1))
+	check("rlBindShaderBuffer", RlBindShaderBuffer(math.MaxUint32, 1))
+	check("rlBindShaderBuffer", RlBindShaderBuffer(1, 0))
+	check("rlBindShaderBuffer", RlBindShaderBuffer(1, math.MaxUint32))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, 1, 1, 1, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(0, 1, 1, 1, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(math.MaxUint32, 1, 1, 1, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, 0, 1, 1, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, math.MaxUint32, 1, 1, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, 1, 0, 1, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, 1, math.MaxUint32, 1, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, 1, 1, 0, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, 1, 1, math.MaxUint32, 1))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, 1, 1, 1, 0))
+	check("rlCopyShaderBuffer", RlCopyShaderBuffer(1, 1, 1, 1, math.MaxUint32))
+	{
+		_, err := RlGetShaderBufferSize(1)
+		check("rlGetShaderBufferSize", err)
+	}
+	{
+		_, err := RlGetShaderBufferSize(0)
+		check("rlGetShaderBufferSize", err)
+	}
+	{
+		_, err := RlGetShaderBufferSize(math.MaxUint32)
+		check("rlGetShaderBufferSize", err)
+	}
+	check("rlBindImageTexture", RlBindImageTexture(1, 1, 1, false))
+	check("rlBindImageTexture", RlBindImageTexture(0, 1, 1, false))
+	check("rlBindImageTexture", RlBindImageTexture(math.MaxUint32, 1, 1, false))
+	check("rlBindImageTexture", RlBindImageTexture(1, 0, 1, false))
+	check("rlBindImageTexture", RlBindImageTexture(1, math.MaxUint32, 1, false))
+	check("rlBindImageTexture", RlBindImageTexture(1, 1, 0, false))
+	check("rlBindImageTexture", RlBindImageTexture(1, 1, -1, false))
+	check("rlBindImageTexture", RlBindImageTexture(1, 1, math.MinInt32, false))
+	check("rlBindImageTexture", RlBindImageTexture(1, 1, math.MaxInt32, false))
+	check("rlBindImageTexture", RlBindImageTexture(1, 1, 1, true))
+	{
+		_, err := RlGetMatrixModelview()
+		check("rlGetMatrixModelview", err)
+	}
+	{
+		_, err := RlGetMatrixProjection()
+		check("rlGetMatrixProjection", err)
+	}
+	{
+		_, err := RlGetMatrixTransform()
+		check("rlGetMatrixTransform", err)
+	}
+	{
+		_, err := RlGetMatrixProjectionStereo(1)
+		check("rlGetMatrixProjectionStereo", err)
+	}
+	{
+		_, err := RlGetMatrixProjectionStereo(0)
+		check("rlGetMatrixProjectionStereo", err)
+	}
+	{
+		_, err := RlGetMatrixProjectionStereo(-1)
+		check("rlGetMatrixProjectionStereo", err)
+	}
+	{
+		_, err := RlGetMatrixProjectionStereo(math.MinInt32)
+		check("rlGetMatrixProjectionStereo", err)
+	}
+	{
+		_, err := RlGetMatrixProjectionStereo(math.MaxInt32)
+		check("rlGetMatrixProjectionStereo", err)
+	}
+	{
+		_, err := RlGetMatrixViewOffsetStereo(1)
+		check("rlGetMatrixViewOffsetStereo", err)
+	}
+	{
+		_, err := RlGetMatrixViewOffsetStereo(0)
+		check("rlGetMatrixViewOffsetStereo", err)
+	}
+	{
+		_, err := RlGetMatrixViewOffsetStereo(-1)
+		check("rlGetMatrixViewOffsetStereo", err)
+	}
+	{
+		_, err := RlGetMatrixViewOffsetStereo(math.MinInt32)
+		check("rlGetMatrixViewOffsetStereo", err)
+	}
+	{
+		_, err := RlGetMatrixViewOffsetStereo(math.MaxInt32)
+		check("rlGetMatrixViewOffsetStereo", err)
+	}
+	check("rlSetMatrixProjection", RlSetMatrixProjection(Matrix{}))
+	check("rlSetMatrixProjection", RlSetMatrixProjection(Matrix{M0: -1, M4: -1, M8: -1, M12: -1, M1: -1, M5: -1, M9: -1, M13: -1, M2: -1, M6: -1, M10: -1, M14: -1, M3: -1, M7: -1, M11: -1, M15: -1}))
+	check("rlSetMatrixProjection", RlSetMatrixProjection(Matrix{M0: float32(math.NaN()), M4: float32(math.NaN()), M8: float32(math.NaN()), M12: float32(math.NaN()), M1: float32(math.NaN()), M5: float32(math.NaN()), M9: float32(math.NaN()), M13: float32(math.NaN()), M2: float32(math.NaN()), M6: float32(math.NaN()), M10: float32(math.NaN()), M14: float32(math.NaN()), M3: float32(math.NaN()), M7: float32(math.NaN()), M11: float32(math.NaN()), M15: float32(math.NaN())}))
+	check("rlSetMatrixProjection", RlSetMatrixProjection(Matrix{M0: float32(math.Inf(1)), M4: float32(math.Inf(1)), M8: float32(math.Inf(1)), M12: float32(math.Inf(1)), M1: float32(math.Inf(1)), M5: float32(math.Inf(1)), M9: float32(math.Inf(1)), M13: float32(math.Inf(1)), M2: float32(math.Inf(1)), M6: float32(math.Inf(1)), M10: float32(math.Inf(1)), M14: float32(math.Inf(1)), M3: float32(math.Inf(1)), M7: float32(math.Inf(1)), M11: float32(math.Inf(1)), M15: float32(math.Inf(1))}))
+	check("rlSetMatrixModelview", RlSetMatrixModelview(Matrix{}))
+	check("rlSetMatrixModelview", RlSetMatrixModelview(Matrix{M0: -1, M4: -1, M8: -1, M12: -1, M1: -1, M5: -1, M9: -1, M13: -1, M2: -1, M6: -1, M10: -1, M14: -1, M3: -1, M7: -1, M11: -1, M15: -1}))
+	check("rlSetMatrixModelview", RlSetMatrixModelview(Matrix{M0: float32(math.NaN()), M4: float32(math.NaN()), M8: float32(math.NaN()), M12: float32(math.NaN()), M1: float32(math.NaN()), M5: float32(math.NaN()), M9: float32(math.NaN()), M13: float32(math.NaN()), M2: float32(math.NaN()), M6: float32(math.NaN()), M10: float32(math.NaN()), M14: float32(math.NaN()), M3: float32(math.NaN()), M7: float32(math.NaN()), M11: float32(math.NaN()), M15: float32(math.NaN())}))
+	check("rlSetMatrixModelview", RlSetMatrixModelview(Matrix{M0: float32(math.Inf(1)), M4: float32(math.Inf(1)), M8: float32(math.Inf(1)), M12: float32(math.Inf(1)), M1: float32(math.Inf(1)), M5: float32(math.Inf(1)), M9: float32(math.Inf(1)), M13: float32(math.Inf(1)), M2: float32(math.Inf(1)), M6: float32(math.Inf(1)), M10: float32(math.Inf(1)), M14: float32(math.Inf(1)), M3: float32(math.Inf(1)), M7: float32(math.Inf(1)), M11: float32(math.Inf(1)), M15: float32(math.Inf(1))}))
+	check("rlSetMatrixProjectionStereo", RlSetMatrixProjectionStereo(Matrix{}, Matrix{}))
+	check("rlSetMatrixProjectionStereo", RlSetMatrixProjectionStereo(Matrix{M0: -1, M4: -1, M8: -1, M12: -1, M1: -1, M5: -1, M9: -1, M13: -1, M2: -1, M6: -1, M10: -1, M14: -1, M3: -1, M7: -1, M11: -1, M15: -1}, Matrix{}))
+	check("rlSetMatrixProjectionStereo", RlSetMatrixProjectionStereo(Matrix{M0: float32(math.NaN()), M4: float32(math.NaN()), M8: float32(math.NaN()), M12: float32(math.NaN()), M1: float32(math.NaN()), M5: float32(math.NaN()), M9: float32(math.NaN()), M13: float32(math.NaN()), M2: float32(math.NaN()), M6: float32(math.NaN()), M10: float32(math.NaN()), M14: float32(math.NaN()), M3: float32(math.NaN()), M7: float32(math.NaN()), M11: float32(math.NaN()), M15: float32(math.NaN())}, Matrix{}))
+	check("rlSetMatrixProjectionStereo", RlSetMatrixProjectionStereo(Matrix{M0: float32(math.Inf(1)), M4: float32(math.Inf(1)), M8: float32(math.Inf(1)), M12: float32(math.Inf(1)), M1: float32(math.Inf(1)), M5: float32(math.Inf(1)), M9: float32(math.Inf(1)), M13: float32(math.Inf(1)), M2: float32(math.Inf(1)), M6: float32(math.Inf(1)), M10: float32(math.Inf(1)), M14: float32(math.Inf(1)), M3: float32(math.Inf(1)), M7: float32(math.Inf(1)), M11: float32(math.Inf(1)), M15: float32(math.Inf(1))}, Matrix{}))
+	check("rlSetMatrixProjectionStereo", RlSetMatrixProjectionStereo(Matrix{}, Matrix{M0: -1, M4: -1, M8: -1, M12: -1, M1: -1, M5: -1, M9: -1, M13: -1, M2: -1, M6: -1, M10: -1, M14: -1, M3: -1, M7: -1, M11: -1, M15: -1}))
+	check("rlSetMatrixProjectionStereo", RlSetMatrixProjectionStereo(Matrix{}, Matrix{M0: float32(math.NaN()), M4: float32(math.NaN()), M8: float32(math.NaN()), M12: float32(math.NaN()), M1: float32(math.NaN()), M5: float32(math.NaN()), M9: float32(math.NaN()), M13: float32(math.NaN()), M2: float32(math.NaN()), M6: float32(math.NaN()), M10: float32(math.NaN()), M14: float32(math.NaN()), M3: float32(math.NaN()), M7: float32(math.NaN()), M11: float32(math.NaN()), M15: float32(math.NaN())}))
+	check("rlSetMatrixProjectionStereo", RlSetMatrixProjectionStereo(Matrix{}, Matrix{M0: float32(math.Inf(1)), M4: float32(math.Inf(1)), M8: float32(math.Inf(1)), M12: float32(math.Inf(1)), M1: float32(math.Inf(1)), M5: float32(math.Inf(1)), M9: float32(math.Inf(1)), M13: float32(math.Inf(1)), M2: float32(math.Inf(1)), M6: float32(math.Inf(1)), M10: float32(math.Inf(1)), M14: float32(math.Inf(1)), M3: float32(math.Inf(1)), M7: float32(math.Inf(1)), M11: float32(math.Inf(1)), M15: float32(math.Inf(1))}))
+	check("rlSetMatrixViewOffsetStereo", RlSetMatrixViewOffsetStereo(Matrix{}, Matrix{}))
+	check("rlSetMatrixViewOffsetStereo", RlSetMatrixViewOffsetStereo(Matrix{M0: -1, M4: -1, M8: -1, M12: -1, M1: -1, M5: -1, M9: -1, M13: -1, M2: -1, M6: -1, M10: -1, M14: -1, M3: -1, M7: -1, M11: -1, M15: -1}, Matrix{}))
+	check("rlSetMatrixViewOffsetStereo", RlSetMatrixViewOffsetStereo(Matrix{M0: float32(math.NaN()), M4: float32(math.NaN()), M8: float32(math.NaN()), M12: float32(math.NaN()), M1: float32(math.NaN()), M5: float32(math.NaN()), M9: float32(math.NaN()), M13: float32(math.NaN()), M2: float32(math.NaN()), M6: float32(math.NaN()), M10: float32(math.NaN()), M14: float32(math.NaN()), M3: float32(math.NaN()), M7: float32(math.NaN()), M11: float32(math.NaN()), M15: float32(math.NaN())}, Matrix{}))
+	check("rlSetMatrixViewOffsetStereo", RlSetMatrixViewOffsetStereo(Matrix{M0: float32(math.Inf(1)), M4: float32(math.Inf(1)), M8: float32(math.Inf(1)), M12: float32(math.Inf(1)), M1: float32(math.Inf(1)), M5: float32(math.Inf(1)), M9: float32(math.Inf(1)), M13: float32(math.Inf(1)), M2: float32(math.Inf(1)), M6: float32(math.Inf(1)), M10: float32(math.Inf(1)), M14: float32(math.Inf(1)), M3: float32(math.Inf(1)), M7: float32(math.Inf(1)), M11: float32(math.Inf(1)), M15: float32(math.Inf(1))}, Matrix{}))
+	check("rlSetMatrixViewOffsetStereo", RlSetMatrixViewOffsetStereo(Matrix{}, Matrix{M0: -1, M4: -1, M8: -1, M12: -1, M1: -1, M5: -1, M9: -1, M13: -1, M2: -1, M6: -1, M10: -1, M14: -1, M3: -1, M7: -1, M11: -1, M15: -1}))
+	check("rlSetMatrixViewOffsetStereo", RlSetMatrixViewOffsetStereo(Matrix{}, Matrix{M0: float32(math.NaN()), M4: float32(math.NaN()), M8: float32(math.NaN()), M12: float32(math.NaN()), M1: float32(math.NaN()), M5: float32(math.NaN()), M9: float32(math.NaN()), M13: float32(math.NaN()), M2: float32(math.NaN()), M6: float32(math.NaN()), M10: float32(math.NaN()), M14: float32(math.NaN()), M3: float32(math.NaN()), M7: float32(math.NaN()), M11: float32(math.NaN()), M15: float32(math.NaN())}))
+	check("rlSetMatrixViewOffsetStereo", RlSetMatrixViewOffsetStereo(Matrix{}, Matrix{M0: float32(math.Inf(1)), M4: float32(math.Inf(1)), M8: float32(math.Inf(1)), M12: float32(math.Inf(1)), M1: float32(math.Inf(1)), M5: float32(math.Inf(1)), M9: float32(math.Inf(1)), M13: float32(math.Inf(1)), M2: float32(math.Inf(1)), M6: float32(math.Inf(1)), M10: float32(math.Inf(1)), M14: float32(math.Inf(1)), M3: float32(math.Inf(1)), M7: float32(math.Inf(1)), M11: float32(math.Inf(1)), M15: float32(math.Inf(1))}))
+	check("rlLoadDrawCube", RlLoadDrawCube())
+	check("rlLoadDrawQuad", RlLoadDrawQuad())
 }

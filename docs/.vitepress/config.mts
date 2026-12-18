@@ -34,6 +34,9 @@ const sidebar = [
           { text: "Fonts and text", link: "/api/text" },
           { text: "3D models and meshes", link: "/api/models" },
           { text: "Audio", link: "/api/audio" },
+          { text: "raymath", link: "/api/raymath" },
+          { text: "rcamera", link: "/api/rcamera" },
+          { text: "rlgl", link: "/api/rlgl" },
           { text: "raylib-km additions", link: "/api/additions" },
           { text: "Types and constants", link: "/api/types" },
         ],
@@ -62,7 +65,7 @@ export default defineConfig({
       { text: "Guide", link: "/guide" },
       { text: "API", link: "/api/" },
       {
-        text: "v0.2.0",
+        text: "v0.3.0",
         items: [
           { text: "Release notes", link: `${repository}/releases` },
           { text: "Kinmokusei", link: "https://puffball1567.github.io/kinmokusei/" },

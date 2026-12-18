@@ -1030,5 +1030,462 @@
     ],
     "result": "void",
     "convention": "status"
+  },
+  {
+    "name": "RlMultMatrixf",
+    "symbol": "rkm_rlMultMatrixf",
+    "parameters": [
+      {
+        "name": "matf",
+        "type": "borrowedArray",
+        "element": "float32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlGetShaderLocsDefault",
+    "symbol": "rkm_rlGetShaderLocsDefault",
+    "parameters": [],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "int32",
+    "resultRelease": "rkm_free_int32"
+  },
+  {
+    "name": "RlLoadRenderBatch",
+    "symbol": "rkm_rlLoadRenderBatch",
+    "parameters": [
+      {
+        "name": "numBuffers",
+        "type": "int32"
+      },
+      {
+        "name": "bufferElements",
+        "type": "int32"
+      }
+    ],
+    "result": "uint64",
+    "convention": "statusOut"
+  },
+  {
+    "name": "RlUnloadRenderBatch",
+    "symbol": "rkm_rlUnloadRenderBatch",
+    "parameters": [
+      {
+        "name": "batch",
+        "type": "uint64"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlDrawRenderBatch",
+    "symbol": "rkm_rlDrawRenderBatch",
+    "parameters": [
+      {
+        "name": "batch",
+        "type": "uint64"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlSetRenderBatchActive",
+    "symbol": "rkm_rlSetRenderBatchActive",
+    "parameters": [
+      {
+        "name": "batch",
+        "type": "uint64"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlSetVertexAttributeDefault",
+    "symbol": "rkm_rlSetVertexAttributeDefault",
+    "parameters": [
+      {
+        "name": "locIndex",
+        "type": "int32"
+      },
+      {
+        "name": "value",
+        "type": "borrowedArray",
+        "element": "float32"
+      },
+      {
+        "name": "attribType",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlDrawVertexArrayElements",
+    "symbol": "rkm_rlDrawVertexArrayElements",
+    "parameters": [
+      {
+        "name": "offset",
+        "type": "int32"
+      },
+      {
+        "name": "count",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlDrawVertexArrayElementsInstanced",
+    "symbol": "rkm_rlDrawVertexArrayElementsInstanced",
+    "parameters": [
+      {
+        "name": "offset",
+        "type": "int32"
+      },
+      {
+        "name": "count",
+        "type": "int32"
+      },
+      {
+        "name": "instances",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlLoadTexture",
+    "symbol": "rkm_rlLoadTexture",
+    "parameters": [
+      {
+        "name": "data",
+        "type": "borrowedBytes"
+      },
+      {
+        "name": "width",
+        "type": "int32"
+      },
+      {
+        "name": "height",
+        "type": "int32"
+      },
+      {
+        "name": "format",
+        "type": "int32"
+      },
+      {
+        "name": "mipmapCount",
+        "type": "int32"
+      }
+    ],
+    "result": "uint32",
+    "convention": "statusOut"
+  },
+  {
+    "name": "RlLoadTextureCubemap",
+    "symbol": "rkm_rlLoadTextureCubemap",
+    "parameters": [
+      {
+        "name": "data",
+        "type": "borrowedBytes"
+      },
+      {
+        "name": "size",
+        "type": "int32"
+      },
+      {
+        "name": "format",
+        "type": "int32"
+      },
+      {
+        "name": "mipmapCount",
+        "type": "int32"
+      }
+    ],
+    "result": "uint32",
+    "convention": "statusOut"
+  },
+  {
+    "name": "RlUpdateTexture",
+    "symbol": "rkm_rlUpdateTexture",
+    "parameters": [
+      {
+        "name": "id",
+        "type": "uint32"
+      },
+      {
+        "name": "offsetX",
+        "type": "int32"
+      },
+      {
+        "name": "offsetY",
+        "type": "int32"
+      },
+      {
+        "name": "width",
+        "type": "int32"
+      },
+      {
+        "name": "height",
+        "type": "int32"
+      },
+      {
+        "name": "format",
+        "type": "int32"
+      },
+      {
+        "name": "data",
+        "type": "borrowedBytes"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlGetGlTextureFormats",
+    "symbol": "rkm_rlGetGlTextureFormats",
+    "parameters": [
+      {
+        "name": "format",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedArray",
+    "convention": "statusOut",
+    "resultElement": "uint32",
+    "resultRelease": "rkm_free_uint32"
+  },
+  {
+    "name": "RlGenTextureMipmaps",
+    "symbol": "rkm_rlGenTextureMipmaps",
+    "parameters": [
+      {
+        "name": "id",
+        "type": "uint32"
+      },
+      {
+        "name": "width",
+        "type": "int32"
+      },
+      {
+        "name": "height",
+        "type": "int32"
+      },
+      {
+        "name": "format",
+        "type": "int32"
+      }
+    ],
+    "result": "int32",
+    "convention": "statusOut"
+  },
+  {
+    "name": "RlReadTexturePixels",
+    "symbol": "rkm_rlReadTexturePixels",
+    "parameters": [
+      {
+        "name": "id",
+        "type": "uint32"
+      },
+      {
+        "name": "width",
+        "type": "int32"
+      },
+      {
+        "name": "height",
+        "type": "int32"
+      },
+      {
+        "name": "format",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "RlReadScreenPixels",
+    "symbol": "rkm_rlReadScreenPixels",
+    "parameters": [
+      {
+        "name": "width",
+        "type": "int32"
+      },
+      {
+        "name": "height",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "RlCopyFramebuffer",
+    "symbol": "rkm_rlCopyFramebuffer",
+    "parameters": [
+      {
+        "name": "x",
+        "type": "int32"
+      },
+      {
+        "name": "y",
+        "type": "int32"
+      },
+      {
+        "name": "width",
+        "type": "int32"
+      },
+      {
+        "name": "height",
+        "type": "int32"
+      },
+      {
+        "name": "format",
+        "type": "int32"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
+  },
+  {
+    "name": "RlSetUniform",
+    "symbol": "rkm_rlSetUniform",
+    "parameters": [
+      {
+        "name": "locIndex",
+        "type": "int32"
+      },
+      {
+        "name": "value",
+        "type": "borrowedArray",
+        "element": "float32"
+      },
+      {
+        "name": "uniformType",
+        "type": "int32"
+      },
+      {
+        "name": "count",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlSetUniformInt",
+    "symbol": "rkm_rlSetUniformInt",
+    "parameters": [
+      {
+        "name": "locIndex",
+        "type": "int32"
+      },
+      {
+        "name": "value",
+        "type": "borrowedArray",
+        "element": "int32"
+      },
+      {
+        "name": "uniformType",
+        "type": "int32"
+      },
+      {
+        "name": "count",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlSetUniformUint",
+    "symbol": "rkm_rlSetUniformUint",
+    "parameters": [
+      {
+        "name": "locIndex",
+        "type": "int32"
+      },
+      {
+        "name": "value",
+        "type": "borrowedArray",
+        "element": "uint32"
+      },
+      {
+        "name": "uniformType",
+        "type": "int32"
+      },
+      {
+        "name": "count",
+        "type": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlSetShader",
+    "symbol": "rkm_rlSetShader",
+    "parameters": [
+      {
+        "name": "id",
+        "type": "uint32"
+      },
+      {
+        "name": "locs",
+        "type": "borrowedArray",
+        "element": "int32"
+      }
+    ],
+    "result": "void",
+    "convention": "status"
+  },
+  {
+    "name": "RlLoadShaderBuffer",
+    "symbol": "rkm_rlLoadShaderBuffer",
+    "parameters": [
+      {
+        "name": "data",
+        "type": "borrowedBytes"
+      },
+      {
+        "name": "usageHint",
+        "type": "int32"
+      }
+    ],
+    "result": "uint32",
+    "convention": "statusOut"
+  },
+  {
+    "name": "RlReadShaderBuffer",
+    "symbol": "rkm_rlReadShaderBuffer",
+    "parameters": [
+      {
+        "name": "id",
+        "type": "uint32"
+      },
+      {
+        "name": "count",
+        "type": "uint32"
+      },
+      {
+        "name": "offset",
+        "type": "uint32"
+      }
+    ],
+    "result": "ownedBytes",
+    "convention": "statusOut",
+    "resultRelease": "rkm_free_bytes"
   }
 ]

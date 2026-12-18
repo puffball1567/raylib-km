@@ -68,11 +68,38 @@ export function generated(model: Model): Binding[] {
   return result;
 }
 
+// Whether a function is declared in rlgl.h rather than raylib.h.
+export function isRlgl(name: bstring): boolean {
+  return strings.HasPrefix(name, "rl");
+}
+
+// The generated functions of raylib.h.
+export function raylibBindings(model: Model): Binding[] {
+  let result: Binding[] = [];
+  for (const binding of generated(model)) {
+    if (!isRlgl(binding.definition.name)) {
+      result = append(result, binding);
+    }
+  }
+  return result;
+}
+
+// The generated functions of rlgl.h.
+export function rlglBindings(model: Model): Binding[] {
+  let result: Binding[] = [];
+  for (const binding of generated(model)) {
+    if (isRlgl(binding.definition.name)) {
+      result = append(result, binding);
+    }
+  }
+  return result;
+}
+
 // FFI manifest
 
 function manifestFunction(binding: Binding): ManifestFunction {
   let entry = ManifestFunction {
-    name: binding.definition.name,
+    name: upperFirst(binding.definition.name),
     symbol: "rkm_" + binding.definition.name,
     parameters: [],
     result: binding.result.manifest,
@@ -832,7 +859,7 @@ function emitPod(out: Writer, pod: Pod): void {
   out.line("}");
 }
 
-function emitConversions(out: Writer, pod: Pod): void {
+export function emitConversions(out: Writer, pod: Pod): void {
   let toFields: bstring[] = [];
   let fromFields: bstring[] = [];
   for (const field of pod.fields) {
@@ -860,7 +887,7 @@ function emitArrayResultConversion(out: Writer, name: bstring): void {
   out.line("}");
 }
 
-function emitArrayConversion(out: Writer, name: bstring): void {
+export function emitArrayConversion(out: Writer, name: bstring): void {
   out.line("");
   out.line("function to" + name + "Array(values: " + name + "[]): ffi." + name + "[] {");
   out.line("  let result: ffi." + name + "[] = [];");
@@ -1099,12 +1126,12 @@ function kmParameters(binding: Binding): bstring {
   return strings.Join(parameters, ", ");
 }
 
-function emitFunction(out: Writer, binding: Binding): void {
+export function emitFunction(out: Writer, binding: Binding): void {
   let arguments: bstring[] = [];
   for (const param of binding.params) {
     arguments = append(arguments, toFfi(param.Type, param.name));
   }
-  const call = "ffi." + binding.definition.name + "(" + strings.Join(arguments, ", ") + ")";
+  const call = "ffi." + upperFirst(binding.definition.name) + "(" + strings.Join(arguments, ", ") + ")";
   const name = lowerCamel(binding.definition.name);
   out.line("");
   comment(out, "", binding.definition.description);
@@ -1232,7 +1259,7 @@ export function emitKinmokusei(model: Model, handwritten: bstring, web: bstring)
   out.line("}");
   let arrayElements = makeMap[bstring, boolean]();
   let resultElements = makeMap[bstring, boolean]();
-  for (const binding of generated(model)) {
+  for (const binding of raylibBindings(model)) {
     if (binding.result.kind == Kind.Owned && binding.result.transport != "" && !isScalarElement(binding.result.transport)) {
       resultElements[binding.result.transport] = true;
     }
@@ -1256,7 +1283,7 @@ export function emitKinmokusei(model: Model, handwritten: bstring, web: bstring)
   }
   out.line("");
   out.line("// Functions");
-  for (const binding of generated(model)) {
+  for (const binding of raylibBindings(model)) {
     emitFunction(out, binding);
   }
   out.line("");
@@ -1292,7 +1319,12 @@ export function emitCoverage(model: Model, verified: Verified[], verifiedDesktop
   let unneededCount = 0;
   let reasons = makeMap[bstring, int]();
   let unneededReasons = makeMap[bstring, int]();
+  let total = 0;
   for (const binding of model.bindings) {
+    if (isRlgl(binding.definition.name)) {
+      continue;
+    }
+    total += 1;
     if (binding.status == Status.Unneeded) {
       unneededCount += 1;
       unneededReasons[binding.reason] = unneededReasons[binding.reason] + 1;
@@ -1312,7 +1344,7 @@ export function emitCoverage(model: Model, verified: Verified[], verifiedDesktop
   out.line("");
   out.line("# raylib API coverage");
   out.line("");
-  out.line(fmt.Sprintf("The status of the %d public API functions of raylib %s.", len(model.bindings), raylibVersion(model)));
+  out.line(fmt.Sprintf("The status of the %d public API functions of raylib %s.", total, raylibVersion(model)));
   out.line("");
   out.line("| Status | Meaning | Functions |");
   out.line("|---|---|---:|");
@@ -1358,8 +1390,41 @@ export function emitCoverage(model: Model, verified: Verified[], verifiedDesktop
   out.line("");
   out.line("| raylib | Kinmokusei | Status | Browser | Notes |");
   out.line("|---|---|---|---|---|");
+  coverageRows(out, model, false, evidence, desktopEvidence, browser);
+  out.line("");
+  out.line("## rlgl functions");
+  out.line("");
+  let rlglVerified = 0;
+  let rlglDesktop = 0;
+  let rlglBound = 0;
   for (const binding of model.bindings) {
     const name = binding.definition.name;
+    if (isRlgl(name) && binding.status != Status.Unneeded) {
+      rlglBound += 1;
+      if (evidence[name] != "") {
+        rlglVerified += 1;
+      } else if (desktopEvidence[name] != "") {
+        rlglDesktop += 1;
+      }
+    }
+  }
+  out.line("The functions of `rlgl.h`, in the module [`raylib-km/rlgl`](api/rlgl.md):");
+  out.line(fmt.Sprintf("%d are bound: %d are verified and %d verified in a real window. The", rlglBound, rlglVerified, rlglDesktop));
+  out.line("module is not available in browser builds yet.");
+  out.line("");
+  out.line("| rlgl | Kinmokusei | Status | Browser | Notes |");
+  out.line("|---|---|---|---|---|");
+  coverageRows(out, model, true, evidence, desktopEvidence, browser);
+  return out.text();
+}
+
+// A table row for each function of rlgl.h, or of raylib.h.
+function coverageRows(out: Writer, model: Model, rlgl: boolean, evidence: Map<bstring, bstring>, desktopEvidence: Map<bstring, bstring>, browser: Map<bstring, boolean>): void {
+  for (const binding of model.bindings) {
+    const name = binding.definition.name;
+    if (isRlgl(name) != rlgl) {
+      continue;
+    }
     if (binding.status == Status.Unsupported) {
       out.line("| `" + name + "` | | Unsupported | | " + binding.reason + " |");
       continue;
@@ -1398,7 +1463,6 @@ export function emitCoverage(model: Model, verified: Verified[], verifiedDesktop
       out.line("| `" + name + "` | `" + lowerCamel(name) + "` | Unverified | " + available + " | " + note + " |");
     }
   }
-  return out.text();
 }
 
 // Orders reasons by function count, then by text.
@@ -1606,7 +1670,7 @@ export function emitSmokeTest(model: Model): bstring {
     }
     let calls: bstring[] = [];
     if (len(binding.params) == 0) {
-      calls = append(calls, binding.definition.name + "()");
+      calls = append(calls, upperFirst(binding.definition.name) + "()");
     }
     for (const [index, values] of lists) {
       for (const [valueIndex, _] of values) {
@@ -1621,7 +1685,7 @@ export function emitSmokeTest(model: Model): bstring {
             arguments = append(arguments, otherValues[0]);
           }
         }
-        calls = append(calls, binding.definition.name + "(" + strings.Join(arguments, ", ") + ")");
+        calls = append(calls, upperFirst(binding.definition.name) + "(" + strings.Join(arguments, ", ") + ")");
       }
     }
     for (const call of calls) {
