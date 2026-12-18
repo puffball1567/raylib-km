@@ -1,0 +1,205 @@
+// rcamera for Kinmokusei: moves and rotates a Camera3D.
+//
+// This is a Kinmokusei version of raylib 6.2's rcamera.h, translated from C
+// and altered from the original. The functions run without calling raylib, so
+// they are also available in browser builds. Import them from
+// "raylib-km/rcamera". updateCamera and updateCameraPro, which rcamera.h also
+// defines, are in "raylib-km".
+//
+// The functions that change a camera return the changed camera; the camera
+// passed in stays as it is:
+//
+//   camera = cameraYaw(camera, 0.1, true);
+//
+// Angles are in radians.
+//
+// The original rcamera.h is distributed under the zlib license:
+//
+// Copyright (c) 2022-2026 Christoph Wagner (@Crydsch) and Ramon Santamaria (@raysan5)
+//
+// This software is provided "as-is", without any express or implied warranty.
+// In no event will the authors be held liable for any damages arising from
+// the use of this software.
+//
+// Permission is granted to anyone to use this software for any purpose,
+// including commercial applications, and to alter it and redistribute it
+// freely, subject to the following restrictions:
+//
+//   1. The origin of this software must not be misrepresented; you must not
+//   claim that you wrote the original software. If you use this software in a
+//   product, an acknowledgment in the product documentation would be
+//   appreciated but is not required.
+//
+//   2. Altered source versions must be plainly marked as such, and must not
+//   be misrepresented as being the original software.
+//
+//   3. This notice may not be removed or altered from any source distribution.
+
+import { Camera3D, CameraProjection, DEG2RAD, Matrix, Vector3 } from "./raylib";
+import {
+  matrixIdentity,
+  matrixLookAt,
+  matrixOrtho,
+  matrixPerspective,
+  vector3Add,
+  vector3Angle,
+  vector3CrossProduct,
+  vector3Distance,
+  vector3Negate,
+  vector3Normalize,
+  vector3RotateByAxisAngle,
+  vector3Scale,
+  vector3Subtract,
+} from "./raymath";
+
+// Distances of the near and far planes of getCameraProjectionMatrix, the same
+// as beginMode3D uses.
+export const CAMERA_CULL_DISTANCE_NEAR: float64 = 0.05;
+export const CAMERA_CULL_DISTANCE_FAR: float64 = 4000.0;
+
+// Get the camera's forward vector (normalized)
+export function getCameraForward(camera: Camera3D): Vector3 {
+  return vector3Normalize(vector3Subtract(camera.target, camera.position));
+}
+
+// Get the camera's up vector (normalized). It might not be perpendicular to
+// the forward vector.
+export function getCameraUp(camera: Camera3D): Vector3 {
+  return vector3Normalize(camera.up);
+}
+
+// Get the camera's right vector (normalized)
+export function getCameraRight(camera: Camera3D): Vector3 {
+  return vector3Normalize(vector3CrossProduct(getCameraForward(camera), getCameraUp(camera)));
+}
+
+function isSteep(value: float32): boolean {
+  return value > 0.7071 || value < -0.7071;
+}
+
+// Projects a direction onto the world plane, the plane the up vector defines.
+function inWorldPlane(camera: Camera3D, direction: Vector3): Vector3 {
+  if (isSteep(camera.up.z)) {
+    direction.z = 0;
+  } else if (isSteep(camera.up.x)) {
+    direction.x = 0;
+  } else {
+    direction.y = 0;
+  }
+  return vector3Normalize(direction);
+}
+
+// Moves the position and the target by the same offset.
+function moveBy(camera: Camera3D, offset: Vector3): Camera3D {
+  camera.position = vector3Add(camera.position, offset);
+  camera.target = vector3Add(camera.target, offset);
+  return camera;
+}
+
+// Move the camera in its forward direction. With moveInWorldPlane, it keeps
+// its height.
+export function cameraMoveForward(camera: Camera3D, distance: float32, moveInWorldPlane: boolean): Camera3D {
+  let forward = getCameraForward(camera);
+  if (moveInWorldPlane) {
+    forward = inWorldPlane(camera, forward);
+  }
+  return moveBy(camera, vector3Scale(forward, distance));
+}
+
+// Move the camera in its up direction
+export function cameraMoveUp(camera: Camera3D, distance: float32): Camera3D {
+  return moveBy(camera, vector3Scale(getCameraUp(camera), distance));
+}
+
+// Move the camera in its right direction. With moveInWorldPlane, it keeps its
+// height.
+export function cameraMoveRight(camera: Camera3D, distance: float32, moveInWorldPlane: boolean): Camera3D {
+  let right = getCameraRight(camera);
+  if (moveInWorldPlane) {
+    right = inWorldPlane(camera, right);
+  }
+  return moveBy(camera, vector3Scale(right, distance));
+}
+
+// Move the camera position farther from the target by delta, or closer when
+// delta is negative. The position does not reach the target.
+export function cameraMoveToTarget(camera: Camera3D, delta: float32): Camera3D {
+  let distance = vector3Distance(camera.position, camera.target) + delta;
+  if (distance <= 0) {
+    distance = 0.001;
+  }
+  camera.position = vector3Add(camera.target, vector3Scale(getCameraForward(camera), -distance));
+  return camera;
+}
+
+// Places the target, or with aroundTarget the position, so that the camera
+// looks along view.
+function lookAlong(camera: Camera3D, view: Vector3, aroundTarget: boolean): Camera3D {
+  if (aroundTarget) {
+    camera.position = vector3Subtract(camera.target, view);
+  } else {
+    camera.target = vector3Add(camera.position, view);
+  }
+  return camera;
+}
+
+// Rotate the camera around its up vector: look left and right. With
+// rotateAroundTarget, the position moves around the target; otherwise the
+// target moves around the position.
+export function cameraYaw(camera: Camera3D, angle: float32, rotateAroundTarget: boolean): Camera3D {
+  const view = vector3Subtract(camera.target, camera.position);
+  return lookAlong(camera, vector3RotateByAxisAngle(view, getCameraUp(camera), angle), rotateAroundTarget);
+}
+
+// Rotate the camera around its right vector: look up and down. lockView stops
+// the rotation at straight up and straight down. rotateAroundTarget is as in
+// cameraYaw. rotateUp also rotates the up vector, which is typically only
+// useful for a free camera.
+export function cameraPitch(camera: Camera3D, angle: float32, lockView: boolean, rotateAroundTarget: boolean, rotateUp: boolean): Camera3D {
+  const up = getCameraUp(camera);
+  const view = vector3Subtract(camera.target, camera.position);
+
+  if (lockView) {
+    // The margins of 0.001 avoid numerical errors at the limits
+    const maxAngleUp = vector3Angle(up, view) - 0.001;
+    if (angle > maxAngleUp) {
+      angle = maxAngleUp;
+    }
+    const maxAngleDown = 0.001 - vector3Angle(vector3Negate(up), view);
+    if (angle < maxAngleDown) {
+      angle = maxAngleDown;
+    }
+  }
+
+  const right = getCameraRight(camera);
+  camera = lookAlong(camera, vector3RotateByAxisAngle(view, right, angle), rotateAroundTarget);
+  if (rotateUp) {
+    camera.up = vector3RotateByAxisAngle(camera.up, right, angle);
+  }
+  return camera;
+}
+
+// Rotate the camera around its forward vector: tilt the head to the side
+export function cameraRoll(camera: Camera3D, angle: float32): Camera3D {
+  camera.up = vector3RotateByAxisAngle(camera.up, getCameraForward(camera), angle);
+  return camera;
+}
+
+// Get the camera's view matrix
+export function getCameraViewMatrix(camera: Camera3D): Matrix {
+  return matrixLookAt(camera.position, camera.target, camera.up);
+}
+
+// Get the camera's projection matrix. aspect is the width of the view divided
+// by its height.
+export function getCameraProjectionMatrix(camera: Camera3D, aspect: float32): Matrix {
+  if (camera.projection == CameraProjection.Perspective) {
+    return matrixPerspective(float64(camera.fovy * DEG2RAD), float64(aspect), CAMERA_CULL_DISTANCE_NEAR, CAMERA_CULL_DISTANCE_FAR);
+  }
+  if (camera.projection == CameraProjection.Orthographic) {
+    const top = float64(camera.fovy) / 2;
+    const right = top * float64(aspect);
+    return matrixOrtho(-right, right, -top, top, CAMERA_CULL_DISTANCE_NEAR, CAMERA_CULL_DISTANCE_FAR);
+  }
+  return matrixIdentity();
+}

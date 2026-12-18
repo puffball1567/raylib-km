@@ -46,6 +46,8 @@ import {
   textToInteger,
   windowShouldClose,
 } from "../../raylib";
+import { quaternionFromEuler, vector3RotateByQuaternion } from "../../raymath";
+import { cameraYaw, getCameraViewMatrix } from "../../rcamera";
 import go fmt from "fmt";
 
 function show(name: bstring, value: interface{}): void {
@@ -129,6 +131,14 @@ function main(): void {
   const m = getCameraMatrix(camera3D);
   show("getCameraMatrix", fmt.Sprintf("%.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f", m.m0, m.m4, m.m8, m.m12, m.m1, m.m5, m.m9, m.m13));
   show("getCameraMatrix", fmt.Sprintf("%.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f", m.m2, m.m6, m.m10, m.m14, m.m3, m.m7, m.m11, m.m15));
+
+  // The modules written in Kinmokusei run in the program's own memory.
+  const view = getCameraViewMatrix(camera3D);
+  show("getCameraViewMatrix equals getCameraMatrix", fmt.Sprintf("%.4f %.4f", view.m14 - m.m14, view.m0 - m.m0));
+  const turned = cameraYaw(camera3D, 0.5, true);
+  show("cameraYaw", fmt.Sprintf("%.4f %.4f %.4f", turned.position.x, turned.position.y, turned.position.z));
+  const rotated = vector3RotateByQuaternion(Vector3 { x: 1, y: 2, z: 3 }, quaternionFromEuler(0.1, 0.2, 0.3));
+  show("vector3RotateByQuaternion", fmt.Sprintf("%.4f %.4f %.4f", rotated.x, rotated.y, rotated.z));
 
   let frames = 0;
   while (frames < 3 && !windowShouldClose()) {
