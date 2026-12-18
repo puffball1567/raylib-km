@@ -1,6 +1,6 @@
 [project]
 name = "raylib-km"
-version = "0.3.0"
+version = "0.3.1"
 go-module = "github.com/puffball1567/raylib-km"
 go-version = "1.23"
 
@@ -13,9 +13,10 @@ license = "Zlib"
 [exports]
 "raymath" = "raymath.km"
 "rcamera" = "rcamera.km"
+"rlgl" = "rlgl.km"
 
 [go.dependencies]
-"github.com/puffball1567/raylib-km/ffi" = "v0.3.0"
+"github.com/puffball1567/raylib-km/ffi" = "v0.3.1"
 
 [go.replacements]
 "github.com/puffball1567/raylib-km/ffi" = "./ffi"
