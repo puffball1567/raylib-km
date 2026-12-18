@@ -100,6 +100,14 @@ function emitCase(c: Writer, km: Writer, definition: HeaderFunction): Result<voi
   km.line("    begin(" + quote(name) + ", i);");
   switch (name) {
     case "Vector3OrthoNormalize" {
+      // Equal and opposite vectors (the cases of kinds 2 and 3) have no
+      // perpendicular direction: the result is rounding noise, which
+      // differs between compilers.
+      c.line("    if (i%4 >= 2) { printf(\"skip\"); end(); continue; }");
+      km.line("    if (i % 4 >= 2) {");
+      km.line("      skip();");
+      km.line("      continue;");
+      km.line("    }");
       c.line("    { Vector3 a = vector3At(i, 0), b = vector3At(i, 1); Vector3OrthoNormalize(&a, &b); putVector3(a); putVector3(b); }");
       km.line("    const [first, second] = vector3OrthoNormalize(vector3At(i, 0), vector3At(i, 1));");
       km.line("    putVector3(first);");
@@ -186,7 +194,7 @@ export function emitMathCases(raymath: HeaderFunction[], rcamera: HeaderFunction
   emitImport(km, raymath, "../../raymath");
   emitImport(km, rcamera, "../../rcamera");
   km.line("import {");
-  for (const name of ["CASES", "begin", "end", "cameraAt", "boolAt", "doubleAt", "floatAt", "matrixAt", "quaternionAt", "vector2At", "vector3At", "vector4At", "putCamera", "putFloat", "putFloat16", "putFloat3", "putInt", "putMatrix", "putQuaternion", "putVector2", "putVector3", "putVector4"]) {
+  for (const name of ["CASES", "begin", "end", "skip", "cameraAt", "boolAt", "doubleAt", "floatAt", "matrixAt", "quaternionAt", "vector2At", "vector3At", "vector4At", "putCamera", "putFloat", "putFloat16", "putFloat3", "putInt", "putMatrix", "putQuaternion", "putVector2", "putVector3", "putVector4"]) {
     km.line("  " + name + ",");
   }
   km.line("} from \"./support\";");

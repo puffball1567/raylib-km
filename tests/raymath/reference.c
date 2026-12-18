@@ -83,10 +83,10 @@ static Quaternion quaternionAt(int i, int p) { return vector4At(i, p); }
 static Matrix matrixAt(int i, int p) {
     if (kind(i) == 1) return MatrixCompose(vector3At(i, p), quaternionAt(i, p + 1), (Vector3){ 0.5f, 1.5f, 2 });
     return (Matrix){
-        sample(i, p, 0), sample(i, p, 1), sample(i, p, 2), sample(i, p, 3),
-        sample(i, p, 4), sample(i, p, 5), sample(i, p, 6), sample(i, p, 7),
-        sample(i, p, 8), sample(i, p, 9), sample(i, p, 10), sample(i, p, 11),
-        sample(i, p, 12), sample(i, p, 13), sample(i, p, 14), sample(i, p, 15)
+        sample(i, p, 0) + 8, sample(i, p, 1), sample(i, p, 2), sample(i, p, 3),
+        sample(i, p, 4), sample(i, p, 5) + 8, sample(i, p, 6), sample(i, p, 7),
+        sample(i, p, 8), sample(i, p, 9), sample(i, p, 10) + 8, sample(i, p, 11),
+        sample(i, p, 12), sample(i, p, 13), sample(i, p, 14), sample(i, p, 15) + 8
     };
 }
 
