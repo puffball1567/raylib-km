@@ -26,11 +26,37 @@ function run(): Result<void> {
 }
 ```
 
-- All 619 functions of raylib 6.2 are covered and tested.
+- The whole API of raylib 6.2 is covered, and every bound function is tested.
 - raylib's companion headers raymath, rcamera and rlgl are included as modules.
 - Incorrect calls throw `RaylibError` instead of reaching raylib, and known
   raylib 6.2 issues that would corrupt memory are worked around.
 - raylib's C sources are compiled with your program; no installation is needed.
+
+## Coverage
+
+| raylib header | Functions bound | Module |
+|---|---|---|
+| `raylib.h`, including gestures | 603 of 619 | `raylib-km` |
+| `raymath.h` | 146 of 146 | `raylib-km/raymath` |
+| `rcamera.h` | 12 of 12 | `raylib-km/rcamera` |
+| `rlgl.h` | 157 of 163 | `raylib-km/rlgl` |
+
+The remaining 22 are not exposed, mostly because the binding does their job
+itself, such as freeing memory. [Coverage](docs/coverage.md) gives the reason
+for each.
+
+## Platforms
+
+| Platform | Tests in CI | Tests outside CI |
+|---|---|---|
+| Linux (X11), x86-64 | Build, and the test suite without a window | The API tests in a real OpenGL window, rendered by Mesa's software rasterizer |
+| Windows, x86-64 | Build, and the test suite without a window | None |
+| macOS, arm64 | Build, and the test suite without a window | None |
+| Web | Build | A check program in headless Chrome |
+
+The test suite without a window uses raylib's memory framebuffer and software
+renderer. Browser builds provide 296 functions of `raylib.h`, raymath and
+rcamera; see [Web](docs/web.md).
 
 ## Documentation
 
