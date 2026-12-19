@@ -65,7 +65,7 @@ export default defineConfig({
       { text: "Guide", link: "/guide" },
       { text: "API", link: "/api/" },
       {
-        text: "v0.3.0",
+        text: "v0.3.1",
         items: [
           { text: "Release notes", link: `${repository}/releases` },
           { text: "Kinmokusei", link: "https://puffball1567.github.io/kinmokusei/" },

@@ -96,6 +96,17 @@ for file in "$generator_dir"/docs/api/*.md; do
   fi
 done
 
+echo "== Package modules"
+# Each module besides the entry must be exported, or applications cannot
+# import it; the tests import the modules by relative paths instead.
+for module in *.km; do
+  name=${module%.km}
+  if [ "$module" != raylib.km ] && ! grep -q "^\"$name\" = \"$module\"$" kinmokusei.toml; then
+    echo "kinmokusei.toml does not export $module" >&2
+    exit 1
+  fi
+done
+
 echo "== Kinmokusei sources"
 "$keika_command" check raylib.km
 "$keika_command" check raymath.km
@@ -170,7 +181,7 @@ run_memory_program() {
     echo
     echo "go 1.23"
     echo
-    echo "require github.com/puffball1567/raylib-km/ffi v0.3.0"
+    echo "require github.com/puffball1567/raylib-km/ffi v0.3.1"
     echo
     echo "replace github.com/puffball1567/raylib-km/ffi => $(native_path "$project_dir/ffi")"
   } > "$program_dir/go.mod"
