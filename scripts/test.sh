@@ -183,7 +183,7 @@ run_memory_program() {
     echo
     echo "go 1.23"
     echo
-    echo "require github.com/puffball1567/raylib-km/ffi v0.3.1"
+    echo "require github.com/puffball1567/raylib-km/ffi v0.4.0"
     echo
     echo "replace github.com/puffball1567/raylib-km/ffi => $(native_path "$project_dir/ffi")"
   } > "$program_dir/go.mod"
