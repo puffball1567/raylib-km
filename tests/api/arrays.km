@@ -32,10 +32,10 @@ import {
   loadImageFromMemory,
   loadImageFromScreen,
   saveFileData,
+  loadFileData,
 } from "../../raylib";
 import { colorNear, expect, expectColor, expectInt, failureCount, keepFailedFrame, throwsRaylibError, v2 } from "./check";
 import go filepath from "path/filepath";
-import go os from "os";
 import go math from "math";
 import go strings from "strings";
 
@@ -78,13 +78,13 @@ export function checkArrayData(directory: bstring): Result<void> {
   const dataPath = filepath.Join(directory, "data.bin");
   expect(saveFileData(dataPath, CHECK_INPUT), "SaveFileData");
   expectInt(int64(getFileLength(dataPath)), 9, "SaveFileData writes every byte");
-  const saved = os.ReadFile(dataPath)?;
+  const saved = loadFileData(dataPath)?;
   const savedText = string(saved)?;
   expect(savedText == "123456789", "SaveFileData writes the bytes in order");
 
   const codePath = filepath.Join(directory, "check-data.h");
   expect(exportDataAsCode(CHECK_INPUT, codePath), "ExportDataAsCode");
-  const code = os.ReadFile(codePath)?;
+  const code = loadFileData(codePath)?;
   expect(strings.Contains(bstring(code), "#define CHECK_DATA_DATA_SIZE     9"), "ExportDataAsCode writes the size");
   expect(strings.Contains(bstring(code), "0x32, 0x33") && strings.Contains(bstring(code), "0x39 };"), "ExportDataAsCode writes the bytes");
   expect(throwsRaylibError(() => { const _ = exportDataAsCode([], filepath.Join(directory, "empty.h")); }), "ExportDataAsCode rejects empty data");
@@ -94,7 +94,7 @@ export function checkArrayData(directory: bstring): Result<void> {
   const pngPath = filepath.Join(directory, "memory.png");
   expect(exportImage(source, pngPath), "ExportImage for LoadImageFromMemory");
   source.close();
-  const png = os.ReadFile(pngPath)?;
+  const png = loadFileData(pngPath)?;
   const loaded = loadImageFromMemory(".png", png)?;
   expect(loaded.width() == 6 && loaded.height() == 4, "LoadImageFromMemory size");
   expectColor(getImageColor(loaded, 5, 3), RED, "LoadImageFromMemory pixels");

@@ -39,7 +39,6 @@ import {
   Vector4,
   VrDeviceInfo,
   VrStereoConfig,
-  attachAudioMixedProcessor,
   genImageColor,
   genMeshCube,
   getFontDefault,
@@ -50,12 +49,17 @@ import {
   loadMusicStreamFromMemory,
   loadSoundFromWave,
   loadWaveFromMemory,
-  setLoadFileDataCallback,
-  setTraceLogCallback,
   textAppend,
   textCopy,
   textFormat,
 } from "../../raylib";
+//km:if !(js && wasm)
+import {
+  attachAudioMixedProcessor,
+  setLoadFileDataCallback,
+  setTraceLogCallback,
+} from "../../raylib";
+//km:endif
 import { expect, expectText, rec, throwsRaylibError, v2, v3 } from "./check";
 import { makeWAV } from "./waves";
 import go fmt from "fmt";
@@ -187,14 +191,7 @@ export function checkStructText(): void {
   expectFormats(image, "Image(closed)", "a closed Image");
   expectFormats(AnimatedImage { image: image, frames: 3 }, "AnimatedImage{image: Image(closed), frames: 3}", "AnimatedImage with a closed image");
 
-  let files = setLoadFileDataCallback((fileName: bstring) => { return []; });
-  expectFormats(files, "FileCallback{error: null}", "FileCallback");
-  files.close();
-  expectFormats(files, "FileCallback(closed)", "a closed FileCallback");
-  let logs = setTraceLogCallback((level, text) => {});
-  expectFormats(logs, "TraceLogCallback{error: null}", "TraceLogCallback");
-  logs.close();
-  expectFormats(logs, "TraceLogCallback(closed)", "a closed TraceLogCallback");
+  checkCallbackText();
   expectFormats(new RaylibError("DrawText: no window"), "DrawText: no window", "RaylibError shows its message");
 }
 
@@ -242,9 +239,33 @@ export function checkAudioText(): Result<void> {
   stream.close();
   expectFormats(stream, "AudioStream(closed)", "a closed AudioStream");
 
+  checkAudioCallbackText();
+  return ok();
+}
+
+//km:if js && wasm
+// Browser builds have no callbacks.
+function checkCallbackText(): void {
+}
+
+function checkAudioCallbackText(): void {
+}
+//km:else
+function checkCallbackText(): void {
+  let files = setLoadFileDataCallback((fileName: bstring) => { return []; });
+  expectFormats(files, "FileCallback{error: null}", "FileCallback");
+  files.close();
+  expectFormats(files, "FileCallback(closed)", "a closed FileCallback");
+  let logs = setTraceLogCallback((level, text) => {});
+  expectFormats(logs, "TraceLogCallback{error: null}", "TraceLogCallback");
+  logs.close();
+  expectFormats(logs, "TraceLogCallback(closed)", "a closed TraceLogCallback");
+}
+
+function checkAudioCallbackText(): void {
   let processor = attachAudioMixedProcessor((samples: float32[]) => {});
   expectFormats(processor, "AudioCallback{error: null}", "AudioCallback");
   processor.close();
   expectFormats(processor, "AudioCallback(closed)", "a closed AudioCallback");
-  return ok();
 }
+//km:endif

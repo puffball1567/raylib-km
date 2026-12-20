@@ -52,11 +52,12 @@ for each.
 | Linux (X11), x86-64 | Build, and the test suite without a window | The API tests in a real OpenGL window, rendered by Mesa's software rasterizer |
 | Windows, x86-64 | Build, and the test suite without a window | None |
 | macOS, arm64 | Build, and the test suite without a window | None |
-| Web | Build | A check program in headless Chrome |
+| Web | Build | The API tests in headless Chrome, rendered by its software rasterizer |
 
 The test suite without a window uses raylib's memory framebuffer and software
-renderer. Browser builds provide 296 functions of `raylib.h`, raymath and
-rcamera; see [Web](docs/web.md).
+renderer. Browser builds provide everything except callbacks: 750 of the 760
+functions of `raylib.h` and `rlgl.h`, and all of raymath and rcamera; see
+[Web](docs/web.md).
 
 ## Documentation
 
@@ -92,9 +93,9 @@ function, the public API with raylib's memory framebuffer and software
 renderer, the arguments passed to raylib, the results of raymath and rcamera
 against raylib's C functions, and a browser build.
 `scripts/test_desktop.sh` runs the public API tests in a hidden real window
-with OpenGL and silent audio; it needs a display. `scripts/test_web.sh` runs a
-check program on the desktop and in headless Chrome and compares the
-results; it needs Emscripten and Chrome. The browser checks need Go 1.24 or
+with OpenGL and silent audio; it needs a display. `scripts/test_web.sh` runs the
+public API tests in headless Chrome, and compares the results of a check
+program with the desktop's; it needs Emscripten and Chrome. The browser checks need Go 1.24 or
 later.
 
 `scripts/pong_gif.sh` regenerates the Pong animation above

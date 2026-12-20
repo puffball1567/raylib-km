@@ -92,7 +92,7 @@ import {
   updateMeshBuffer,
   textFormat,
 } from "../../raylib";
-import { describeColor, expect, expectInt, expectText, rec, v2, v3 } from "./check";
+import { browser, describeColor, expect, expectInt, expectText, rec, v2, v3 } from "./check";
 import go math from "math";
 import go filepath from "path/filepath";
 import go strings from "strings";
@@ -145,8 +145,11 @@ export function checkGpu(directory: bstring): Result<void> {
   checkCubemap()?;
   checkValidity();
   checkMeshBuffer();
-  checkMonitors();
-  checkWindow();
+  // raylib has no monitor, window handle or key name information in browsers.
+  if (!browser()) {
+    checkMonitors();
+    checkWindow();
+  }
   return ok();
 }
 
@@ -325,6 +328,27 @@ function checkWindow(): void {
 // A fragment shader whose output is chosen by the uniform mode, so that each
 // kind of uniform decides the color of a drawn rectangle. raylib's default
 // vertex shader is used.
+//km:if js && wasm
+// GLSL ES 1.00 has no unsigned integers.
+const FRAGMENT = strings.Join([
+  "#version 100",
+  "precision mediump float;",
+  "varying vec2 fragTexCoord;",
+  "varying vec4 fragColor;",
+  "uniform int mode;",
+  "uniform vec4 tint;",
+  "uniform float levels[3];",
+  "uniform mat4 transform;",
+  "uniform sampler2D extra;",
+  "void main() {",
+  "    if (mode == 0) gl_FragColor = tint;",
+  "    else if (mode == 1) gl_FragColor = vec4(levels[0], levels[1], levels[2], 1.0);",
+  "    else if (mode == 2) gl_FragColor = vec4(transform[3].xyz, 1.0);",
+  "    else gl_FragColor = texture2D(extra, vec2(0.5));",
+  "}",
+  "",
+], "\n");
+//km:else
 const FRAGMENT = strings.Join([
   "#version 330",
   "in vec2 fragTexCoord;",
@@ -345,6 +369,7 @@ const FRAGMENT = strings.Join([
   "}",
   "",
 ], "\n");
+//km:endif
 
 // Draws a rectangle with the shader in the given mode and returns the color
 // at its center. setup runs after BeginShaderMode.
@@ -400,9 +425,11 @@ function checkShaders(directory: bstring): Result<void> {
   color = shaded(shader, 3, () => { setShaderValueTexture(shader, getShaderLocation(shader, "extra"), texture); });
   expect(color == BLUE, "SetShaderValueTexture binds the texture: got " + describeColor(color));
 
-  setShaderValueUint(shader, getShaderLocation(shader, "level"), [uint32(128)], ShaderUniformDataType.Uint);
-  color = shaded(shader, 4, () => {});
-  expect(near(color, 128, 0, 0), "SetShaderValueUint sets an unsigned integer: got " + describeColor(color));
+  if (!browser()) {
+    setShaderValueUint(shader, getShaderLocation(shader, "level"), [uint32(128)], ShaderUniformDataType.Uint);
+    color = shaded(shader, 4, () => {});
+    expect(near(color, 128, 0, 0), "SetShaderValueUint sets an unsigned integer: got " + describeColor(color));
+  }
 
   unloadShader(shader);
   expectText(textFormat("%v", shader), "Shader(closed)", "a closed Shader as text");

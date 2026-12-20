@@ -11,10 +11,6 @@ import {
   loadFileText,
   loadImage,
   saveFileData,
-  setLoadFileDataCallback,
-  setLoadFileTextCallback,
-  setSaveFileDataCallback,
-  setSaveFileTextCallback,
   directoryExists,
   fileCopy,
   fileExists,
@@ -42,6 +38,14 @@ import {
   makeDirectory,
   saveFileText,
 } from "../../raylib";
+//km:if !(js && wasm)
+import {
+  setLoadFileDataCallback,
+  setLoadFileTextCallback,
+  setSaveFileDataCallback,
+  setSaveFileTextCallback,
+} from "../../raylib";
+//km:endif
 import { expect, expectInt, expectText, throwsRaylibError } from "./check";
 import go filepath from "path/filepath";
 import go runtime from "runtime";
@@ -120,6 +124,12 @@ export function checkFiles(directory: bstring): void {
   expectInt(int64(changeDirectory(previous)), 0, "ChangeDirectory back");
 }
 
+//km:if js && wasm
+// Browser builds have no callbacks.
+export function checkFileCallbacks(directory: bstring): Result<void> {
+  return ok();
+}
+//km:else
 // File access callbacks: assets served from memory, writes captured in
 // memory, and raylib's own file access after close().
 export function checkFileCallbacks(directory: bstring): Result<void> {
@@ -192,3 +202,4 @@ export function checkFileCallbacks(directory: bstring): Result<void> {
   expect(saveFileText(filepath.Join(directory, "after.txt"), "after") && fileExists(filepath.Join(directory, "after.txt")), "close() restores writing to the file system");
   return ok();
 }
+//km:endif

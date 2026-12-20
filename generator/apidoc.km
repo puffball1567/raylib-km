@@ -68,8 +68,8 @@ function readDecls(source: bstring): Decl[] {
   let decls: Decl[] = [];
   let comment: bstring[] = [];
   let index = 0;
-  // The browser branch declares the same functions again; the reference
-  // documents the desktop declarations.
+  // A browser branch declares some functions again; the reference documents
+  // the desktop declarations.
   let browser = false;
   while (index < len(lines)) {
     const line = lines[index];
@@ -333,7 +333,7 @@ export function emitRlglDocs(source: bstring, header: bstring): bstring {
   pageHeader(out, "rlgl");
   out.line("raylib's OpenGL abstraction layer, `rlgl.h`. Import the functions and");
   out.line("constants from `raylib-km/rlgl`; they keep rlgl's names. See");
-  out.line("[rlgl](../guide.md#rlgl). The module is not available in browser builds.");
+  out.line("[rlgl](../guide.md#rlgl).");
   out.line("");
   let listed = makeMap[bstring, boolean]();
   let section: bstring = "";

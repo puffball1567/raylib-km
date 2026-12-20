@@ -258,7 +258,8 @@ OpenGL as they are, like vertex counts and offsets. OpenGL reports mistakes in
 them as errors, which `rlCheckErrors` logs. `rlglInit`, `rlglClose`,
 `rlLoadExtensions` and `rlGetProcAddress` are not exposed: `initWindow` and
 `closeWindow` set rlgl up and close it. The [coverage table](coverage.md#rlgl-functions)
-lists every function. The module is not available in browser builds yet.
+lists every function. Browser builds use OpenGL ES 2.0, where rlgl leaves out
+what it lacks, such as compute shaders.
 
 ## Audio effects and capture
 

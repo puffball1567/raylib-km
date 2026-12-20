@@ -10,11 +10,25 @@ import go strings from "strings";
 let failures = 0;
 
 // Reports whether the tests run in a real window with OpenGL
-// (scripts/test_desktop.sh) rather than on the memory platform with the
+// (scripts/test_desktop.sh) or in a browser rather than on the memory platform with the
 // software renderer.
+//km:if js && wasm
+export function realWindow(): boolean {
+  return true;
+}
+
+export function browser(): boolean {
+  return true;
+}
+//km:else
 export function realWindow(): boolean {
   return os.Getenv("RAYLIB_KM_REAL_WINDOW") == "1";
 }
+
+export function browser(): boolean {
+  return false;
+}
+//km:endif
 
 export function failureCount(): int {
   return failures;
