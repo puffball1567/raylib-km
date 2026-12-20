@@ -1,0 +1,149 @@
+// Runtime of the browser FFI. The generator places this file in ffi_web.km,
+// before the generated functions.
+
+// An error status returned by the checked shim.
+struct StatusError {
+  public name: bstring;
+  public code: int32;
+
+  public function Error(): bstring {
+    return fmt.Sprintf("C FFI %s failed with status %d", this.name, this.code);
+  }
+}
+
+// Status codes of the checked shim, from ffi/rkm_shim.h.
+const STATUS_WRONG_THREAD: int32 = 10;
+const STATUS_INVALID_RESOURCE: int32 = 11;
+const STATUS_INVALID_ARGUMENT: int32 = 12;
+const STATUS_OUT_OF_MEMORY: int32 = 13;
+const STATUS_NO_WINDOW: int32 = 14;
+const STATUS_WINDOW_ALREADY_OPEN: int32 = 15;
+const STATUS_INIT_FAILED: int32 = 16;
+const STATUS_LOAD_FAILED: int32 = 17;
+const STATUS_NO_AUDIO_DEVICE: int32 = 18;
+const STATUS_AUDIO_ALREADY_OPEN: int32 = 19;
+
+// The same messages as ffi/status.go.
+function reason(status: int32): bstring {
+  switch (status) {
+    case STATUS_WRONG_THREAD {
+      return "raylib must be called from the main goroutine";
+    }
+    case STATUS_INVALID_RESOURCE {
+      return "the resource has been released or does not belong to this call";
+    }
+    case STATUS_INVALID_ARGUMENT {
+      return "an argument is outside the accepted range";
+    }
+    case STATUS_OUT_OF_MEMORY {
+      return "memory could not be allocated";
+    }
+    case STATUS_NO_WINDOW {
+      return "the window has not been initialized";
+    }
+    case STATUS_WINDOW_ALREADY_OPEN {
+      return "a window is already open";
+    }
+    case STATUS_INIT_FAILED {
+      return "the window, graphics context or audio device could not be created";
+    }
+    case STATUS_LOAD_FAILED {
+      return "the resource could not be loaded";
+    }
+    case STATUS_NO_AUDIO_DEVICE {
+      return "the audio device has not been initialized";
+    }
+    case STATUS_AUDIO_ALREADY_OPEN {
+      return "the audio device is already initialized";
+    }
+  }
+  return "unknown status " + fmt.Sprint(status);
+}
+
+// A message for an error returned by this module, as in ffi/status.go.
+function describe(err: error): bstring {
+  const [status, found] = err as? StatusError;
+  if (!found) {
+    return err.Error();
+  }
+  // rlgl's functions start with a lowercase rl.
+  let name = status.name;
+  if (strings.HasPrefix(name, "Rl")) {
+    name = "rl" + name[2:];
+  }
+  return name + ": " + reason(status.code);
+}
+
+const EMBEDDED_NUL = errors.New("C FFI string contains an embedded NUL byte");
+const NULL_TEXT = errors.New("C FFI returned a null string pointer");
+const NULL_DATA = errors.New("C FFI returned a null owned buffer with non-zero length");
+
+// raylib reads text up to the first NUL byte, so text containing one is
+// rejected as in the desktop build.
+function hasNul(text: bstring): boolean {
+  return strings.IndexByte(text, 0) >= 0;
+}
+
+function failure(name: bstring, status: int32): error {
+  if (status == 0) {
+    return nil;
+  }
+  return StatusError { name: name, code: status };
+}
+
+// The JavaScript loader copies each result here. Results are little-endian
+// and laid out as in C.
+const result = new<[64]uint8>();
+
+function readU32(at: int): uint32 {
+  return uint32(result[at]) | uint32(result[at + 1]) << 8 | uint32(result[at + 2]) << 16 | uint32(result[at + 3]) << 24;
+}
+
+function readU64(at: int): uint64 {
+  return uint64(readU32(at)) | uint64(readU32(at + 4)) << 32;
+}
+
+function readF32(at: int): float32 {
+  return math.Float32frombits(readU32(at));
+}
+
+function readF64(at: int): float64 {
+  return math.Float64frombits(readU64(at));
+}
+
+// The address of the first element, or nil for an empty array.
+function first<T>(values: T[]): *T {
+  if (len(values) == 0) {
+    return nil;
+  }
+  return &values[0];
+}
+
+//go:wasmimport raylib_km TakeResult
+function rkmwTakeResult(target: *uint8, size: int32): void
+
+// Copies memory held by raylib's module for the last call, and releases it.
+// The result buffer holds its size and whether the pointer was NULL.
+function takeBytes(name: bstring, status: int32): (byte[], error) {
+  if (status != 0) {
+    return nil, failure(name, status);
+  }
+  const size = int(readU32(0));
+  if (readU32(4) != 0) {
+    if (size != 0) {
+      return nil, NULL_DATA;
+    }
+    return makeSlice[byte](0), nil;
+  }
+  let data = makeSlice[byte](size);
+  rkmwTakeResult(first(data), int32(size));
+  return data, nil;
+}
+
+function takeText(name: bstring, status: int32): (bstring, error) {
+  if (status == 0 && readU32(4) != 0) {
+    return "", NULL_TEXT;
+  }
+  const [data, err] = takeBytes(name, status);
+  return bstring(data), err;
+}

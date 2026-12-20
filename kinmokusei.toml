@@ -1,6 +1,6 @@
 [project]
 name = "raylib-km"
-version = "0.3.1"
+version = "0.4.0"
 go-module = "github.com/puffball1567/raylib-km"
 go-version = "1.23"
 
@@ -16,7 +16,7 @@ license = "Zlib"
 "rlgl" = "rlgl.km"
 
 [go.dependencies]
-"github.com/puffball1567/raylib-km/ffi" = "v0.3.1"
+"github.com/puffball1567/raylib-km/ffi" = "v0.4.0"
 
 [go.replacements]
 "github.com/puffball1567/raylib-km/ffi" = "./ffi"

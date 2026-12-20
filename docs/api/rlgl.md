@@ -4,7 +4,7 @@
 
 raylib's OpenGL abstraction layer, `rlgl.h`. Import the functions and
 constants from `raylib-km/rlgl`; they keep rlgl's names. See
-[rlgl](../guide.md#rlgl). The module is not available in browser builds.
+[rlgl](../guide.md#rlgl).
 
 ## Matrix operations
 

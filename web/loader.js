@@ -3,30 +3,58 @@
 // The program, built by keika for js/wasm, imports its raylib functions from
 // the module raylib_km. This loader provides them by calling raylib-km.wasm,
 // raylib and the checked shim built with Emscripten by scripts/build_web.sh.
-// The two modules have separate memories: text arguments are copied into
-// raylib's memory, and results are copied back into the program's result
-// buffer. The program's code checks the status each function returns.
+// The two modules have separate memories: text and arrays are copied into
+// raylib's memory for a call, and results are copied back into the program's
+// memory. The program's code checks the status each function returns.
 //
 // Usage, with wasm_exec.js from the Go toolchain that built the program
 // loaded first:
 //
 //   import createRaylib from "./raylib-km.mjs";
 //   import { run } from "./loader.js";
-//   await run({ program: "app.wasm", canvas: document.querySelector("canvas"), createRaylib });
+//   await run({
+//     program: "app.wasm",
+//     canvas: document.querySelector("canvas"),
+//     createRaylib,
+//     files: ["assets/player.png"],
+//   });
+//
+// files lists the files the program reads. Each is downloaded from its path
+// relative to the page before the program starts, and has the same path in the
+// program. An object maps paths in the program to URLs instead.
 
 import { RESULT_BUFFER, signatures } from "./signatures.js";
 
-// Functions written by hand in the program's browser branch, with their shim
-// symbols. Their parameters need no conversion, so the shim is called directly.
-const handwritten = {
-  InitWindow: { symbol: "_rkm_InitWindow", signature: "nns" },
-};
+// Downloads the files into raylib's in-memory file system.
+async function loadFiles(raylib, files) {
+  const entries = Array.isArray(files)
+    ? files.map((path) => [path, path.split("/").map(encodeURIComponent).join("/")])
+    : Object.entries(files);
+  await Promise.all(entries.map(async ([path, url]) => {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error("raylib-km: " + url + " could not be downloaded: HTTP status " + response.status);
+    }
+    const data = new Uint8Array(await response.arrayBuffer());
+    const slash = path.lastIndexOf("/");
+    if (slash > 0) {
+      raylib.FS.mkdirTree(path.slice(0, slash));
+    }
+    raylib.FS.writeFile(path, data);
+  }));
+}
 
-export async function run({ program, canvas, createRaylib }) {
+export async function run({ program, canvas, createRaylib, files = [] }) {
+  // raylib finds the canvas by its id.
+  if (canvas.id === "") {
+    canvas.id = "raylib-km-canvas";
+  }
   const raylib = await createRaylib({ canvas });
+  await loadFiles(raylib, files);
   // The shim accepts calls only from the thread it is bound to. A browser
   // program has one thread.
   raylib._rkm_thread_bind();
+  raylib._rkm_files_install();
   const result = raylib._malloc(RESULT_BUFFER);
   if (result === 0) {
     throw new Error("raylib-km: the result buffer could not be allocated");
@@ -35,36 +63,47 @@ export async function run({ program, canvas, createRaylib }) {
   let memory = null;
   // Views are created for each call: either memory can grow and replace its
   // buffer.
-  const programBytes = (offset, length) => new Uint8Array(memory.buffer, offset >>> 0, length);
+  const programBytes = (offset, length) => new Uint8Array(memory.buffer, offset >>> 0, length >>> 0);
 
-  const bind = (symbol, signature) => {
-    const call = raylib[symbol];
+  const bind = (name, signature) => {
+    const call = raylib["_rkmw_" + name];
     if (typeof call !== "function") {
-      throw new Error("raylib-km: raylib-km.wasm does not export " + symbol);
+      throw new Error("raylib-km: raylib-km.wasm does not export " + name);
+    }
+    if (!/[^n]/.test(signature)) {
+      return call;
     }
     return (...args) => {
       const values = [];
-      const texts = [];
+      const copies = [];
       let target = -1;
       let next = 0;
       try {
         for (const letter of signature) {
           if (letter === "n") {
             values.push(args[next++]);
-          } else if (letter === "s") {
-            const offset = args[next++];
-            const length = args[next++];
-            const text = raylib._malloc(length + 1);
-            if (text === 0) {
-              throw new Error("raylib-km: text could not be copied to raylib");
-            }
-            texts.push(text);
-            raylib.HEAPU8.set(programBytes(offset, length), text);
-            raylib.HEAPU8[text + length] = 0;
-            values.push(text);
-          } else {
+          } else if (letter === "r") {
             target = args[next++];
             values.push(result);
+          } else {
+            const offset = args[next++];
+            const size = args[next++] >>> 0;
+            const isText = letter === "s";
+            let copy = 0;
+            if (isText || size > 0) {
+              copy = raylib._malloc(isText ? size + 1 : size);
+              if (copy === 0) {
+                throw new Error("raylib-km: " + name + ": an argument could not be copied to raylib");
+              }
+              copies.push(copy);
+              raylib.HEAPU8.set(programBytes(offset, size), copy);
+            }
+            values.push(copy);
+            if (isText) {
+              raylib.HEAPU8[copy + size] = 0;
+            } else {
+              values.push(size);
+            }
           }
         }
         const status = call(...values);
@@ -73,8 +112,8 @@ export async function run({ program, canvas, createRaylib }) {
         }
         return status;
       } finally {
-        for (const text of texts) {
-          raylib._free(text);
+        for (const copy of copies) {
+          raylib._free(copy);
         }
       }
     };
@@ -82,11 +121,17 @@ export async function run({ program, canvas, createRaylib }) {
 
   const imports = {};
   for (const [name, signature] of Object.entries(signatures)) {
-    imports[name] = bind("_rkmw_" + name, signature);
+    imports[name] = bind(name, signature);
   }
-  for (const [name, { symbol, signature }] of Object.entries(handwritten)) {
-    imports[name] = bind(symbol, signature);
-  }
+  // Copies the text or array result of the last call to the program, which has
+  // allocated memory of its size, and releases it.
+  imports.TakeResult = (target, size) => {
+    const data = raylib._rkmw_held_data();
+    if (size !== 0) {
+      programBytes(target, size).set(raylib.HEAPU8.subarray(data, data + (size >>> 0)));
+    }
+    raylib._rkmw_held_release();
+  };
 
   const go = new Go();
   go.importObject.raylib_km = imports;

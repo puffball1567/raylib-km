@@ -6,8 +6,9 @@
 // generator/handwritten_manifest.json, and tests/verified.txt, and writes
 // raylib.km, ffi/manifest.json, ffi/rkm_api.h, ffi/rkm_api.c,
 // ffi/generated_boundary_test.go, docs/coverage.md, the API reference in
-// docs/api/, and the browser files web/rkm_web.c and web/signatures.js. Also
-// reads generator/handwritten_web.km. From raylib's raymath.h and rcamera.h it
+// docs/api/, and the browser files ffi_web.km, web/rkm_web.c and
+// web/signatures.js. Also reads generator/handwritten_callbacks.km,
+// generator/handwritten_web.km and generator/handwritten_ffi_web.km. From raylib's raymath.h and rcamera.h it
 // writes tests/raymath/reference_cases.h and tests/raymath/cases.km, and from
 // raymath.km and rcamera.km their pages in docs/api/. Run
 // `keika ffi generate` in ffi/ afterwards.
@@ -15,11 +16,11 @@
 import { emitApiDocs, emitRaymathDocs, emitRcameraDocs, emitRlglDocs } from "./apidoc";
 import { emitSpyHeader } from "./spy";
 import { loadApi } from "./api";
-import { ManifestFunction, Verified, emitCoverage, emitKinmokusei, emitManifest, emitShimHeader, emitShimSource, emitSmokeTest } from "./emit";
+import { ManifestFunction, Verified, emitCoverage, emitKinmokusei, emitManifest, emitShimHeader, emitShimSource, emitSmokeTest, manifestFunctions } from "./emit";
 import { emitMathCases, headerFunctions } from "./math";
 import { Model, Status } from "./model";
 import { emitRlgl, emitRlglCases, rlglFunctions } from "./rlgl";
-import { WEB_HANDWRITTEN, emitWebKinmokusei, emitWebShim, emitWebSignatures, webBindings } from "./web";
+import { WEB_HANDWRITTEN, browserFunctions, emitWebFfi, emitWebShim, emitWebSignatures } from "./web";
 import go json from "encoding/json";
 import go errors from "errors";
 import go fmt from "fmt";
@@ -121,28 +122,26 @@ function run(project: bstring): Result<void> {
     }
   }
   const handwrittenWeb = os.ReadFile(filepath.Join(project, "generator", "handwritten_web.km"))?;
-  const web = emitWebKinmokusei(model, bstring(handwrittenWeb));
-  const source = emitKinmokusei(model, bstring(handwrittenSource), web)?;
+  const callbackSource = os.ReadFile(filepath.Join(project, "generator", "handwritten_callbacks.km"))?;
+  const source = emitKinmokusei(model, bstring(handwrittenSource), bstring(callbackSource), bstring(handwrittenWeb), WEB_HANDWRITTEN)?;
+  const entries = manifestFunctions(model, handwrittenManifest);
+  const handwrittenFfi = os.ReadFile(filepath.Join(project, "generator", "handwritten_ffi_web.km"))?;
+  const webFfi = emitWebFfi(model, entries, bstring(handwrittenFfi))?;
 
   write(project, "raylib.km", source)?;
+  write(project, "ffi_web.km", webFfi)?;
   const handwrittenRlgl = os.ReadFile(filepath.Join(project, "generator", "handwritten_rlgl.km"))?;
   const rlglSource = emitRlgl(model, rlglHeader, bstring(handwrittenRlgl))?;
   write(project, "rlgl.km", rlglSource)?;
   const rlglCases = emitRlglCases(model)?;
   write(project, "tests/spy/rlgl_cases.km", rlglCases)?;
   const handwrittenCallbacks = readHandwrittenCallbacks(filepath.Join(project, "generator", "handwritten_callbacks.json"))?;
-  write(project, "ffi/manifest.json", emitManifest(model, handwrittenManifest, handwrittenCallbacks))?;
+  write(project, "ffi/manifest.json", emitManifest(model, entries, handwrittenCallbacks))?;
   write(project, "ffi/rkm_api.h", emitShimHeader(model))?;
   write(project, "ffi/rkm_api.c", emitShimSource(model))?;
   const spyHeader = emitSpyHeader(api)?;
   write(project, "ffi/rkm_spy.h", spyHeader)?;
-  let browser = makeMap[bstring, boolean]();
-  for (const binding of webBindings(model)) {
-    browser[binding.definition.name] = true;
-  }
-  for (const name of WEB_HANDWRITTEN) {
-    browser[name] = true;
-  }
+  const browser = browserFunctions(model, bstring(callbackSource));
   write(project, "docs/coverage.md", emitCoverage(model, verified, verifiedDesktop, browser))?;
   const header = os.ReadFile(filepath.Join(project, "ffi", "raylib", "src", "raylib.h"))?;
   const apiPages = emitApiDocs(model, source, bstring(header))?;
@@ -163,8 +162,8 @@ function run(project: bstring): Result<void> {
   const cases = emitMathCases(raymath, rcamera)?;
   write(project, "tests/raymath/reference_cases.h", cases.c)?;
   write(project, "tests/raymath/cases.km", cases.km)?;
-  write(project, "web/rkm_web.c", emitWebShim(model))?;
-  write(project, "web/signatures.js", emitWebSignatures(model))?;
+  write(project, "web/rkm_web.c", emitWebShim(model, entries))?;
+  write(project, "web/signatures.js", emitWebSignatures(model, entries))?;
 
   let generated = 0;
   let handwritten = 0;

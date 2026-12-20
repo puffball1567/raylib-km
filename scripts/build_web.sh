@@ -28,15 +28,21 @@ flags=(-O2 -std=gnu99 -Wno-missing-braces -Wno-unused-result -Wno-tautological-c
 sources=(ffi/raylib_rcore.c ffi/raylib_rshapes.c ffi/raylib_rtextures.c
   ffi/raylib_rtext.c ffi/raylib_rmodels.c ffi/raylib_raudio.c
   ffi/rkm_*.c web/rkm_web.c)
+pids=()
 for source in "${sources[@]}"; do
-  emcc "${flags[@]}" -c "$source" -o "$objects/$(basename "${source%.c}").o"
+  emcc "${flags[@]}" -c "$source" -o "$objects/$(basename "${source%.c}").o" &
+  pids+=("$!")
+done
+for pid in "${pids[@]}"; do
+  wait "$pid"
 done
 
 emcc -O2 "$objects"/*.o -o "$out/raylib-km.mjs" \
   -sUSE_GLFW=3 -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createRaylib \
   -sENVIRONMENT=web -sALLOW_MEMORY_GROWTH=1 \
-  -sEXPORTED_FUNCTIONS=_malloc,_free,_rkm_thread_bind,_rkm_InitWindow \
-  -sEXPORTED_RUNTIME_METHODS=HEAPU8
+  -sWASM_BIGINT=1 -sFORCE_FILESYSTEM=1 \
+  -sEXPORTED_FUNCTIONS=_malloc,_free,_rkm_thread_bind,_rkm_files_install \
+  -sEXPORTED_RUNTIME_METHODS=HEAPU8,FS,requestFullscreen
 
 cp web/loader.js web/signatures.js "$out/"
 echo "wrote $out/raylib-km.mjs, raylib-km.wasm, loader.js and signatures.js"

@@ -83,7 +83,7 @@ cp -r tests/spy "$generator_dir/tests/spy"
 cp ffi/shim_test.go "$generator_dir/ffi/"
 "$keika_command" build -o "$test_dir/generator$exe" generator/main.km
 "$test_dir/generator$exe" "$generator_dir" > /dev/null
-for file in raylib.km rlgl.km tests/spy/rlgl_cases.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md web/rkm_web.c web/signatures.js tests/raymath/cases.km tests/raymath/reference_cases.h; do
+for file in raylib.km rlgl.km ffi_web.km tests/spy/rlgl_cases.km ffi/manifest.json ffi/rkm_api.h ffi/rkm_api.c ffi/rkm_spy.h ffi/generated_boundary_test.go docs/coverage.md docs/api/*.md web/rkm_web.c web/signatures.js tests/raymath/cases.km tests/raymath/reference_cases.h; do
   if ! cmp -s "$generator_dir/$file" "$file"; then
     echo "$file is out of date; run the generator (see generator/main.km)" >&2
     exit 1
@@ -99,9 +99,10 @@ done
 echo "== Package modules"
 # Each module besides the entry must be exported, or applications cannot
 # import it; the tests import the modules by relative paths instead.
+# ffi_web.km is internal to the package.
 for module in *.km; do
   name=${module%.km}
-  if [ "$module" != raylib.km ] && ! grep -q "^\"$name\" = \"$module\"$" kinmokusei.toml; then
+  if [ "$module" != raylib.km ] && [ "$module" != ffi_web.km ] && ! grep -q "^\"$name\" = \"$module\"$" kinmokusei.toml; then
     echo "kinmokusei.toml does not export $module" >&2
     exit 1
   fi
@@ -135,10 +136,11 @@ done
 rm -rf "$snippet_dir"
 
 echo "== Browser build"
-# The browser branch of raylib.km, built for js/wasm. scripts/test_web.sh runs
-# the program in a browser; that needs Emscripten and Chrome and is not run
-# here.
+# The browser branches of raylib.km and rlgl.km, built for js/wasm.
+# scripts/test_web.sh runs the programs in a browser; that needs Emscripten
+# and Chrome and is not run here.
 scripts/web_app.sh "$test_dir/web-app" tests/web/main.km
+scripts/web_app.sh "$test_dir/web-api" tests/api/main.km
 
 echo "== Generated FFI matches the manifest"
 mkdir "$test_dir/ffi"
@@ -181,7 +183,7 @@ run_memory_program() {
     echo
     echo "go 1.23"
     echo
-    echo "require github.com/puffball1567/raylib-km/ffi v0.3.1"
+    echo "require github.com/puffball1567/raylib-km/ffi v0.4.0"
     echo
     echo "replace github.com/puffball1567/raylib-km/ffi => $(native_path "$project_dir/ffi")"
   } > "$program_dir/go.mod"

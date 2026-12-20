@@ -28,6 +28,9 @@ import { checkRenderTextures, checkTextureFiles, checkTextureUpdates } from "./t
 import { checkScene } from "./scene";
 import { checkEnumText, checkResourceText, checkStructText, checkTextFunctions } from "./strings";
 import { checkWaves } from "./waves";
+//km:if js && wasm
+import { makeDirectory } from "../../raylib";
+//km:endif
 import go fmt from "fmt";
 import go os from "os";
 
@@ -95,14 +98,35 @@ function run(directory: bstring): Result<void> {
   return ok();
 }
 
-function main(): void {
-  const [directory, tempErr] = os.MkdirTemp("", "raylib-km-api-");
-  if (tempErr != nil) {
-    fmt.Println("FAIL:", tempErr);
+//km:if js && wasm
+// A directory of raylib's in-memory file system.
+function workDirectory(): bstring {
+  const directory: bstring = "/raylib-km-api";
+  makeDirectory(directory);
+  return directory;
+}
+
+function removeDirectory(directory: bstring): void {
+}
+//km:else
+function workDirectory(): bstring {
+  const [directory, err] = os.MkdirTemp("", "raylib-km-api-");
+  if (err != nil) {
+    fmt.Println("FAIL:", err);
     os.Exit(1);
   }
-  const [err] = run(directory);
+  return directory;
+}
+
+function removeDirectory(directory: bstring): void {
   const _ = os.RemoveAll(directory);
+}
+//km:endif
+
+function main(): void {
+  const directory = workDirectory();
+  const [err] = run(directory);
+  removeDirectory(directory);
   if (err != nil) {
     fmt.Println("FAIL:", err);
     os.Exit(1);

@@ -2,7 +2,8 @@
 # Builds a program that uses this working tree's raylib-km for the browser,
 # as an application depending on raylib-km does. The program imports the
 # package as "raylib-km"; imports of "../../raylib" and the package's other
-# modules, as in tests/, are rewritten to it.
+# modules, as in tests/, are rewritten to it. The other .km files in the
+# program's directory are copied with it.
 #
 # Usage: scripts/web_app.sh <new-directory> <program.km>
 #
@@ -40,7 +41,12 @@ goos = "js"
 goarch = "wasm"
 cgo = "disabled"
 EOF
-sed -e 's#from "../../raylib"#from "raylib-km"#' -e 's#from "../../\([a-z]*\)"#from "raylib-km/\1"#' "$program" > "$app_dir/main.km"
+for source in "$(dirname "$program")"/*.km; do
+  sed -e 's#from "../../raylib"#from "raylib-km"#' -e 's#from "../../\([a-z]*\)"#from "raylib-km/\1"#' "$source" > "$app_dir/$(basename "$source")"
+done
+if [ "$(basename "$program")" != main.km ]; then
+  mv "$app_dir/$(basename "$program")" "$app_dir/main.km"
+fi
 cd "$app_dir"
 "$keika_command" deps lock > /dev/null
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$project_dir/kinmokusei.toml")

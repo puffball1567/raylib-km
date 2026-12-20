@@ -5,7 +5,7 @@
 // API is the separate module rlgl.km.
 
 import { FunctionDef, Param } from "./api";
-import { Writer, comment, emitArrayConversion, emitConversions, emitFunction, rlglBindings } from "./emit";
+import { Writer, comment, emitArrayConversion, emitConversions, emitFfiImports, emitFunction, rlglBindings } from "./emit";
 import { Binding, Kind, Model } from "./model";
 import go errors from "errors";
 import go strconv from "strconv";
@@ -158,11 +158,8 @@ export function emitRlgl(model: Model, header: bstring, handwritten: bstring): R
   out.line("// goroutine, and arguments that would make rlgl access memory out of bounds");
   out.line("// throw RaylibError. IDs of OpenGL objects and vertex ranges are passed to");
   out.line("// OpenGL as they are; OpenGL reports errors in them through rlCheckErrors.");
-  out.line("//");
-  out.line("// The module is not available in browser builds.");
   out.line("");
-  out.line("//km:if !(js && wasm)");
-  out.line("import go ffi from \"github.com/puffball1567/raylib-km/ffi\";");
+  emitFfiImports(out, ["Matrix"]);
   out.line("import {");
   for (const name of ["BlendMode", "Matrix", "PixelFormat", "RaylibError", "ShaderAttributeDataType", "ShaderUniformDataType"]) {
     out.line("  " + name + ",");
@@ -176,10 +173,16 @@ export function emitRlgl(model: Model, header: bstring, handwritten: bstring): R
   out.line("    throw new RaylibError(ffi.Describe(err));");
   out.line("  }");
   out.line("}");
+  out.line("");
   for (const pod of model.pods) {
     if (pod.name == "Matrix") {
-      emitConversions(out, pod);
-      emitArrayConversion(out, pod.name);
+      out.line("//km:if js && wasm");
+      emitConversions(out, pod, "Ffi");
+      emitArrayConversion(out, pod.name, "Ffi");
+      out.line("//km:else");
+      emitConversions(out, pod, "ffi.");
+      emitArrayConversion(out, pod.name, "ffi.");
+      out.line("//km:endif");
     }
   }
   out.line("");
@@ -197,7 +200,6 @@ export function emitRlgl(model: Model, header: bstring, handwritten: bstring): R
   }
   out.line("");
   out.line(strings.TrimRight(handwritten, "\n"));
-  out.line("//km:endif");
   return ok(out.text());
 }
 

@@ -66,10 +66,10 @@ import {
   uploadMesh,
   updateModelAnimationEx,
   textFormat,
+  loadFileData,
 } from "../../raylib";
-import { colorNear, expect, expectInt, expectNear, expectText, throwsRaylibError, v3 } from "./check";
+import { browser, colorNear, expect, expectInt, expectNear, expectText, throwsRaylibError, v3 } from "./check";
 import go math from "math";
-import go os from "os";
 import go filepath from "path/filepath";
 import go strings from "strings";
 
@@ -237,7 +237,7 @@ export function checkModels(directory: bstring): Result<void> {
   huge.close();
   const codePath = filepath.Join(directory, "cube.h");
   expect(exportMeshAsCode(mesh, codePath), "ExportMeshAsCode writes a header");
-  const [code, codeErr] = os.ReadFile(codePath);
+  const [code, codeErr] = loadFileData(codePath);
   expect(codeErr == nil && strings.Contains(bstring(code), "#define CUBE_VERTEX_COUNT    24"), "ExportMeshAsCode writes the vertex count");
   // 1.5 million vertices, each written as three "65000.500f, " and three
   // "0.000f, ", take more than the 64 MB that raylib's buffer holds.
@@ -281,7 +281,8 @@ export function checkModels(directory: bstring): Result<void> {
   image.close();
   image = render3D(() => { drawModelWires(model, v3(0, 0, 0), 1, MAROON); });
   expect(colorNear(image, int32(corner.x), int32(corner.y), 2, MAROON), "DrawModelWires draws the edges");
-  expect(getImageColor(image, 160, 120) == BLACK, "DrawModelWires leaves the faces empty");
+  // OpenGL ES has no wireframe mode; raylib draws filled triangles there.
+  expect(browser() || getImageColor(image, 160, 120) == BLACK, "DrawModelWires leaves the faces empty");
   image.close();
   image = render3D(() => { drawModelWiresEx(model, v3(0, 0, 0), v3(0, 1, 0), 0, v3(1, 1, 1), MAROON); });
   expect(colorNear(image, int32(corner.x), int32(corner.y), 2, MAROON), "DrawModelWiresEx draws the edges");
