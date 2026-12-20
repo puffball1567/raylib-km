@@ -5,8 +5,8 @@ change: the [tutorial's](tutorial.md) game, for example, builds for the
 browser as it is. In a browser build, raylib draws with WebGL into a canvas on
 the page.
 
-Browser builds are new, and not every function is available yet; see
-[Available functions](#available-functions).
+Nearly every function is available, including images, fonts, sound, shaders,
+3D models and rlgl; see [Available functions](#available-functions).
 
 ## Requirements
 
@@ -28,7 +28,7 @@ The page loads two WebAssembly modules:
   Emscripten.
 
 `loader.js` connects them. It gives the program the raylib functions it
-imports and copies text and results between the two modules' memories.
+imports and copies text, arrays and results between the two modules' memories.
 `wasm_exec.js`, from the Go toolchain, runs the program.
 
 ## 1. Build the program
@@ -99,6 +99,32 @@ await run({ program: "./app.wasm", canvas: document.querySelector("#canvas"), cr
 
 `initWindow` sizes the canvas. raylib receives the page's keyboard input.
 
+### Files
+
+List the files that the program loads, such as images, fonts and sounds, in
+`files`, and copy them into the same directory:
+
+```js
+await run({
+  program: "./app.wasm",
+  canvas: document.querySelector("#canvas"),
+  createRaylib,
+  files: ["assets/player.png", "assets/jump.wav"],
+});
+```
+
+The loader downloads them before it starts the program, which then loads them
+by the same paths as on the desktop, as in `loadTexture("assets/player.png")`.
+To download a file from another address, pass an object of paths and URLs:
+`files: { "assets/player.png": "https://example.com/player.png" }`.
+
+The files are in memory. raylib's functions also write files there, such as
+`saveFileData`, but the page loses them when it is closed or reloaded.
+Kinmokusei and Go functions such as `os.ReadFile` do not see these files; use
+raylib's `loadFileData` and `loadFileText`.
+
+### Serving the page
+
 Browsers do not load JavaScript modules from a page opened as a file, so
 open the page through a web server. For local testing:
 
@@ -119,29 +145,47 @@ on any static host, such as GitHub Pages.
   refresh rate. `setTargetFPS` has no effect. Use `getFrameTime` for
   movement, as the tutorial does, so that speed does not depend on the frame
   rate.
+- **Sound.** The page is silent until the user clicks or taps it; a key press
+  is not enough. Start a game that uses sound with a click.
+- **Shaders.** Browsers use OpenGL ES 2.0, so a program's own shaders must be
+  written in GLSL ES 1.00 (`#version 100`). It has no unsigned integers, so
+  `setShaderValueUint` has no effect. Choose the source with
+  `//km:if js && wasm`. `drawModelWires` draws filled triangles.
+- **Window.** With `ConfigFlags.WindowResizable`, the canvas takes the size
+  of the page. Window position, icons, monitor details, `getWindowHandle` and
+  `getKeyName` have no meaning or no support in raylib's browser platform:
+  they do nothing or return empty values.
+- **Pointer and fullscreen.** `disableCursor`, `toggleFullscreen` and
+  `toggleBorderlessWindowed` need a recent click or key press, as browsers
+  require.
+- **Clipboard.** The browser reads the clipboard in the background, and may
+  ask the user. `getClipboardText` returns the text of an earlier call's
+  request, so the first call returns empty text.
 - **Errors.** Incorrect use throws `RaylibError` with the same message as on
   the desktop.
 
 ## Available functions
 
-296 functions are available in browser builds: those whose arguments and
-results are numbers, text arguments and plain structs such as `Vector2`,
-`Rectangle`, `Color` and `Camera2D`. This covers drawing shapes and text,
-2D and 3D cameras, input, collisions, colors and timing. The Browser column of
-[Coverage](coverage.md) lists them.
+750 of the 760 bound functions of `raylib.h` and `rlgl.h` are available in
+browser builds. The Browser column of [Coverage](coverage.md) lists them. All
+of [raymath](api/raymath.md) and [rcamera](api/rcamera.md) is available too;
+these modules run in the program itself.
 
-All of [raymath](api/raymath.md) and [rcamera](api/rcamera.md) is available
-too; these modules run in the program itself. [rlgl](api/rlgl.md) is not
-available yet.
+The functions that install callbacks are not available, because raylib's
+module cannot call the program:
 
-Functions that use resources held by raylib, such as `Image`, `Font`,
-`Sound`, `Music`, `Shader` and `Model`, are not available yet, nor are
-functions with array or callback arguments or text results, and audio.
-Programs cannot load files yet. A browser build that calls an unavailable
-function fails to compile:
+- `setTraceLogCallback`
+- `setLoadFileDataCallback`, `setSaveFileDataCallback`,
+  `setLoadFileTextCallback` and `setSaveFileTextCallback`
+- `setAudioStreamCallback` and its variants for other sample types; use
+  `updateAudioStream` to play generated sound
+- `attachAudioStreamProcessor`, `attachAudioMixedProcessor` and the other
+  audio processors; `setMusicEffects` and `setMasterEffects` are available
+
+A browser build that calls one of them fails to compile:
 
 ```text
-main.km:1:1: module "raylib-km" does not declare "loadImage"
+main.km:1:1: module "raylib-km" does not declare "setTraceLogCallback"
 ```
 
 ## Distributing
@@ -157,9 +201,16 @@ notices:
 
 ## Verification
 
-`scripts/test_web.sh` builds `tests/web/main.km` for the desktop and for the
-browser, runs it in headless Chrome, and checks that both print the same
-results. The program covers text, numbers, nested structs, results from 1
-to 64 bytes (a 4×4 matrix), error messages and the frame loop. CI builds the
-same program for the browser; running it needs Emscripten and Chrome, so
-`scripts/test_web.sh` is run locally.
+`scripts/test_web.sh` makes two checks in headless Chrome:
+
+- The behavior checks of the public API, `tests/api/`, run in the browser.
+  They are the checks that run in a real window on the desktop: images,
+  fonts, sound, textures, shaders, 3D models, files and rlgl, with rendered
+  pixels compared. Checks of callbacks, monitors, the window handle, frame
+  rate limits and pointer locking are left out.
+- `tests/web/main.km` runs on the desktop and in the browser, and both must
+  print the same results. It covers text, numbers, nested structs, arrays,
+  downloaded files, error messages and the frame loop.
+
+CI builds both programs for the browser. Running them needs Emscripten and
+Chrome, so `scripts/test_web.sh` is run locally.

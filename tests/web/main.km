@@ -1,6 +1,7 @@
 // Prints the results of functions that cross the browser backend's boundary
 // in every way: numbers, text, flattened and nested structs, results decoded
-// from the C layout, status errors and the frame loop. scripts/test_web.sh
+// from the C layout, text and array results of any size, handles, files
+// downloaded by the loader, status errors and the frame loop. scripts/test_web.sh
 // runs it on the desktop build and in a browser and compares the output.
 
 import {
@@ -28,22 +29,34 @@ import {
   drawText,
   endDrawing,
   fade,
+  genImageGradientLinear,
   getCameraMatrix,
   getCollisionRec,
   getColor,
+  getFileName,
+  getImageColor,
   getRayCollisionBox,
   getRandomValue,
   getScreenHeight,
   getScreenWidth,
   getWorldToScreen2D,
+  imageResize,
   initWindow,
   isKeyDown,
   isWindowReady,
+  loadFileData,
+  loadFileText,
+  loadImage,
+  loadImageColors,
+  loadTextureFromImage,
+  loadTextLines,
   measureText,
   setRandomSeed,
   setTargetFPS,
   textIsEqual,
   textToInteger,
+  textToUpper,
+  unloadTexture,
   windowShouldClose,
 } from "../../raylib";
 import { quaternionFromEuler, vector3RotateByQuaternion } from "../../raymath";
@@ -66,6 +79,43 @@ function showError(name: bstring, action: () => void): void {
   } catch (err: RaylibError) {
     show(name, err.message);
   }
+}
+
+// Files of tests/web/assets, which the page passes to the loader.
+function showFiles(): void {
+  const [text, textErr] = loadFileText("assets/level 1.txt");
+  show("loadFileText", fmt.Sprintf("%q %v", text, textErr));
+  show("loadTextLines", len(loadTextLines(text)));
+  const [image, imageErr] = loadImage("assets/pixels.png");
+  if (imageErr != nil) {
+    show("loadImage", imageErr);
+    return;
+  }
+  show("loadImage", fmt.Sprintf("%dx%d", image.width(), image.height()));
+  showColor("loadImage pixel", getImageColor(image, 1, 0));
+  image.close();
+  const [_, missing] = loadFileData("assets/missing.bin");
+  show("missing file", missing);
+  show("getFileName", getFileName("assets/level 1.txt"));
+  show("textToUpper", textToUpper("raylib-km"));
+}
+
+// Handles and arrays, including one larger than the modules' first memory
+// page.
+function showImages(): void {
+  const image = genImageGradientLinear(300, 200, 90, RED, BLUE);
+  const colors = loadImageColors(image);
+  show("loadImageColors", len(colors));
+  showColor("last color", colors[len(colors) - 1]);
+  imageResize(image, 20, 10);
+  show("imageResize", image);
+  const [texture, err] = loadTextureFromImage(image);
+  show("loadTextureFromImage", fmt.Sprintf("%dx%d %v", texture.width, texture.height, err));
+  unloadTexture(texture);
+  image.close();
+  showError("closed image", () => {
+    getImageColor(image, 0, 0);
+  });
 }
 
 function main(): void {
@@ -139,6 +189,9 @@ function main(): void {
   show("cameraYaw", fmt.Sprintf("%.4f %.4f %.4f", turned.position.x, turned.position.y, turned.position.z));
   const rotated = vector3RotateByQuaternion(Vector3 { x: 1, y: 2, z: 3 }, quaternionFromEuler(0.1, 0.2, 0.3));
   show("vector3RotateByQuaternion", fmt.Sprintf("%.4f %.4f %.4f", rotated.x, rotated.y, rotated.z));
+
+  showFiles();
+  showImages();
 
   let frames = 0;
   while (frames < 3 && !windowShouldClose()) {

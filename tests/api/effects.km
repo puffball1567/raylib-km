@@ -5,17 +5,7 @@
 
 import {
   AudioEffects,
-  AudioCallback,
   AudioStream,
-  attachAudioMixedProcessor,
-  attachAudioStreamProcessor,
-  attachMusicStreamProcessor,
-  attachSoundStreamProcessor,
-  detachAudioMixedProcessor,
-  detachAudioStreamProcessor,
-  setAudioStreamCallback,
-  setAudioStreamCallbackInt16,
-  setAudioStreamCallbackUint8,
   stopAudioStream,
   stopMusicStream,
   Music,
@@ -52,6 +42,20 @@ import {
   stopSound,
   updateMusicStream,
 } from "../../raylib";
+//km:if !(js && wasm)
+import {
+  AudioCallback,
+  attachAudioMixedProcessor,
+  attachAudioStreamProcessor,
+  attachMusicStreamProcessor,
+  attachSoundStreamProcessor,
+  detachAudioMixedProcessor,
+  detachAudioStreamProcessor,
+  setAudioStreamCallback,
+  setAudioStreamCallbackInt16,
+  setAudioStreamCallbackUint8,
+} from "../../raylib";
+//km:endif
 import { expect, expectNear, throwsRaylibError } from "./check";
 import { makeWAV } from "./waves";
 import go time from "time";
@@ -291,6 +295,12 @@ function streamMean(feed: () => void): float64 {
   return sum / float64(len(samples) / 2);
 }
 
+//km:if js && wasm
+// Browser builds have no callbacks.
+function checkAudioCallbacks(plain: float64): Result<void> {
+  return ok();
+}
+//km:else
 // Stream callbacks fill a stream with a constant, processors halve a
 // constant signal, and a mixed processor sees the final mix. plain is the
 // captured left channel of the constant signal; a full-scale stream at the
@@ -402,3 +412,4 @@ function checkAudioCallbacks(plain: float64): Result<void> {
   expect(throwsRaylibError(() => { const _ = attachMusicStreamProcessor(music, (samples: float32[]) => {}); }), "attachMusicStreamProcessor rejects a closed music stream");
   return ok();
 }
+//km:endif

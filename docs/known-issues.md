@@ -100,3 +100,10 @@ These affect only the memory configuration (`raylib_memory`).
 | The scissor area is flipped vertically | Not corrected |
 | `DrawPoly` draws nothing | Not corrected |
 | Shaders do not run, cubemaps cannot be created, blend modes and texture wrapping are ignored, textures cannot be read back | Not corrected |
+
+## Browser builds
+
+| Issue | raylib-km |
+|---|---|
+| `closeAudioDevice` closes the browser's audio context while it is being suspended, and the browser logs `InvalidStateError: AudioContext is closed` | Harmless; not corrected |
+| `getClipboardText` does not wait for the browser to read the clipboard | Not corrected; see [Web](web.md#differences-from-desktop-builds) |

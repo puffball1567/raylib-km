@@ -54,7 +54,7 @@ import {
   setMouseScale,
   windowShouldClose,
 } from "../../raylib";
-import { expect, expectInt, expectNear, v2 } from "./check";
+import { browser, expect, expectInt, expectNear, v2 } from "./check";
 
 function play(type: AutomationEventType, params: int32[]): void {
   playAutomationEvent(AutomationEvent { frame: 0, type: type, params: params });
@@ -81,6 +81,10 @@ function checkCursor(): void {
   showCursor();
   expect(!isCursorHidden(), "ShowCursor");
   setMousePosition(3, 4);
+  if (browser()) {
+    // A page can lock the pointer only after the user clicks in it.
+    return;
+  }
   disableCursor();
   const center = v2(float32(getScreenWidth() / 2), float32(getScreenHeight() / 2));
   expect(isCursorHidden() && getMousePosition() == center, "DisableCursor hides the cursor at the screen center");
@@ -219,6 +223,10 @@ function checkGestures(): void {
 // Run last: raylib keeps the close request until the window is closed.
 export function checkWindowClose(): void {
   expect(!windowShouldClose(), "WindowShouldClose before a close request");
+  if (browser()) {
+    // A page closes when the user leaves it.
+    return;
+  }
   play(AutomationEventType.WindowClose, []);
   expect(windowShouldClose(), "WindowShouldClose after a close request");
 }

@@ -1,5 +1,10 @@
 // raylib's log output: TraceLog, SetTraceLogLevel and SetTraceLogCallback.
 
+//km:if js && wasm
+// Browser builds have no callbacks, which the checks read the messages from.
+export function checkLogs(directory: bstring): void {
+}
+//km:else
 import {
   TraceLogLevel,
   loadFileText,
@@ -46,3 +51,4 @@ export function checkLogs(directory: bstring): void {
   traceLog(TraceLogLevel.Info, "after close");
   expect(len(messages) == count, "closing the log callback stops it");
 }
+//km:endif

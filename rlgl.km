@@ -7,11 +7,12 @@
 // goroutine, and arguments that would make rlgl access memory out of bounds
 // throw RaylibError. IDs of OpenGL objects and vertex ranges are passed to
 // OpenGL as they are; OpenGL reports errors in them through rlCheckErrors.
-//
-// The module is not available in browser builds.
 
-//km:if !(js && wasm)
+//km:if js && wasm
+import { ffi, Matrix as FfiMatrix } from "./ffi_web";
+//km:else
 import go ffi from "github.com/puffball1567/raylib-km/ffi";
+//km:endif
 import {
   BlendMode,
   Matrix,
@@ -29,8 +30,27 @@ function check(err: error): void {
   }
 }
 
+//km:if js && wasm
+
+function toMatrix(value: Matrix): FfiMatrix {
+  return FfiMatrix { M0: value.m0, M4: value.m4, M8: value.m8, M12: value.m12, M1: value.m1, M5: value.m5, M9: value.m9, M13: value.m13, M2: value.m2, M6: value.m6, M10: value.m10, M14: value.m14, M3: value.m3, M7: value.m7, M11: value.m11, M15: value.m15 };
+}
+
+function fromMatrix(value: FfiMatrix): Matrix {
+  return Matrix { m0: value.M0, m4: value.M4, m8: value.M8, m12: value.M12, m1: value.M1, m5: value.M5, m9: value.M9, m13: value.M13, m2: value.M2, m6: value.M6, m10: value.M10, m14: value.M14, m3: value.M3, m7: value.M7, m11: value.M11, m15: value.M15 };
+}
+
+function toMatrixArray(values: Matrix[]): FfiMatrix[] {
+  let result: FfiMatrix[] = [];
+  for (const value of values) {
+    result = append(result, toMatrix(value));
+  }
+  return result;
+}
+//km:else
+
 function toMatrix(value: Matrix): ffi.Matrix {
-  return ffi.Matrix{ M0: value.m0, M4: value.m4, M8: value.m8, M12: value.m12, M1: value.m1, M5: value.m5, M9: value.m9, M13: value.m13, M2: value.m2, M6: value.m6, M10: value.m10, M14: value.m14, M3: value.m3, M7: value.m7, M11: value.m11, M15: value.m15 };
+  return ffi.Matrix { M0: value.m0, M4: value.m4, M8: value.m8, M12: value.m12, M1: value.m1, M5: value.m5, M9: value.m9, M13: value.m13, M2: value.m2, M6: value.m6, M10: value.m10, M14: value.m14, M3: value.m3, M7: value.m7, M11: value.m11, M15: value.m15 };
 }
 
 function fromMatrix(value: ffi.Matrix): Matrix {
@@ -44,6 +64,7 @@ function toMatrixArray(values: Matrix[]): ffi.Matrix[] {
   }
   return result;
 }
+//km:endif
 
 // Constants
 
@@ -1179,4 +1200,3 @@ export function uint16Bytes(values: uint16[]): byte[] {
   }
   return result;
 }
-//km:endif

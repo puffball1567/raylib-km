@@ -41,7 +41,7 @@ import {
   unloadTexture,
   waitTime,
 } from "../../raylib";
-import { expect, expectInt, realWindow, rec, throwsRaylibError, v2 } from "./check";
+import { browser, expect, expectInt, realWindow, rec, throwsRaylibError, v2 } from "./check";
 import go math from "math";
 import go filepath from "path/filepath";
 import go time from "time";
@@ -51,7 +51,14 @@ import go time from "time";
 // state functions report each of them. A real window is only hidden: the
 // desktop platform would switch the monitor to fullscreen, and it drops the
 // minimized and maximized flags when the window opens.
+//
+// In a browser, a resizable window takes the size of the page, so the checks
+// use a window of the size they give.
 export function configureWindow(): void {
+  if (browser()) {
+    setConfigFlags(ConfigFlags.WindowHidden);
+    return;
+  }
   if (realWindow()) {
     setConfigFlags(ConfigFlags(uint32(ConfigFlags.WindowResizable) | uint32(ConfigFlags.WindowHidden)));
     return;
@@ -60,7 +67,7 @@ export function configureWindow(): void {
 }
 
 function checkWindowState(): void {
-  expect(isWindowState(ConfigFlags.WindowResizable), "SetConfigFlags before InitWindow sets the window state");
+  expect(isWindowState(ConfigFlags.WindowResizable) != browser(), "SetConfigFlags before InitWindow sets the window state");
   expect(!isWindowState(ConfigFlags.WindowTopmost), "IsWindowState for a flag that is not set");
   expect(isWindowHidden(), "IsWindowHidden");
   if (realWindow()) {
@@ -73,17 +80,8 @@ function checkWindowState(): void {
   expect(isWindowFullscreen(), "IsWindowFullscreen");
 }
 
-export function checkFrame(directory: bstring, width: int32, height: int32): Result<void> {
-  checkWindowState();
-
-  const start = getTime();
-  time.Sleep(30 * time.Millisecond);
-  expect(getTime() - start >= 0.025, "GetTime advances with the wall clock");
-  const waitStart = getTime();
-  waitTime(0.03);
-  expect(getTime() - waitStart >= 0.025, "WaitTime waits for the given time");
-  expect(throwsRaylibError(() => { waitTime(-1); }) && throwsRaylibError(() => { waitTime(math.NaN()); }), "WaitTime rejects negative and NaN times");
-
+// In a browser, the page paces the frames and setTargetFPS has no effect.
+function checkFrameRate(): void {
   // At 20 frames per second each frame takes at least 50 ms; the system can
   // sleep longer. GetFPS averages the last 30 frame times it captured, so 31
   // frames replace the earlier frames, including the first, shorter one after
@@ -103,6 +101,22 @@ export function checkFrame(directory: bstring, width: int32, height: int32): Res
   expect(average >= 0.045, "GetFrameTime with SetTargetFPS 20");
   expect(math.Abs(float64(fps) - 1 / average) <= 1, "GetFPS with SetTargetFPS 20");
   setTargetFPS(0);
+}
+
+export function checkFrame(directory: bstring, width: int32, height: int32): Result<void> {
+  checkWindowState();
+
+  const start = getTime();
+  time.Sleep(30 * time.Millisecond);
+  expect(getTime() - start >= 0.025, "GetTime advances with the wall clock");
+  const waitStart = getTime();
+  waitTime(0.03);
+  expect(getTime() - waitStart >= 0.025, "WaitTime waits for the given time");
+  expect(throwsRaylibError(() => { waitTime(-1); }) && throwsRaylibError(() => { waitTime(math.NaN()); }), "WaitTime rejects negative and NaN times");
+
+  if (!browser()) {
+    checkFrameRate();
+  }
 
   expectInt(int64(getRenderWidth()), int64(width), "GetRenderWidth");
   expectInt(int64(getRenderHeight()), int64(height), "GetRenderHeight");

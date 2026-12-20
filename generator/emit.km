@@ -129,37 +129,9 @@ function manifestFunction(binding: Binding): ManifestFunction {
   return entry;
 }
 
-// callbacks holds the members of generator/handwritten_callbacks.json, the
-// callbacks and their registrations, which are copied into the manifest.
-export function emitManifest(model: Model, handwritten: ManifestFunction[], callbacks: bstring): bstring {
-  let out = new Writer();
-  out.line("{");
-  out.line("  \"schemaVersion\": 1,");
-  out.line("  \"package\": \"ffi\",");
-  out.line("  \"header\": \"rkm_shim.h\",");
-  out.line("  \"threadPolicy\": \"serialized\",");
-  out.line("  \"structs\": [");
-  for (const [index, pod] of model.pods) {
-    out.line("    {");
-    out.line("      \"name\": " + quote(pod.name) + ",");
-    out.line("      \"cType\": " + quote(pod.name) + ",");
-    out.line("      \"fields\": [");
-    for (const [fieldIndex, field] of pod.fields) {
-      let separator: bstring = ",";
-      if (fieldIndex == len(pod.fields) - 1) {
-        separator = "";
-      }
-      out.line("        {\"name\": " + quote(upperFirst(field.name)) + ", \"cName\": " + quote(field.name) + ", \"type\": " + quote(field.Type.manifest) + "}" + separator);
-    }
-    out.line("      ]");
-    if (index == len(model.pods) - 1) {
-      out.line("    }");
-    } else {
-      out.line("    },");
-    }
-  }
-  out.line("  ],");
-  out.line("  \"functions\": [");
+// Every function of the FFI manifest. handwritten holds the entries of
+// generator/handwritten_manifest.json.
+export function manifestFunctions(model: Model, handwritten: ManifestFunction[]): ManifestFunction[] {
   let entries: ManifestFunction[] = [];
   for (const entry of handwritten) {
     entries = append(entries, entry);
@@ -207,6 +179,40 @@ export function emitManifest(model: Model, handwritten: ManifestFunction[], call
       entries = append(entries, entry);
     }
   }
+  return entries;
+}
+
+// callbacks holds the members of generator/handwritten_callbacks.json, the
+// callbacks and their registrations, which are copied into the manifest.
+export function emitManifest(model: Model, entries: ManifestFunction[], callbacks: bstring): bstring {
+  let out = new Writer();
+  out.line("{");
+  out.line("  \"schemaVersion\": 1,");
+  out.line("  \"package\": \"ffi\",");
+  out.line("  \"header\": \"rkm_shim.h\",");
+  out.line("  \"threadPolicy\": \"serialized\",");
+  out.line("  \"structs\": [");
+  for (const [index, pod] of model.pods) {
+    out.line("    {");
+    out.line("      \"name\": " + quote(pod.name) + ",");
+    out.line("      \"cType\": " + quote(pod.name) + ",");
+    out.line("      \"fields\": [");
+    for (const [fieldIndex, field] of pod.fields) {
+      let separator: bstring = ",";
+      if (fieldIndex == len(pod.fields) - 1) {
+        separator = "";
+      }
+      out.line("        {\"name\": " + quote(upperFirst(field.name)) + ", \"cName\": " + quote(field.name) + ", \"type\": " + quote(field.Type.manifest) + "}" + separator);
+    }
+    out.line("      ]");
+    if (index == len(model.pods) - 1) {
+      out.line("    }");
+    } else {
+      out.line("    },");
+    }
+  }
+  out.line("  ],");
+  out.line("  \"functions\": [");
   for (const [index, entry] of entries) {
     let parameters: bstring[] = [];
     for (const param of entry.parameters) {
@@ -859,7 +865,10 @@ function emitPod(out: Writer, pod: Pod): void {
   out.line("}");
 }
 
-export function emitConversions(out: Writer, pod: Pod): void {
+// Conversions between the public structs and the FFI's. prefix precedes the
+// name of an FFI struct: "ffi." for the Go package, or "Ffi" for the names
+// ffi_web.km's structs are imported as.
+export function emitConversions(out: Writer, pod: Pod, prefix: bstring): void {
   let toFields: bstring[] = [];
   let fromFields: bstring[] = [];
   for (const field of pod.fields) {
@@ -867,18 +876,18 @@ export function emitConversions(out: Writer, pod: Pod): void {
     fromFields = append(fromFields, field.name + ": " + fromFfi(field.Type, "value." + upperFirst(field.name)));
   }
   out.line("");
-  out.line("function to" + pod.name + "(value: " + pod.name + "): ffi." + pod.name + " {");
-  out.line("  return ffi." + pod.name + "{ " + strings.Join(toFields, ", ") + " };");
+  out.line("function to" + pod.name + "(value: " + pod.name + "): " + prefix + pod.name + " {");
+  out.line("  return " + prefix + pod.name + " { " + strings.Join(toFields, ", ") + " };");
   out.line("}");
   out.line("");
-  out.line("function from" + pod.name + "(value: ffi." + pod.name + "): " + pod.name + " {");
+  out.line("function from" + pod.name + "(value: " + prefix + pod.name + "): " + pod.name + " {");
   out.line("  return " + pod.name + " { " + strings.Join(fromFields, ", ") + " };");
   out.line("}");
 }
 
-function emitArrayResultConversion(out: Writer, name: bstring): void {
+function emitArrayResultConversion(out: Writer, name: bstring, prefix: bstring): void {
   out.line("");
-  out.line("function from" + name + "Array(values: ffi." + name + "[]): " + name + "[] {");
+  out.line("function from" + name + "Array(values: " + prefix + name + "[]): " + name + "[] {");
   out.line("  let result: " + name + "[] = [];");
   out.line("  for (const value of values) {");
   out.line("    result = append(result, from" + name + "(value));");
@@ -887,10 +896,10 @@ function emitArrayResultConversion(out: Writer, name: bstring): void {
   out.line("}");
 }
 
-export function emitArrayConversion(out: Writer, name: bstring): void {
+export function emitArrayConversion(out: Writer, name: bstring, prefix: bstring): void {
   out.line("");
-  out.line("function to" + name + "Array(values: " + name + "[]): ffi." + name + "[] {");
-  out.line("  let result: ffi." + name + "[] = [];");
+  out.line("function to" + name + "Array(values: " + name + "[]): " + prefix + name + "[] {");
+  out.line("  let result: " + prefix + name + "[] = [];");
   out.line("  for (const value of values) {");
   out.line("    result = append(result, to" + name + "(value));");
   out.line("  }");
@@ -1182,10 +1191,23 @@ export function emitFunction(out: Writer, binding: Binding): void {
   out.line("}");
 }
 
-// raylib.km. The types, enumerations and constants are shared; the functions
-// are emitted twice, for the cgo FFI package and, in the js && wasm branch,
-// for the WebAssembly backend, whose declarations are given in web.
-export function emitKinmokusei(model: Model, handwritten: bstring, web: bstring): Result<bstring> {
+// Imports of the FFI: the Go package, or ffi_web.km in browser builds with its
+// structs named "Ffi" and the struct's name.
+export function emitFfiImports(out: Writer, structs: bstring[]): void {
+  out.line("//km:if js && wasm");
+  let names: bstring[] = ["ffi"];
+  for (const name of structs) {
+    names = append(names, name + " as Ffi" + name);
+  }
+  out.line("import { " + strings.Join(names, ", ") + " } from \"./ffi_web\";");
+  out.line("//km:else");
+  out.line("import go ffi from \"github.com/puffball1567/raylib-km/ffi\";");
+  out.line("//km:endif");
+}
+
+// raylib.km. web holds the functions with a browser version, named in
+// webNames, and callbacks the functions that only desktop builds have.
+export function emitKinmokusei(model: Model, handwritten: bstring, callbacks: bstring, web: bstring, webNames: bstring[]): Result<bstring> {
   let out = new Writer();
   out.line(GENERATED_KM);
   out.line("");
@@ -1203,11 +1225,12 @@ export function emitKinmokusei(model: Model, handwritten: bstring, web: bstring)
   out.line("");
   out.line("//km:if js && wasm");
   out.line("import { nextFrame } from \"kinmokusei/browser\";");
-  out.line("import go math from \"math\";");
-  out.line("import go strings from \"strings\";");
-  out.line("//km:else");
-  out.line("import go ffi from \"github.com/puffball1567/raylib-km/ffi\";");
   out.line("//km:endif");
+  let structs: bstring[] = [];
+  for (const pod of model.pods) {
+    structs = append(structs, pod.name);
+  }
+  emitFfiImports(out, structs);
   out.line("import go fmt from \"fmt\";");
   out.line("");
   out.line("// Errors");
@@ -1244,14 +1267,6 @@ export function emitKinmokusei(model: Model, handwritten: bstring, web: bstring)
     emitDefine(out, definition)?;
   }
   out.line("");
-  out.line("//km:if js && wasm");
-  out.line("");
-  out.line("// Browser functions");
-  out.line("");
-  out.line(strings.TrimRight(web, "\n"));
-  out.line("");
-  out.line("//km:else");
-  out.line("");
   out.line("function check(err: error): void {");
   out.line("  if (err != nil) {");
   out.line("    throw new RaylibError(ffi.Describe(err));");
@@ -1269,28 +1284,57 @@ export function emitKinmokusei(model: Model, handwritten: bstring, web: bstring)
       }
     }
   }
-  for (const pod of model.pods) {
-    emitConversions(out, pod);
-    if (arrayElements[pod.name]) {
-      emitArrayConversion(out, pod.name);
+  out.line("");
+  for (const prefix of ["Ffi", "ffi."]) {
+    if (prefix == "Ffi") {
+      out.line("//km:if js && wasm");
+    } else {
+      out.line("//km:else");
     }
-    if (resultElements[pod.name]) {
-      emitArrayResultConversion(out, pod.name);
+    for (const pod of model.pods) {
+      emitConversions(out, pod, prefix);
+      if (arrayElements[pod.name]) {
+        emitArrayConversion(out, pod.name, prefix);
+      }
+      if (resultElements[pod.name]) {
+        emitArrayResultConversion(out, pod.name, prefix);
+      }
     }
   }
+  out.line("//km:endif");
   for (const handle of model.handles) {
     emitHandleClass(out, model, handle);
   }
   out.line("");
   out.line("// Functions");
-  for (const binding of raylibBindings(model)) {
-    emitFunction(out, binding);
+  let replaced = makeMap[bstring, boolean]();
+  for (const name of webNames) {
+    replaced[name] = true;
   }
+  for (const binding of raylibBindings(model)) {
+    if (!replaced[binding.definition.name]) {
+      emitFunction(out, binding);
+    }
+  }
+  out.line("");
+  out.line("//km:if js && wasm");
+  out.line("");
+  out.line(strings.TrimRight(web, "\n"));
+  out.line("//km:else");
+  for (const binding of raylibBindings(model)) {
+    if (replaced[binding.definition.name]) {
+      emitFunction(out, binding);
+    }
+  }
+  out.line("//km:endif");
   out.line("");
   out.line("// Handwritten functions");
   out.line("");
   out.line(strings.TrimRight(handwritten, "\n"));
   out.line("");
+  out.line("//km:if !(js && wasm)");
+  out.line("");
+  out.line(strings.TrimRight(callbacks, "\n"));
   out.line("//km:endif");
   return ok(out.text());
 }
@@ -1410,7 +1454,7 @@ export function emitCoverage(model: Model, verified: Verified[], verifiedDesktop
   }
   out.line("The functions of `rlgl.h`, in the module [`raylib-km/rlgl`](api/rlgl.md):");
   out.line(fmt.Sprintf("%d are bound: %d are verified and %d verified in a real window. The", rlglBound, rlglVerified, rlglDesktop));
-  out.line("module is not available in browser builds yet.");
+  out.line("Browser column marks those available in browser builds.");
   out.line("");
   out.line("| rlgl | Kinmokusei | Status | Browser | Notes |");
   out.line("|---|---|---|---|---|");

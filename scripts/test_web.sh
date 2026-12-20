@@ -1,11 +1,14 @@
 #!/bin/sh
-# Runs tests/web/main.km on the desktop build and in a browser, and checks
-# that both print the same results. The browser build uses the generated
-# browser branch of raylib.km, web/loader.js and raylib-km.wasm.
+# Checks browser builds in headless Chrome:
+#
+# - tests/web/main.km runs on the desktop build and in the browser, and both
+#   must print the same results.
+# - tests/api/, the behavior checks of the public API, runs in the browser
+#   with its checks for a real window.
 #
 # Needs emcc (Emscripten), Node.js, Chrome or Chromium, and Go 1.24 or later
 # as the go command keika runs. Chrome runs headless with its software
-# renderer, so no display is needed. The browser run stops after
+# renderer and muted, so no display is needed. Each browser run stops after
 # RAYLIB_KM_TIMEOUT seconds (default 60).
 set -eu
 
@@ -40,34 +43,49 @@ mkdir "$native_dir"
   echo "replace github.com/puffball1567/raylib-km/ffi => $project_dir/ffi"
 } > "$native_dir/go.mod"
 (cd "$native_dir" && go build -tags raylib_memory -o check .)
-"$native_dir/check" < /dev/null > "$test_dir/native.log" 2>&1
+(cd tests/web && "$native_dir/check") < /dev/null > "$test_dir/native.log" 2>&1
 results "$test_dir/native.log" > "$test_dir/native.txt"
 
-echo "== Browser build"
-app_dir="$test_dir/app"
-scripts/web_app.sh "$app_dir" tests/web/main.km
+echo "== Browser builds"
+lib_dir="$test_dir/lib"
+scripts/web_app.sh "$test_dir/app-results" tests/web/main.km
+scripts/build_web.sh "$lib_dir" > /dev/null &
+lib_build=$!
+scripts/web_app.sh "$test_dir/app-api" tests/api/main.km
+wait "$lib_build"
 
-site_dir="$test_dir/site"
-scripts/build_web.sh "$site_dir" > /dev/null
-cp "$app_dir/app.wasm" "$site_dir/"
-cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$site_dir/"
-cat > "$site_dir/index.html" <<'EOF'
+# Assembles the page of a program: make_site <name> <loader's files option>
+make_site() {
+  site_dir="$test_dir/site-$1"
+  cp -r "$lib_dir" "$site_dir"
+  cp "$test_dir/app-$1/app.wasm" "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$site_dir/"
+  cat > "$site_dir/index.html" <<EOF
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <title>raylib-km browser check</title>
-<canvas id="canvas"></canvas>
+<canvas></canvas>
 <script src="./wasm_exec.js"></script>
 <script type="module">
 import createRaylib from "./raylib-km.mjs";
 import { run } from "./loader.js";
-await run({ program: "./app.wasm", canvas: document.querySelector("#canvas"), createRaylib });
+await run({ program: "./app.wasm", canvas: document.querySelector("canvas"), createRaylib, files: $2 });
 </script>
 </html>
 EOF
+}
+
+echo "== Public API: behavior checks in a browser"
+make_site api '[]'
+if ! node scripts/web_browser.mjs "$test_dir/site-api" ok "$timeout_seconds" > "$test_dir/api.log"; then
+  results "$test_dir/api.log" >&2
+  exit 1
+fi
 
 echo "== Browser run"
-node scripts/web_browser.mjs "$site_dir" done "$timeout_seconds" > "$test_dir/web.log"
+make_site results '["assets/level 1.txt", "assets/pixels.png"]'
+cp -r tests/web/assets "$test_dir/site-results/"
+node scripts/web_browser.mjs "$test_dir/site-results" done "$timeout_seconds" > "$test_dir/web.log"
 results "$test_dir/web.log" > "$test_dir/web.txt"
 
 echo "== Desktop and browser results"

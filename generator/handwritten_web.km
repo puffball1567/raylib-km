@@ -1,110 +1,13 @@
-// Handwritten parts of the browser branch. The generator places this file in
-// the js && wasm branch of raylib.km, before the generated browser functions.
-
-// Status codes of the checked shim, from ffi/rkm_shim.h.
-const STATUS_WRONG_THREAD: int32 = 10;
-const STATUS_INVALID_RESOURCE: int32 = 11;
-const STATUS_INVALID_ARGUMENT: int32 = 12;
-const STATUS_OUT_OF_MEMORY: int32 = 13;
-const STATUS_NO_WINDOW: int32 = 14;
-const STATUS_WINDOW_ALREADY_OPEN: int32 = 15;
-const STATUS_INIT_FAILED: int32 = 16;
-const STATUS_LOAD_FAILED: int32 = 17;
-const STATUS_NO_AUDIO_DEVICE: int32 = 18;
-const STATUS_AUDIO_ALREADY_OPEN: int32 = 19;
-
-// The same messages as the desktop build's FFI package.
-function webReason(status: int32): bstring {
-  switch (status) {
-    case STATUS_WRONG_THREAD {
-      return "raylib must be called from the main goroutine";
-    }
-    case STATUS_INVALID_RESOURCE {
-      return "the resource has been released or does not belong to this call";
-    }
-    case STATUS_INVALID_ARGUMENT {
-      return "an argument is outside the accepted range";
-    }
-    case STATUS_OUT_OF_MEMORY {
-      return "memory could not be allocated";
-    }
-    case STATUS_NO_WINDOW {
-      return "the window has not been initialized";
-    }
-    case STATUS_WINDOW_ALREADY_OPEN {
-      return "a window is already open";
-    }
-    case STATUS_INIT_FAILED {
-      return "the window, graphics context or audio device could not be created";
-    }
-    case STATUS_LOAD_FAILED {
-      return "the resource could not be loaded";
-    }
-    case STATUS_NO_AUDIO_DEVICE {
-      return "the audio device has not been initialized";
-    }
-    case STATUS_AUDIO_ALREADY_OPEN {
-      return "the audio device is already initialized";
-    }
-  }
-  return "unknown status " + fmt.Sprint(status);
-}
-
-function webCheck(name: bstring, status: int32): void {
-  if (status != 0) {
-    throw new RaylibError(name + ": " + webReason(status));
-  }
-}
-
-// raylib reads text up to the first NUL byte, so text containing one is
-// rejected as in the desktop build.
-function webCheckText(text: bstring): void {
-  if (strings.IndexByte(text, 0) >= 0) {
-    throw new RaylibError("C FFI string contains an embedded NUL byte");
-  }
-}
-
-// The JavaScript loader copies each result here. Results are little-endian
-// and laid out as in C.
-const webResult = new<[64]uint8>();
-
-function webU32(at: int): uint32 {
-  return uint32(webResult[at]) | uint32(webResult[at + 1]) << 8 | uint32(webResult[at + 2]) << 16 | uint32(webResult[at + 3]) << 24;
-}
-
-function webU64(at: int): uint64 {
-  return uint64(webU32(at)) | uint64(webU32(at + 4)) << 32;
-}
-
-function webF32(at: int): float32 {
-  return math.Float32frombits(webU32(at));
-}
-
-function webF64(at: int): float64 {
-  return math.Float64frombits(webU64(at));
-}
-
-//go:wasmimport raylib_km InitWindow
-function rkmwInitWindow(width: int32, height: int32, title: bstring): int32
-
-// Opens the window and graphics context. Returns an error when raylib cannot
-// create them. In a browser, the window is the canvas given to the loader.
-export function initWindow(width: int32, height: int32, title: bstring): Result<void> {
-  webCheckText(title);
-  const status = rkmwInitWindow(width, height, title);
-  if (status == STATUS_INIT_FAILED) {
-    return fail(new RaylibError("InitWindow: " + webReason(status)));
-  }
-  webCheck("InitWindow", status);
-  return ok();
-}
+// The browser versions of functions that wait for a frame. The generator
+// places this file in the js && wasm branch of raylib.km; the functions are
+// listed in WEB_HANDWRITTEN in generator/web.km.
 
 // Check if application should close. In a browser, waits for the next
 // animation frame, which lets the page draw the previous frame and deliver
 // input, and returns false: a page closes by leaving it.
 export function windowShouldClose(): boolean {
   if (!isWindowReady()) {
-    throw new RaylibError("WindowShouldClose: " + webReason(STATUS_NO_WINDOW));
+    throw new RaylibError("WindowShouldClose: the window has not been initialized");
   }
   nextFrame();
   return false;

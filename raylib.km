@@ -14,8 +14,9 @@
 
 //km:if js && wasm
 import { nextFrame } from "kinmokusei/browser";
-import go math from "math";
-import go strings from "strings";
+//km:endif
+//km:if js && wasm
+import { ffi, Vector2 as FfiVector2, Vector3 as FfiVector3, Vector4 as FfiVector4, Matrix as FfiMatrix, Color as FfiColor, Rectangle as FfiRectangle, Texture as FfiTexture, RenderTexture as FfiRenderTexture, NPatchInfo as FfiNPatchInfo, Camera3D as FfiCamera3D, Camera2D as FfiCamera2D, MaterialMap as FfiMaterialMap, Transform as FfiTransform, Ray as FfiRay, RayCollision as FfiRayCollision, BoundingBox as FfiBoundingBox } from "./ffi_web";
 //km:else
 import go ffi from "github.com/puffball1567/raylib-km/ffi";
 //km:endif
@@ -2149,2727 +2150,177 @@ export const MAGENTA = Color { r: 255, g: 0, b: 255, a: 255 };
 // My own White (raylib logo)
 export const RAYWHITE = Color { r: 245, g: 245, b: 245, a: 255 };
 
-//km:if js && wasm
-
-// Browser functions
-
-// Handwritten parts of the browser branch. The generator places this file in
-// the js && wasm branch of raylib.km, before the generated browser functions.
-
-// Status codes of the checked shim, from ffi/rkm_shim.h.
-const STATUS_WRONG_THREAD: int32 = 10;
-const STATUS_INVALID_RESOURCE: int32 = 11;
-const STATUS_INVALID_ARGUMENT: int32 = 12;
-const STATUS_OUT_OF_MEMORY: int32 = 13;
-const STATUS_NO_WINDOW: int32 = 14;
-const STATUS_WINDOW_ALREADY_OPEN: int32 = 15;
-const STATUS_INIT_FAILED: int32 = 16;
-const STATUS_LOAD_FAILED: int32 = 17;
-const STATUS_NO_AUDIO_DEVICE: int32 = 18;
-const STATUS_AUDIO_ALREADY_OPEN: int32 = 19;
-
-// The same messages as the desktop build's FFI package.
-function webReason(status: int32): bstring {
-  switch (status) {
-    case STATUS_WRONG_THREAD {
-      return "raylib must be called from the main goroutine";
-    }
-    case STATUS_INVALID_RESOURCE {
-      return "the resource has been released or does not belong to this call";
-    }
-    case STATUS_INVALID_ARGUMENT {
-      return "an argument is outside the accepted range";
-    }
-    case STATUS_OUT_OF_MEMORY {
-      return "memory could not be allocated";
-    }
-    case STATUS_NO_WINDOW {
-      return "the window has not been initialized";
-    }
-    case STATUS_WINDOW_ALREADY_OPEN {
-      return "a window is already open";
-    }
-    case STATUS_INIT_FAILED {
-      return "the window, graphics context or audio device could not be created";
-    }
-    case STATUS_LOAD_FAILED {
-      return "the resource could not be loaded";
-    }
-    case STATUS_NO_AUDIO_DEVICE {
-      return "the audio device has not been initialized";
-    }
-    case STATUS_AUDIO_ALREADY_OPEN {
-      return "the audio device is already initialized";
-    }
-  }
-  return "unknown status " + fmt.Sprint(status);
-}
-
-function webCheck(name: bstring, status: int32): void {
-  if (status != 0) {
-    throw new RaylibError(name + ": " + webReason(status));
-  }
-}
-
-// raylib reads text up to the first NUL byte, so text containing one is
-// rejected as in the desktop build.
-function webCheckText(text: bstring): void {
-  if (strings.IndexByte(text, 0) >= 0) {
-    throw new RaylibError("C FFI string contains an embedded NUL byte");
-  }
-}
-
-// The JavaScript loader copies each result here. Results are little-endian
-// and laid out as in C.
-const webResult = new<[64]uint8>();
-
-function webU32(at: int): uint32 {
-  return uint32(webResult[at]) | uint32(webResult[at + 1]) << 8 | uint32(webResult[at + 2]) << 16 | uint32(webResult[at + 3]) << 24;
-}
-
-function webU64(at: int): uint64 {
-  return uint64(webU32(at)) | uint64(webU32(at + 4)) << 32;
-}
-
-function webF32(at: int): float32 {
-  return math.Float32frombits(webU32(at));
-}
-
-function webF64(at: int): float64 {
-  return math.Float64frombits(webU64(at));
-}
-
-//go:wasmimport raylib_km InitWindow
-function rkmwInitWindow(width: int32, height: int32, title: bstring): int32
-
-// Opens the window and graphics context. Returns an error when raylib cannot
-// create them. In a browser, the window is the canvas given to the loader.
-export function initWindow(width: int32, height: int32, title: bstring): Result<void> {
-  webCheckText(title);
-  const status = rkmwInitWindow(width, height, title);
-  if (status == STATUS_INIT_FAILED) {
-    return fail(new RaylibError("InitWindow: " + webReason(status)));
-  }
-  webCheck("InitWindow", status);
-  return ok();
-}
-
-// Check if application should close. In a browser, waits for the next
-// animation frame, which lets the page draw the previous frame and deliver
-// input, and returns false: a page closes by leaving it.
-export function windowShouldClose(): boolean {
-  if (!isWindowReady()) {
-    throw new RaylibError("WindowShouldClose: " + webReason(STATUS_NO_WINDOW));
-  }
-  nextFrame();
-  return false;
-}
-
-// Set target FPS (maximum). In a browser, the page's animation frames set the
-// frame rate, so the value is not used.
-export function setTargetFPS(fps: int32): void {
-}
-
-function webReadVector2(at: int): Vector2 {
-  return Vector2 { x: webF32(at + 0), y: webF32(at + 4) };
-}
-
-function webReadVector3(at: int): Vector3 {
-  return Vector3 { x: webF32(at + 0), y: webF32(at + 4), z: webF32(at + 8) };
-}
-
-function webReadVector4(at: int): Vector4 {
-  return Vector4 { x: webF32(at + 0), y: webF32(at + 4), z: webF32(at + 8), w: webF32(at + 12) };
-}
-
-function webReadMatrix(at: int): Matrix {
-  return Matrix { m0: webF32(at + 0), m4: webF32(at + 4), m8: webF32(at + 8), m12: webF32(at + 12), m1: webF32(at + 16), m5: webF32(at + 20), m9: webF32(at + 24), m13: webF32(at + 28), m2: webF32(at + 32), m6: webF32(at + 36), m10: webF32(at + 40), m14: webF32(at + 44), m3: webF32(at + 48), m7: webF32(at + 52), m11: webF32(at + 56), m15: webF32(at + 60) };
-}
-
-function webReadColor(at: int): Color {
-  return Color { r: webResult[at + 0], g: webResult[at + 1], b: webResult[at + 2], a: webResult[at + 3] };
-}
-
-function webReadRectangle(at: int): Rectangle {
-  return Rectangle { x: webF32(at + 0), y: webF32(at + 4), width: webF32(at + 8), height: webF32(at + 12) };
-}
-
-function webReadTexture(at: int): Texture {
-  return Texture { id: webU32(at + 0), width: int32(webU32(at + 4)), height: int32(webU32(at + 8)), mipmaps: int32(webU32(at + 12)), format: PixelFormat(int32(webU32(at + 16))) };
-}
-
-function webReadRenderTexture(at: int): RenderTexture {
-  return RenderTexture { id: webU32(at + 0), texture: webReadTexture(at + 4), depth: webReadTexture(at + 24) };
-}
-
-function webReadRay(at: int): Ray {
-  return Ray { position: webReadVector3(at + 0), direction: webReadVector3(at + 12) };
-}
-
-function webReadRayCollision(at: int): RayCollision {
-  return RayCollision { hit: webResult[at + 0] != 0, distance: webF32(at + 4), point: webReadVector3(at + 8), normal: webReadVector3(at + 20) };
-}
-
-//go:wasmimport raylib_km CloseWindow
-function rkmwCloseWindow(): int32
-
-// Close window and unload OpenGL context
-export function closeWindow(): void {
-  webCheck("CloseWindow", rkmwCloseWindow());
-}
-
-//go:wasmimport raylib_km IsWindowReady
-function rkmwIsWindowReady(result: *[64]uint8): int32
-
-// Check if window has been initialized successfully
-export function isWindowReady(): boolean {
-  webCheck("IsWindowReady", rkmwIsWindowReady(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsWindowFullscreen
-function rkmwIsWindowFullscreen(result: *[64]uint8): int32
-
-// Check if window is currently fullscreen
-export function isWindowFullscreen(): boolean {
-  webCheck("IsWindowFullscreen", rkmwIsWindowFullscreen(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsWindowHidden
-function rkmwIsWindowHidden(result: *[64]uint8): int32
-
-// Check if window is currently hidden
-export function isWindowHidden(): boolean {
-  webCheck("IsWindowHidden", rkmwIsWindowHidden(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsWindowMinimized
-function rkmwIsWindowMinimized(result: *[64]uint8): int32
-
-// Check if window is currently minimized
-export function isWindowMinimized(): boolean {
-  webCheck("IsWindowMinimized", rkmwIsWindowMinimized(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsWindowMaximized
-function rkmwIsWindowMaximized(result: *[64]uint8): int32
-
-// Check if window is currently maximized
-export function isWindowMaximized(): boolean {
-  webCheck("IsWindowMaximized", rkmwIsWindowMaximized(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsWindowFocused
-function rkmwIsWindowFocused(result: *[64]uint8): int32
-
-// Check if window is currently focused
-export function isWindowFocused(): boolean {
-  webCheck("IsWindowFocused", rkmwIsWindowFocused(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsWindowResized
-function rkmwIsWindowResized(result: *[64]uint8): int32
-
-// Check if window has been resized last frame
-export function isWindowResized(): boolean {
-  webCheck("IsWindowResized", rkmwIsWindowResized(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsWindowState
-function rkmwIsWindowState(flag: uint32, result: *[64]uint8): int32
-
-// Check if one specific window flag is enabled
-export function isWindowState(flag: ConfigFlags): boolean {
-  webCheck("IsWindowState", rkmwIsWindowState(uint32(flag), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km SetWindowState
-function rkmwSetWindowState(flags: uint32): int32
-
-// Set window configuration state using flags
-export function setWindowState(flags: ConfigFlags): void {
-  webCheck("SetWindowState", rkmwSetWindowState(uint32(flags)));
-}
-
-//go:wasmimport raylib_km ClearWindowState
-function rkmwClearWindowState(flags: uint32): int32
-
-// Clear window configuration state flags
-export function clearWindowState(flags: ConfigFlags): void {
-  webCheck("ClearWindowState", rkmwClearWindowState(uint32(flags)));
-}
-
-//go:wasmimport raylib_km ToggleFullscreen
-function rkmwToggleFullscreen(): int32
-
-// Toggle window state: fullscreen/windowed, resizes monitor to match window resolution
-export function toggleFullscreen(): void {
-  webCheck("ToggleFullscreen", rkmwToggleFullscreen());
-}
-
-//go:wasmimport raylib_km ToggleBorderlessWindowed
-function rkmwToggleBorderlessWindowed(): int32
-
-// Toggle window state: borderless windowed, resizes window to match monitor resolution
-export function toggleBorderlessWindowed(): void {
-  webCheck("ToggleBorderlessWindowed", rkmwToggleBorderlessWindowed());
-}
-
-//go:wasmimport raylib_km MaximizeWindow
-function rkmwMaximizeWindow(): int32
-
-// Set window state: maximized, if resizable
-export function maximizeWindow(): void {
-  webCheck("MaximizeWindow", rkmwMaximizeWindow());
-}
-
-//go:wasmimport raylib_km MinimizeWindow
-function rkmwMinimizeWindow(): int32
-
-// Set window state: minimized, if resizable
-export function minimizeWindow(): void {
-  webCheck("MinimizeWindow", rkmwMinimizeWindow());
-}
-
-//go:wasmimport raylib_km RestoreWindow
-function rkmwRestoreWindow(): int32
-
-// Restore window from being minimized/maximized
-export function restoreWindow(): void {
-  webCheck("RestoreWindow", rkmwRestoreWindow());
-}
-
-//go:wasmimport raylib_km SetWindowTitle
-function rkmwSetWindowTitle(title: bstring): int32
-
-// Set title for window
-export function setWindowTitle(title: bstring): void {
-  webCheckText(title);
-  webCheck("SetWindowTitle", rkmwSetWindowTitle(title));
-}
-
-//go:wasmimport raylib_km SetWindowPosition
-function rkmwSetWindowPosition(x: int32, y: int32): int32
-
-// Set window position on screen
-export function setWindowPosition(x: int32, y: int32): void {
-  webCheck("SetWindowPosition", rkmwSetWindowPosition(x, y));
-}
-
-//go:wasmimport raylib_km SetWindowMonitor
-function rkmwSetWindowMonitor(monitor: int32): int32
-
-// Set monitor for the current window
-export function setWindowMonitor(monitor: int32): void {
-  webCheck("SetWindowMonitor", rkmwSetWindowMonitor(monitor));
-}
-
-//go:wasmimport raylib_km SetWindowMinSize
-function rkmwSetWindowMinSize(width: int32, height: int32): int32
-
-// Set window minimum dimensions (for FLAG_WINDOW_RESIZABLE)
-export function setWindowMinSize(width: int32, height: int32): void {
-  webCheck("SetWindowMinSize", rkmwSetWindowMinSize(width, height));
-}
-
-//go:wasmimport raylib_km SetWindowMaxSize
-function rkmwSetWindowMaxSize(width: int32, height: int32): int32
-
-// Set window maximum dimensions (for FLAG_WINDOW_RESIZABLE)
-export function setWindowMaxSize(width: int32, height: int32): void {
-  webCheck("SetWindowMaxSize", rkmwSetWindowMaxSize(width, height));
-}
-
-//go:wasmimport raylib_km SetWindowSize
-function rkmwSetWindowSize(width: int32, height: int32): int32
-
-// Set window dimensions
-export function setWindowSize(width: int32, height: int32): void {
-  webCheck("SetWindowSize", rkmwSetWindowSize(width, height));
-}
-
-//go:wasmimport raylib_km SetWindowOpacity
-function rkmwSetWindowOpacity(opacity: float32): int32
-
-// Set window opacity [0.0f..1.0f]
-export function setWindowOpacity(opacity: float32): void {
-  webCheck("SetWindowOpacity", rkmwSetWindowOpacity(opacity));
-}
-
-//go:wasmimport raylib_km SetWindowFocused
-function rkmwSetWindowFocused(): int32
-
-// Set window focused
-export function setWindowFocused(): void {
-  webCheck("SetWindowFocused", rkmwSetWindowFocused());
-}
-
-//go:wasmimport raylib_km GetScreenWidth
-function rkmwGetScreenWidth(result: *[64]uint8): int32
-
-// Get current screen width
-export function getScreenWidth(): int32 {
-  webCheck("GetScreenWidth", rkmwGetScreenWidth(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetScreenHeight
-function rkmwGetScreenHeight(result: *[64]uint8): int32
-
-// Get current screen height
-export function getScreenHeight(): int32 {
-  webCheck("GetScreenHeight", rkmwGetScreenHeight(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetRenderWidth
-function rkmwGetRenderWidth(result: *[64]uint8): int32
-
-// Get current render width (it considers HiDPI)
-export function getRenderWidth(): int32 {
-  webCheck("GetRenderWidth", rkmwGetRenderWidth(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetRenderHeight
-function rkmwGetRenderHeight(result: *[64]uint8): int32
-
-// Get current render height (it considers HiDPI)
-export function getRenderHeight(): int32 {
-  webCheck("GetRenderHeight", rkmwGetRenderHeight(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetMonitorCount
-function rkmwGetMonitorCount(result: *[64]uint8): int32
-
-// Get number of connected monitors
-export function getMonitorCount(): int32 {
-  webCheck("GetMonitorCount", rkmwGetMonitorCount(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetCurrentMonitor
-function rkmwGetCurrentMonitor(result: *[64]uint8): int32
-
-// Get current monitor where window is placed
-export function getCurrentMonitor(): int32 {
-  webCheck("GetCurrentMonitor", rkmwGetCurrentMonitor(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetMonitorPosition
-function rkmwGetMonitorPosition(monitor: int32, result: *[64]uint8): int32
-
-// Get specified monitor position
-export function getMonitorPosition(monitor: int32): Vector2 {
-  webCheck("GetMonitorPosition", rkmwGetMonitorPosition(monitor, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetMonitorWidth
-function rkmwGetMonitorWidth(monitor: int32, result: *[64]uint8): int32
-
-// Get specified monitor width (current video mode used by monitor)
-export function getMonitorWidth(monitor: int32): int32 {
-  webCheck("GetMonitorWidth", rkmwGetMonitorWidth(monitor, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetMonitorHeight
-function rkmwGetMonitorHeight(monitor: int32, result: *[64]uint8): int32
-
-// Get specified monitor height (current video mode used by monitor)
-export function getMonitorHeight(monitor: int32): int32 {
-  webCheck("GetMonitorHeight", rkmwGetMonitorHeight(monitor, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetMonitorPhysicalWidth
-function rkmwGetMonitorPhysicalWidth(monitor: int32, result: *[64]uint8): int32
-
-// Get specified monitor physical width in millimetres
-export function getMonitorPhysicalWidth(monitor: int32): int32 {
-  webCheck("GetMonitorPhysicalWidth", rkmwGetMonitorPhysicalWidth(monitor, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetMonitorPhysicalHeight
-function rkmwGetMonitorPhysicalHeight(monitor: int32, result: *[64]uint8): int32
-
-// Get specified monitor physical height in millimetres
-export function getMonitorPhysicalHeight(monitor: int32): int32 {
-  webCheck("GetMonitorPhysicalHeight", rkmwGetMonitorPhysicalHeight(monitor, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetMonitorRefreshRate
-function rkmwGetMonitorRefreshRate(monitor: int32, result: *[64]uint8): int32
-
-// Get specified monitor refresh rate
-export function getMonitorRefreshRate(monitor: int32): int32 {
-  webCheck("GetMonitorRefreshRate", rkmwGetMonitorRefreshRate(monitor, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetWindowPosition
-function rkmwGetWindowPosition(result: *[64]uint8): int32
-
-// Get window position XY on monitor
-export function getWindowPosition(): Vector2 {
-  webCheck("GetWindowPosition", rkmwGetWindowPosition(webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetWindowScaleDPI
-function rkmwGetWindowScaleDPI(result: *[64]uint8): int32
-
-// Get window scale DPI factor
-export function getWindowScaleDPI(): Vector2 {
-  webCheck("GetWindowScaleDPI", rkmwGetWindowScaleDPI(webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km SetClipboardText
-function rkmwSetClipboardText(text: bstring): int32
-
-// Set clipboard text content
-export function setClipboardText(text: bstring): void {
-  webCheckText(text);
-  webCheck("SetClipboardText", rkmwSetClipboardText(text));
-}
-
-//go:wasmimport raylib_km EnableEventWaiting
-function rkmwEnableEventWaiting(): int32
-
-// Enable waiting for events on EndDrawing(), no automatic event polling
-export function enableEventWaiting(): void {
-  webCheck("EnableEventWaiting", rkmwEnableEventWaiting());
-}
-
-//go:wasmimport raylib_km DisableEventWaiting
-function rkmwDisableEventWaiting(): int32
-
-// Disable waiting for events on EndDrawing(), automatic events polling
-export function disableEventWaiting(): void {
-  webCheck("DisableEventWaiting", rkmwDisableEventWaiting());
-}
-
-//go:wasmimport raylib_km ShowCursor
-function rkmwShowCursor(): int32
-
-// Show cursor
-export function showCursor(): void {
-  webCheck("ShowCursor", rkmwShowCursor());
-}
-
-//go:wasmimport raylib_km HideCursor
-function rkmwHideCursor(): int32
-
-// Hide cursor
-export function hideCursor(): void {
-  webCheck("HideCursor", rkmwHideCursor());
-}
-
-//go:wasmimport raylib_km IsCursorHidden
-function rkmwIsCursorHidden(result: *[64]uint8): int32
-
-// Check if cursor is not visible
-export function isCursorHidden(): boolean {
-  webCheck("IsCursorHidden", rkmwIsCursorHidden(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km EnableCursor
-function rkmwEnableCursor(): int32
-
-// Enable cursor (unlock cursor)
-export function enableCursor(): void {
-  webCheck("EnableCursor", rkmwEnableCursor());
-}
-
-//go:wasmimport raylib_km DisableCursor
-function rkmwDisableCursor(): int32
-
-// Disable cursor (lock cursor)
-export function disableCursor(): void {
-  webCheck("DisableCursor", rkmwDisableCursor());
-}
-
-//go:wasmimport raylib_km IsCursorOnScreen
-function rkmwIsCursorOnScreen(result: *[64]uint8): int32
-
-// Check if cursor is on the screen
-export function isCursorOnScreen(): boolean {
-  webCheck("IsCursorOnScreen", rkmwIsCursorOnScreen(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km ClearBackground
-function rkmwClearBackground(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Clear background (framebuffer) to color
-export function clearBackground(color: Color): void {
-  webCheck("ClearBackground", rkmwClearBackground(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km BeginDrawing
-function rkmwBeginDrawing(): int32
-
-// Begin canvas (framebuffer) drawing
-export function beginDrawing(): void {
-  webCheck("BeginDrawing", rkmwBeginDrawing());
-}
-
-//go:wasmimport raylib_km EndDrawing
-function rkmwEndDrawing(): int32
-
-// End canvas (framebuffer) drawing and swap buffers (double buffering)
-export function endDrawing(): void {
-  webCheck("EndDrawing", rkmwEndDrawing());
-}
-
-//go:wasmimport raylib_km BeginMode2D
-function rkmwBeginMode2D(camera_offset_x: float32, camera_offset_y: float32, camera_target_x: float32, camera_target_y: float32, camera_rotation: float32, camera_zoom: float32): int32
-
-// Begin 2D mode with custom camera (2D)
-export function beginMode2D(camera: Camera2D): void {
-  webCheck("BeginMode2D", rkmwBeginMode2D(camera.offset.x, camera.offset.y, camera.target.x, camera.target.y, camera.rotation, camera.zoom));
-}
-
-//go:wasmimport raylib_km EndMode2D
-function rkmwEndMode2D(): int32
-
-// End 2D mode with custom camera
-export function endMode2D(): void {
-  webCheck("EndMode2D", rkmwEndMode2D());
-}
-
-//go:wasmimport raylib_km BeginMode3D
-function rkmwBeginMode3D(camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32): int32
-
-// Begin 3D mode with custom camera (3D)
-export function beginMode3D(camera: Camera3D): void {
-  webCheck("BeginMode3D", rkmwBeginMode3D(camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection)));
-}
-
-//go:wasmimport raylib_km EndMode3D
-function rkmwEndMode3D(): int32
-
-// End 3D mode and returns to default 2D orthographic mode
-export function endMode3D(): void {
-  webCheck("EndMode3D", rkmwEndMode3D());
-}
-
-//go:wasmimport raylib_km BeginTextureMode
-function rkmwBeginTextureMode(target_id: uint32, target_texture_id: uint32, target_texture_width: int32, target_texture_height: int32, target_texture_mipmaps: int32, target_texture_format: int32, target_depth_id: uint32, target_depth_width: int32, target_depth_height: int32, target_depth_mipmaps: int32, target_depth_format: int32): int32
-
-// Begin drawing to render texture
-export function beginTextureMode(target: RenderTexture): void {
-  webCheck("BeginTextureMode", rkmwBeginTextureMode(target.id, target.texture.id, target.texture.width, target.texture.height, target.texture.mipmaps, int32(target.texture.format), target.depth.id, target.depth.width, target.depth.height, target.depth.mipmaps, int32(target.depth.format)));
-}
-
-//go:wasmimport raylib_km EndTextureMode
-function rkmwEndTextureMode(): int32
-
-// End drawing to render texture
-export function endTextureMode(): void {
-  webCheck("EndTextureMode", rkmwEndTextureMode());
-}
-
-//go:wasmimport raylib_km EndShaderMode
-function rkmwEndShaderMode(): int32
-
-// End custom shader drawing (use default shader)
-export function endShaderMode(): void {
-  webCheck("EndShaderMode", rkmwEndShaderMode());
-}
-
-//go:wasmimport raylib_km BeginBlendMode
-function rkmwBeginBlendMode(mode: int32): int32
-
-// Begin blending mode (alpha, additive, multiplied, subtract, custom)
-export function beginBlendMode(mode: BlendMode): void {
-  webCheck("BeginBlendMode", rkmwBeginBlendMode(int32(mode)));
-}
-
-//go:wasmimport raylib_km EndBlendMode
-function rkmwEndBlendMode(): int32
-
-// End blending mode (reset to default: alpha blending)
-export function endBlendMode(): void {
-  webCheck("EndBlendMode", rkmwEndBlendMode());
-}
-
-//go:wasmimport raylib_km BeginScissorMode
-function rkmwBeginScissorMode(x: int32, y: int32, width: int32, height: int32): int32
-
-// Begin scissor mode (define screen area for following drawing)
-export function beginScissorMode(x: int32, y: int32, width: int32, height: int32): void {
-  webCheck("BeginScissorMode", rkmwBeginScissorMode(x, y, width, height));
-}
-
-//go:wasmimport raylib_km EndScissorMode
-function rkmwEndScissorMode(): int32
-
-// End scissor mode
-export function endScissorMode(): void {
-  webCheck("EndScissorMode", rkmwEndScissorMode());
-}
-
-//go:wasmimport raylib_km EndVrStereoMode
-function rkmwEndVrStereoMode(): int32
-
-// End stereo rendering (requires VR simulator)
-export function endVrStereoMode(): void {
-  webCheck("EndVrStereoMode", rkmwEndVrStereoMode());
-}
-
-//go:wasmimport raylib_km GetScreenToWorldRay
-function rkmwGetScreenToWorldRay(position_x: float32, position_y: float32, camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32, result: *[64]uint8): int32
-
-// Get a ray trace from screen position (i.e mouse)
-export function getScreenToWorldRay(position: Vector2, camera: Camera3D): Ray {
-  webCheck("GetScreenToWorldRay", rkmwGetScreenToWorldRay(position.x, position.y, camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection), webResult));
-  return webReadRay(0);
-}
-
-//go:wasmimport raylib_km GetScreenToWorldRayEx
-function rkmwGetScreenToWorldRayEx(position_x: float32, position_y: float32, camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32, width: int32, height: int32, result: *[64]uint8): int32
-
-// Get a ray trace from screen position (i.e mouse) in a viewport
-export function getScreenToWorldRayEx(position: Vector2, camera: Camera3D, width: int32, height: int32): Ray {
-  webCheck("GetScreenToWorldRayEx", rkmwGetScreenToWorldRayEx(position.x, position.y, camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection), width, height, webResult));
-  return webReadRay(0);
-}
-
-//go:wasmimport raylib_km GetWorldToScreen
-function rkmwGetWorldToScreen(position_x: float32, position_y: float32, position_z: float32, camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32, result: *[64]uint8): int32
-
-// Get screen space position for a 3d world space position
-export function getWorldToScreen(position: Vector3, camera: Camera3D): Vector2 {
-  webCheck("GetWorldToScreen", rkmwGetWorldToScreen(position.x, position.y, position.z, camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection), webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetWorldToScreenEx
-function rkmwGetWorldToScreenEx(position_x: float32, position_y: float32, position_z: float32, camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32, width: int32, height: int32, result: *[64]uint8): int32
-
-// Get sized screen space position for a 3d world space position
-export function getWorldToScreenEx(position: Vector3, camera: Camera3D, width: int32, height: int32): Vector2 {
-  webCheck("GetWorldToScreenEx", rkmwGetWorldToScreenEx(position.x, position.y, position.z, camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection), width, height, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetWorldToScreen2D
-function rkmwGetWorldToScreen2D(position_x: float32, position_y: float32, camera_offset_x: float32, camera_offset_y: float32, camera_target_x: float32, camera_target_y: float32, camera_rotation: float32, camera_zoom: float32, result: *[64]uint8): int32
-
-// Get screen space position for a 2d camera world space position
-export function getWorldToScreen2D(position: Vector2, camera: Camera2D): Vector2 {
-  webCheck("GetWorldToScreen2D", rkmwGetWorldToScreen2D(position.x, position.y, camera.offset.x, camera.offset.y, camera.target.x, camera.target.y, camera.rotation, camera.zoom, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetScreenToWorld2D
-function rkmwGetScreenToWorld2D(position_x: float32, position_y: float32, camera_offset_x: float32, camera_offset_y: float32, camera_target_x: float32, camera_target_y: float32, camera_rotation: float32, camera_zoom: float32, result: *[64]uint8): int32
-
-// Get world space position for a 2d camera screen space position
-export function getScreenToWorld2D(position: Vector2, camera: Camera2D): Vector2 {
-  webCheck("GetScreenToWorld2D", rkmwGetScreenToWorld2D(position.x, position.y, camera.offset.x, camera.offset.y, camera.target.x, camera.target.y, camera.rotation, camera.zoom, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetCameraMatrix
-function rkmwGetCameraMatrix(camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32, result: *[64]uint8): int32
-
-// Get camera transform matrix (view matrix)
-export function getCameraMatrix(camera: Camera3D): Matrix {
-  webCheck("GetCameraMatrix", rkmwGetCameraMatrix(camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection), webResult));
-  return webReadMatrix(0);
-}
-
-//go:wasmimport raylib_km GetCameraMatrix2D
-function rkmwGetCameraMatrix2D(camera_offset_x: float32, camera_offset_y: float32, camera_target_x: float32, camera_target_y: float32, camera_rotation: float32, camera_zoom: float32, result: *[64]uint8): int32
-
-// Get camera 2d transform matrix
-export function getCameraMatrix2D(camera: Camera2D): Matrix {
-  webCheck("GetCameraMatrix2D", rkmwGetCameraMatrix2D(camera.offset.x, camera.offset.y, camera.target.x, camera.target.y, camera.rotation, camera.zoom, webResult));
-  return webReadMatrix(0);
-}
-
-//go:wasmimport raylib_km GetFrameTime
-function rkmwGetFrameTime(result: *[64]uint8): int32
-
-// Get time in seconds for last frame drawn (delta time)
-export function getFrameTime(): float32 {
-  webCheck("GetFrameTime", rkmwGetFrameTime(webResult));
-  return webF32(0);
-}
-
-//go:wasmimport raylib_km GetTime
-function rkmwGetTime(result: *[64]uint8): int32
-
-// Get elapsed time in seconds since InitWindow()
-export function getTime(): float64 {
-  webCheck("GetTime", rkmwGetTime(webResult));
-  return webF64(0);
-}
-
-//go:wasmimport raylib_km GetFPS
-function rkmwGetFPS(result: *[64]uint8): int32
-
-// Get current FPS
-export function getFPS(): int32 {
-  webCheck("GetFPS", rkmwGetFPS(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km SwapScreenBuffer
-function rkmwSwapScreenBuffer(): int32
-
-// Swap back buffer with front buffer (screen drawing)
-export function swapScreenBuffer(): void {
-  webCheck("SwapScreenBuffer", rkmwSwapScreenBuffer());
-}
-
-//go:wasmimport raylib_km PollInputEvents
-function rkmwPollInputEvents(): int32
-
-// Register all input events
-export function pollInputEvents(): void {
-  webCheck("PollInputEvents", rkmwPollInputEvents());
-}
-
-//go:wasmimport raylib_km WaitTime
-function rkmwWaitTime(seconds: float64): int32
-
-// Wait for some time (halt program execution)
-export function waitTime(seconds: float64): void {
-  webCheck("WaitTime", rkmwWaitTime(seconds));
-}
-
-//go:wasmimport raylib_km SetRandomSeed
-function rkmwSetRandomSeed(seed: uint32): int32
-
-// Set the seed for the random number generator
-export function setRandomSeed(seed: uint32): void {
-  webCheck("SetRandomSeed", rkmwSetRandomSeed(seed));
-}
-
-//go:wasmimport raylib_km GetRandomValue
-function rkmwGetRandomValue(min: int32, max: int32, result: *[64]uint8): int32
-
-// Get a random value between min and max (both included)
-export function getRandomValue(min: int32, max: int32): int32 {
-  webCheck("GetRandomValue", rkmwGetRandomValue(min, max, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km TakeScreenshot
-function rkmwTakeScreenshot(fileName: bstring): int32
-
-// Takes a screenshot of current screen (filename extension defines format)
-export function takeScreenshot(fileName: bstring): void {
-  webCheckText(fileName);
-  webCheck("TakeScreenshot", rkmwTakeScreenshot(fileName));
-}
-
-//go:wasmimport raylib_km SetConfigFlags
-function rkmwSetConfigFlags(flags: uint32): int32
-
-// Set init configuration flags (view FLAGS)
-export function setConfigFlags(flags: ConfigFlags): void {
-  webCheck("SetConfigFlags", rkmwSetConfigFlags(uint32(flags)));
-}
-
-//go:wasmimport raylib_km OpenURL
-function rkmwOpenURL(url: bstring): int32
-
-// Open URL with default system browser (if available)
-export function openURL(url: bstring): void {
-  webCheckText(url);
-  webCheck("OpenURL", rkmwOpenURL(url));
-}
-
-//go:wasmimport raylib_km SetTraceLogLevel
-function rkmwSetTraceLogLevel(logLevel: int32): int32
-
-// Set the current threshold (minimum) log level
-export function setTraceLogLevel(logLevel: TraceLogLevel): void {
-  webCheck("SetTraceLogLevel", rkmwSetTraceLogLevel(int32(logLevel)));
-}
-
-//go:wasmimport raylib_km SaveFileText
-function rkmwSaveFileText(fileName: bstring, text: bstring, result: *[64]uint8): int32
-
-// Save text data to file (write), string must be '\0' terminated, returns true on success
-export function saveFileText(fileName: bstring, text: bstring): boolean {
-  webCheckText(fileName);
-  webCheckText(text);
-  webCheck("SaveFileText", rkmwSaveFileText(fileName, text, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km FileRename
-function rkmwFileRename(fileName: bstring, fileRename: bstring, result: *[64]uint8): int32
-
-// Rename file (if exists), returns 0 on success
-export function fileRename(fileName: bstring, fileRename: bstring): int32 {
-  webCheckText(fileName);
-  webCheckText(fileRename);
-  webCheck("FileRename", rkmwFileRename(fileName, fileRename, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km FileRemove
-function rkmwFileRemove(fileName: bstring, result: *[64]uint8): int32
-
-// Remove file (if exists), returns 0 on success
-export function fileRemove(fileName: bstring): int32 {
-  webCheckText(fileName);
-  webCheck("FileRemove", rkmwFileRemove(fileName, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km FileCopy
-function rkmwFileCopy(srcPath: bstring, dstPath: bstring, result: *[64]uint8): int32
-
-// Copy file from one path to another, dstPath created if it doesn't exist, returns 0 on success
-export function fileCopy(srcPath: bstring, dstPath: bstring): int32 {
-  webCheckText(srcPath);
-  webCheckText(dstPath);
-  webCheck("FileCopy", rkmwFileCopy(srcPath, dstPath, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km FileMove
-function rkmwFileMove(srcPath: bstring, dstPath: bstring, result: *[64]uint8): int32
-
-// Move file from one directory to another, dstPath created if it doesn't exist, returns 0 on success
-export function fileMove(srcPath: bstring, dstPath: bstring): int32 {
-  webCheckText(srcPath);
-  webCheckText(dstPath);
-  webCheck("FileMove", rkmwFileMove(srcPath, dstPath, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km FileTextReplace
-function rkmwFileTextReplace(fileName: bstring, search: bstring, replacement: bstring, result: *[64]uint8): int32
-
-// Replace text in an existing file, returns 0 on success
-export function fileTextReplace(fileName: bstring, search: bstring, replacement: bstring): int32 {
-  webCheckText(fileName);
-  webCheckText(search);
-  webCheckText(replacement);
-  webCheck("FileTextReplace", rkmwFileTextReplace(fileName, search, replacement, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km FileTextFindIndex
-function rkmwFileTextFindIndex(fileName: bstring, search: bstring, result: *[64]uint8): int32
-
-// Find text in existing file, returns -1 if index not found or index otherwise
-export function fileTextFindIndex(fileName: bstring, search: bstring): int32 {
-  webCheckText(fileName);
-  webCheckText(search);
-  webCheck("FileTextFindIndex", rkmwFileTextFindIndex(fileName, search, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km FileExists
-function rkmwFileExists(fileName: bstring, result: *[64]uint8): int32
-
-// Check if file exists
-export function fileExists(fileName: bstring): boolean {
-  webCheckText(fileName);
-  webCheck("FileExists", rkmwFileExists(fileName, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km DirectoryExists
-function rkmwDirectoryExists(dirPath: bstring, result: *[64]uint8): int32
-
-// Check if directory path exists
-export function directoryExists(dirPath: bstring): boolean {
-  webCheckText(dirPath);
-  webCheck("DirectoryExists", rkmwDirectoryExists(dirPath, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsFileExtension
-function rkmwIsFileExtension(fileName: bstring, ext: bstring, result: *[64]uint8): int32
-
-// Check file extension (recommended include point: .png, .wav)
-export function isFileExtension(fileName: bstring, ext: bstring): boolean {
-  webCheckText(fileName);
-  webCheckText(ext);
-  webCheck("IsFileExtension", rkmwIsFileExtension(fileName, ext, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsFileHidden
-function rkmwIsFileHidden(filePath: bstring, result: *[64]uint8): int32
-
-// Check if file path (file or directory) is hidden by OS
-export function isFileHidden(filePath: bstring): boolean {
-  webCheckText(filePath);
-  webCheck("IsFileHidden", rkmwIsFileHidden(filePath, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km GetFileLength
-function rkmwGetFileLength(fileName: bstring, result: *[64]uint8): int32
-
-// Get file length in bytes (NOTE: GetFileSize() conflicts with windows.h)
-export function getFileLength(fileName: bstring): int32 {
-  webCheckText(fileName);
-  webCheck("GetFileLength", rkmwGetFileLength(fileName, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetFileModTime
-function rkmwGetFileModTime(fileName: bstring, result: *[64]uint8): int32
-
-// Get file modification time (last write time)
-export function getFileModTime(fileName: bstring): int64 {
-  webCheckText(fileName);
-  webCheck("GetFileModTime", rkmwGetFileModTime(fileName, webResult));
-  return int64(webU64(0));
-}
-
-//go:wasmimport raylib_km MakeDirectory
-function rkmwMakeDirectory(dirPath: bstring, result: *[64]uint8): int32
-
-// Create directories (including full path requested), returns 0 on success
-export function makeDirectory(dirPath: bstring): int32 {
-  webCheckText(dirPath);
-  webCheck("MakeDirectory", rkmwMakeDirectory(dirPath, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km ChangeDirectory
-function rkmwChangeDirectory(dirPath: bstring, result: *[64]uint8): int32
-
-// Change working directory, returns 0 on success
-export function changeDirectory(dirPath: bstring): int32 {
-  webCheckText(dirPath);
-  webCheck("ChangeDirectory", rkmwChangeDirectory(dirPath, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km IsPathFile
-function rkmwIsPathFile(path: bstring, result: *[64]uint8): int32
-
-// Check if provided path points to a file
-export function isPathFile(path: bstring): boolean {
-  webCheckText(path);
-  webCheck("IsPathFile", rkmwIsPathFile(path, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsPathDirectory
-function rkmwIsPathDirectory(path: bstring, result: *[64]uint8): int32
-
-// Check if provided path points to a directory
-export function isPathDirectory(path: bstring): boolean {
-  webCheckText(path);
-  webCheck("IsPathDirectory", rkmwIsPathDirectory(path, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsPathAbsolute
-function rkmwIsPathAbsolute(path: bstring, result: *[64]uint8): int32
-
-// Check if provided path is an absolute path
-export function isPathAbsolute(path: bstring): boolean {
-  webCheckText(path);
-  webCheck("IsPathAbsolute", rkmwIsPathAbsolute(path, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsFileNameValid
-function rkmwIsFileNameValid(fileName: bstring, result: *[64]uint8): int32
-
-// Check if fileName is valid for the platform/OS
-export function isFileNameValid(fileName: bstring): boolean {
-  webCheckText(fileName);
-  webCheck("IsFileNameValid", rkmwIsFileNameValid(fileName, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsFileDropped
-function rkmwIsFileDropped(result: *[64]uint8): int32
-
-// Check if file has been dropped into window
-export function isFileDropped(): boolean {
-  webCheck("IsFileDropped", rkmwIsFileDropped(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km GetDirectoryFileCount
-function rkmwGetDirectoryFileCount(dirPath: bstring, result: *[64]uint8): int32
-
-// Get the file count in a directory
-export function getDirectoryFileCount(dirPath: bstring): uint32 {
-  webCheckText(dirPath);
-  webCheck("GetDirectoryFileCount", rkmwGetDirectoryFileCount(dirPath, webResult));
-  return webU32(0);
-}
-
-//go:wasmimport raylib_km GetDirectoryFileCountEx
-function rkmwGetDirectoryFileCountEx(basePath: bstring, filter: bstring, scanSubdirs: boolean, result: *[64]uint8): int32
-
-// Get the file count in a directory with extension filtering and recursive directory scan. Use 'DIR' in the filter string to include directories in the result
-export function getDirectoryFileCountEx(basePath: bstring, filter: bstring, scanSubdirs: boolean): uint32 {
-  webCheckText(basePath);
-  webCheckText(filter);
-  webCheck("GetDirectoryFileCountEx", rkmwGetDirectoryFileCountEx(basePath, filter, scanSubdirs, webResult));
-  return webU32(0);
-}
-
-//go:wasmimport raylib_km SetAutomationEventBaseFrame
-function rkmwSetAutomationEventBaseFrame(frame: int32): int32
-
-// Set automation event internal base frame to start recording
-export function setAutomationEventBaseFrame(frame: int32): void {
-  webCheck("SetAutomationEventBaseFrame", rkmwSetAutomationEventBaseFrame(frame));
-}
-
-//go:wasmimport raylib_km StartAutomationEventRecording
-function rkmwStartAutomationEventRecording(): int32
-
-// Start recording automation events (AutomationEventList must be set)
-export function startAutomationEventRecording(): void {
-  webCheck("StartAutomationEventRecording", rkmwStartAutomationEventRecording());
-}
-
-//go:wasmimport raylib_km StopAutomationEventRecording
-function rkmwStopAutomationEventRecording(): int32
-
-// Stop recording automation events
-export function stopAutomationEventRecording(): void {
-  webCheck("StopAutomationEventRecording", rkmwStopAutomationEventRecording());
-}
-
-//go:wasmimport raylib_km IsKeyPressed
-function rkmwIsKeyPressed(key: int32, result: *[64]uint8): int32
-
-// Check if key has been pressed once
-export function isKeyPressed(key: KeyboardKey): boolean {
-  webCheck("IsKeyPressed", rkmwIsKeyPressed(int32(key), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsKeyPressedRepeat
-function rkmwIsKeyPressedRepeat(key: int32, result: *[64]uint8): int32
-
-// Check if key has been pressed again
-export function isKeyPressedRepeat(key: KeyboardKey): boolean {
-  webCheck("IsKeyPressedRepeat", rkmwIsKeyPressedRepeat(int32(key), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsKeyDown
-function rkmwIsKeyDown(key: int32, result: *[64]uint8): int32
-
-// Check if key is being pressed
-export function isKeyDown(key: KeyboardKey): boolean {
-  webCheck("IsKeyDown", rkmwIsKeyDown(int32(key), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsKeyReleased
-function rkmwIsKeyReleased(key: int32, result: *[64]uint8): int32
-
-// Check if key has been released once
-export function isKeyReleased(key: KeyboardKey): boolean {
-  webCheck("IsKeyReleased", rkmwIsKeyReleased(int32(key), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsKeyUp
-function rkmwIsKeyUp(key: int32, result: *[64]uint8): int32
-
-// Check if key is NOT being pressed
-export function isKeyUp(key: KeyboardKey): boolean {
-  webCheck("IsKeyUp", rkmwIsKeyUp(int32(key), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km GetKeyPressed
-function rkmwGetKeyPressed(result: *[64]uint8): int32
-
-// Get key pressed (keycode), call it multiple times for keys queued, returns 0 when the queue is empty
-export function getKeyPressed(): KeyboardKey {
-  webCheck("GetKeyPressed", rkmwGetKeyPressed(webResult));
-  return KeyboardKey(int32(webU32(0)));
-}
-
-//go:wasmimport raylib_km GetCharPressed
-function rkmwGetCharPressed(result: *[64]uint8): int32
-
-// Get char pressed (unicode), call it multiple times for chars queued, returns 0 when the queue is empty
-export function getCharPressed(): int32 {
-  webCheck("GetCharPressed", rkmwGetCharPressed(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km SetExitKey
-function rkmwSetExitKey(key: int32): int32
-
-// Set a custom key to exit program (default is ESC)
-export function setExitKey(key: KeyboardKey): void {
-  webCheck("SetExitKey", rkmwSetExitKey(int32(key)));
-}
-
-//go:wasmimport raylib_km IsGamepadAvailable
-function rkmwIsGamepadAvailable(gamepad: int32, result: *[64]uint8): int32
-
-// Check if gamepad is available
-export function isGamepadAvailable(gamepad: int32): boolean {
-  webCheck("IsGamepadAvailable", rkmwIsGamepadAvailable(gamepad, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsGamepadButtonPressed
-function rkmwIsGamepadButtonPressed(gamepad: int32, button: int32, result: *[64]uint8): int32
-
-// Check if gamepad button has been pressed once
-export function isGamepadButtonPressed(gamepad: int32, button: GamepadButton): boolean {
-  webCheck("IsGamepadButtonPressed", rkmwIsGamepadButtonPressed(gamepad, int32(button), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsGamepadButtonDown
-function rkmwIsGamepadButtonDown(gamepad: int32, button: int32, result: *[64]uint8): int32
-
-// Check if gamepad button is being pressed
-export function isGamepadButtonDown(gamepad: int32, button: GamepadButton): boolean {
-  webCheck("IsGamepadButtonDown", rkmwIsGamepadButtonDown(gamepad, int32(button), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsGamepadButtonReleased
-function rkmwIsGamepadButtonReleased(gamepad: int32, button: int32, result: *[64]uint8): int32
-
-// Check if gamepad button has been released once
-export function isGamepadButtonReleased(gamepad: int32, button: GamepadButton): boolean {
-  webCheck("IsGamepadButtonReleased", rkmwIsGamepadButtonReleased(gamepad, int32(button), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsGamepadButtonUp
-function rkmwIsGamepadButtonUp(gamepad: int32, button: int32, result: *[64]uint8): int32
-
-// Check if gamepad button is NOT being pressed
-export function isGamepadButtonUp(gamepad: int32, button: GamepadButton): boolean {
-  webCheck("IsGamepadButtonUp", rkmwIsGamepadButtonUp(gamepad, int32(button), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km GetGamepadButtonPressed
-function rkmwGetGamepadButtonPressed(result: *[64]uint8): int32
-
-// Get the last gamepad button pressed
-export function getGamepadButtonPressed(): GamepadButton {
-  webCheck("GetGamepadButtonPressed", rkmwGetGamepadButtonPressed(webResult));
-  return GamepadButton(int32(webU32(0)));
-}
-
-//go:wasmimport raylib_km GetGamepadAxisCount
-function rkmwGetGamepadAxisCount(gamepad: int32, result: *[64]uint8): int32
-
-// Get axis count for a gamepad
-export function getGamepadAxisCount(gamepad: int32): int32 {
-  webCheck("GetGamepadAxisCount", rkmwGetGamepadAxisCount(gamepad, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetGamepadAxisMovement
-function rkmwGetGamepadAxisMovement(gamepad: int32, axis: int32, result: *[64]uint8): int32
-
-// Get movement value for a gamepad axis
-export function getGamepadAxisMovement(gamepad: int32, axis: GamepadAxis): float32 {
-  webCheck("GetGamepadAxisMovement", rkmwGetGamepadAxisMovement(gamepad, int32(axis), webResult));
-  return webF32(0);
-}
-
-//go:wasmimport raylib_km SetGamepadMappings
-function rkmwSetGamepadMappings(mappings: bstring, result: *[64]uint8): int32
-
-// Set internal gamepad mappings (SDL_GameControllerDB)
-export function setGamepadMappings(mappings: bstring): int32 {
-  webCheckText(mappings);
-  webCheck("SetGamepadMappings", rkmwSetGamepadMappings(mappings, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km SetGamepadVibration
-function rkmwSetGamepadVibration(gamepad: int32, leftMotor: float32, rightMotor: float32, duration: float32): int32
-
-// Set gamepad vibration for both motors (duration in seconds)
-export function setGamepadVibration(gamepad: int32, leftMotor: float32, rightMotor: float32, duration: float32): void {
-  webCheck("SetGamepadVibration", rkmwSetGamepadVibration(gamepad, leftMotor, rightMotor, duration));
-}
-
-//go:wasmimport raylib_km IsMouseButtonPressed
-function rkmwIsMouseButtonPressed(button: int32, result: *[64]uint8): int32
-
-// Check if mouse button has been pressed once
-export function isMouseButtonPressed(button: MouseButton): boolean {
-  webCheck("IsMouseButtonPressed", rkmwIsMouseButtonPressed(int32(button), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsMouseButtonDown
-function rkmwIsMouseButtonDown(button: int32, result: *[64]uint8): int32
-
-// Check if mouse button is being pressed
-export function isMouseButtonDown(button: MouseButton): boolean {
-  webCheck("IsMouseButtonDown", rkmwIsMouseButtonDown(int32(button), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsMouseButtonReleased
-function rkmwIsMouseButtonReleased(button: int32, result: *[64]uint8): int32
-
-// Check if mouse button has been released once
-export function isMouseButtonReleased(button: MouseButton): boolean {
-  webCheck("IsMouseButtonReleased", rkmwIsMouseButtonReleased(int32(button), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km IsMouseButtonUp
-function rkmwIsMouseButtonUp(button: int32, result: *[64]uint8): int32
-
-// Check if mouse button is NOT being pressed
-export function isMouseButtonUp(button: MouseButton): boolean {
-  webCheck("IsMouseButtonUp", rkmwIsMouseButtonUp(int32(button), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km GetMouseX
-function rkmwGetMouseX(result: *[64]uint8): int32
-
-// Get mouse position X
-export function getMouseX(): int32 {
-  webCheck("GetMouseX", rkmwGetMouseX(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetMouseY
-function rkmwGetMouseY(result: *[64]uint8): int32
-
-// Get mouse position Y
-export function getMouseY(): int32 {
-  webCheck("GetMouseY", rkmwGetMouseY(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetMousePosition
-function rkmwGetMousePosition(result: *[64]uint8): int32
-
-// Get mouse position XY
-export function getMousePosition(): Vector2 {
-  webCheck("GetMousePosition", rkmwGetMousePosition(webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetMouseDelta
-function rkmwGetMouseDelta(result: *[64]uint8): int32
-
-// Get mouse delta between frames
-export function getMouseDelta(): Vector2 {
-  webCheck("GetMouseDelta", rkmwGetMouseDelta(webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km SetMousePosition
-function rkmwSetMousePosition(x: int32, y: int32): int32
-
-// Set mouse position XY
-export function setMousePosition(x: int32, y: int32): void {
-  webCheck("SetMousePosition", rkmwSetMousePosition(x, y));
-}
-
-//go:wasmimport raylib_km SetMouseOffset
-function rkmwSetMouseOffset(offsetX: int32, offsetY: int32): int32
-
-// Set mouse offset
-export function setMouseOffset(offsetX: int32, offsetY: int32): void {
-  webCheck("SetMouseOffset", rkmwSetMouseOffset(offsetX, offsetY));
-}
-
-//go:wasmimport raylib_km SetMouseScale
-function rkmwSetMouseScale(scaleX: float32, scaleY: float32): int32
-
-// Set mouse scaling
-export function setMouseScale(scaleX: float32, scaleY: float32): void {
-  webCheck("SetMouseScale", rkmwSetMouseScale(scaleX, scaleY));
-}
-
-//go:wasmimport raylib_km GetMouseWheelMove
-function rkmwGetMouseWheelMove(result: *[64]uint8): int32
-
-// Get mouse wheel movement for X or Y, whichever is larger
-export function getMouseWheelMove(): float32 {
-  webCheck("GetMouseWheelMove", rkmwGetMouseWheelMove(webResult));
-  return webF32(0);
-}
-
-//go:wasmimport raylib_km GetMouseWheelMoveV
-function rkmwGetMouseWheelMoveV(result: *[64]uint8): int32
-
-// Get mouse wheel movement for both X and Y
-export function getMouseWheelMoveV(): Vector2 {
-  webCheck("GetMouseWheelMoveV", rkmwGetMouseWheelMoveV(webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km SetMouseCursor
-function rkmwSetMouseCursor(cursor: int32): int32
-
-// Set mouse cursor
-export function setMouseCursor(cursor: MouseCursor): void {
-  webCheck("SetMouseCursor", rkmwSetMouseCursor(int32(cursor)));
-}
-
-//go:wasmimport raylib_km GetTouchX
-function rkmwGetTouchX(result: *[64]uint8): int32
-
-// Get touch position X for touch point 0 (relative to screen size)
-export function getTouchX(): int32 {
-  webCheck("GetTouchX", rkmwGetTouchX(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetTouchY
-function rkmwGetTouchY(result: *[64]uint8): int32
-
-// Get touch position Y for touch point 0 (relative to screen size)
-export function getTouchY(): int32 {
-  webCheck("GetTouchY", rkmwGetTouchY(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetTouchPosition
-function rkmwGetTouchPosition(index: int32, result: *[64]uint8): int32
-
-// Get touch position XY for a touch point index (relative to screen size)
-export function getTouchPosition(index: int32): Vector2 {
-  webCheck("GetTouchPosition", rkmwGetTouchPosition(index, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetTouchPointId
-function rkmwGetTouchPointId(index: int32, result: *[64]uint8): int32
-
-// Get touch point identifier for provided index
-export function getTouchPointId(index: int32): int32 {
-  webCheck("GetTouchPointId", rkmwGetTouchPointId(index, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetTouchPointCount
-function rkmwGetTouchPointCount(result: *[64]uint8): int32
-
-// Get number of touch points
-export function getTouchPointCount(): int32 {
-  webCheck("GetTouchPointCount", rkmwGetTouchPointCount(webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km SetGesturesEnabled
-function rkmwSetGesturesEnabled(flags: uint32): int32
-
-// Enable a set of gestures using flags
-export function setGesturesEnabled(flags: Gesture): void {
-  webCheck("SetGesturesEnabled", rkmwSetGesturesEnabled(uint32(flags)));
-}
-
-//go:wasmimport raylib_km IsGestureDetected
-function rkmwIsGestureDetected(gesture: uint32, result: *[64]uint8): int32
-
-// Check if gesture has been detected
-export function isGestureDetected(gesture: Gesture): boolean {
-  webCheck("IsGestureDetected", rkmwIsGestureDetected(uint32(gesture), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km GetGestureDetected
-function rkmwGetGestureDetected(result: *[64]uint8): int32
-
-// Get latest detected gesture
-export function getGestureDetected(): Gesture {
-  webCheck("GetGestureDetected", rkmwGetGestureDetected(webResult));
-  return Gesture(int32(webU32(0)));
-}
-
-//go:wasmimport raylib_km GetGestureHoldDuration
-function rkmwGetGestureHoldDuration(result: *[64]uint8): int32
-
-// Get gesture hold time in seconds
-export function getGestureHoldDuration(): float32 {
-  webCheck("GetGestureHoldDuration", rkmwGetGestureHoldDuration(webResult));
-  return webF32(0);
-}
-
-//go:wasmimport raylib_km GetGestureDragVector
-function rkmwGetGestureDragVector(result: *[64]uint8): int32
-
-// Get gesture drag vector
-export function getGestureDragVector(): Vector2 {
-  webCheck("GetGestureDragVector", rkmwGetGestureDragVector(webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetGestureDragAngle
-function rkmwGetGestureDragAngle(result: *[64]uint8): int32
-
-// Get gesture drag angle
-export function getGestureDragAngle(): float32 {
-  webCheck("GetGestureDragAngle", rkmwGetGestureDragAngle(webResult));
-  return webF32(0);
-}
-
-//go:wasmimport raylib_km GetGesturePinchVector
-function rkmwGetGesturePinchVector(result: *[64]uint8): int32
-
-// Get gesture pinch delta
-export function getGesturePinchVector(): Vector2 {
-  webCheck("GetGesturePinchVector", rkmwGetGesturePinchVector(webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetGesturePinchAngle
-function rkmwGetGesturePinchAngle(result: *[64]uint8): int32
-
-// Get gesture pinch angle
-export function getGesturePinchAngle(): float32 {
-  webCheck("GetGesturePinchAngle", rkmwGetGesturePinchAngle(webResult));
-  return webF32(0);
-}
-
-//go:wasmimport raylib_km SetShapesTexture
-function rkmwSetShapesTexture(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32): int32
-
-// Set texture and rectangle to be used on shapes drawing
-export function setShapesTexture(texture: Texture, rec: Rectangle): void {
-  webCheck("SetShapesTexture", rkmwSetShapesTexture(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), rec.x, rec.y, rec.width, rec.height));
-}
-
-//go:wasmimport raylib_km GetShapesTexture
-function rkmwGetShapesTexture(result: *[64]uint8): int32
-
-// Get texture that is used for shapes drawing
-export function getShapesTexture(): Texture {
-  webCheck("GetShapesTexture", rkmwGetShapesTexture(webResult));
-  return webReadTexture(0);
-}
-
-//go:wasmimport raylib_km GetShapesTextureRectangle
-function rkmwGetShapesTextureRectangle(result: *[64]uint8): int32
-
-// Get texture source rectangle that is used for shapes drawing
-export function getShapesTextureRectangle(): Rectangle {
-  webCheck("GetShapesTextureRectangle", rkmwGetShapesTextureRectangle(webResult));
-  return webReadRectangle(0);
-}
-
-//go:wasmimport raylib_km DrawPixel
-function rkmwDrawPixel(posX: int32, posY: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a pixel using geometry [Can be slow, use with care]
-export function drawPixel(posX: int32, posY: int32, color: Color): void {
-  webCheck("DrawPixel", rkmwDrawPixel(posX, posY, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawPixelV
-function rkmwDrawPixelV(position_x: float32, position_y: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a pixel using geometry (Vector version) [Can be slow, use with care]
-export function drawPixelV(position: Vector2, color: Color): void {
-  webCheck("DrawPixelV", rkmwDrawPixelV(position.x, position.y, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawLine
-function rkmwDrawLine(startPosX: int32, startPosY: int32, endPosX: int32, endPosY: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a line
-export function drawLine(startPosX: int32, startPosY: int32, endPosX: int32, endPosY: int32, color: Color): void {
-  webCheck("DrawLine", rkmwDrawLine(startPosX, startPosY, endPosX, endPosY, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawLineV
-function rkmwDrawLineV(startPos_x: float32, startPos_y: float32, endPos_x: float32, endPos_y: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a line (using gl lines)
-export function drawLineV(startPos: Vector2, endPos: Vector2, color: Color): void {
-  webCheck("DrawLineV", rkmwDrawLineV(startPos.x, startPos.y, endPos.x, endPos.y, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawLineEx
-function rkmwDrawLineEx(startPos_x: float32, startPos_y: float32, endPos_x: float32, endPos_y: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a line (using triangles/quads)
-export function drawLineEx(startPos: Vector2, endPos: Vector2, thick: float32, color: Color): void {
-  webCheck("DrawLineEx", rkmwDrawLineEx(startPos.x, startPos.y, endPos.x, endPos.y, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawLineBezier
-function rkmwDrawLineBezier(startPos_x: float32, startPos_y: float32, endPos_x: float32, endPos_y: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw line segment cubic-bezier in-out interpolation
-export function drawLineBezier(startPos: Vector2, endPos: Vector2, thick: float32, color: Color): void {
-  webCheck("DrawLineBezier", rkmwDrawLineBezier(startPos.x, startPos.y, endPos.x, endPos.y, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawLineDashed
-function rkmwDrawLineDashed(startPos_x: float32, startPos_y: float32, endPos_x: float32, endPos_y: float32, dashSize: int32, spaceSize: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a dashed line
-export function drawLineDashed(startPos: Vector2, endPos: Vector2, dashSize: int32, spaceSize: int32, color: Color): void {
-  webCheck("DrawLineDashed", rkmwDrawLineDashed(startPos.x, startPos.y, endPos.x, endPos.y, dashSize, spaceSize, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawTriangle
-function rkmwDrawTriangle(v1_x: float32, v1_y: float32, v2_x: float32, v2_y: float32, v3_x: float32, v3_y: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a color-filled triangle, counter-clockwise vertex order
-export function drawTriangle(v1: Vector2, v2: Vector2, v3: Vector2, color: Color): void {
-  webCheck("DrawTriangle", rkmwDrawTriangle(v1.x, v1.y, v2.x, v2.y, v3.x, v3.y, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawTriangleGradient
-function rkmwDrawTriangleGradient(v1_x: float32, v1_y: float32, v2_x: float32, v2_y: float32, v3_x: float32, v3_y: float32, c1_r: uint32, c1_g: uint32, c1_b: uint32, c1_a: uint32, c2_r: uint32, c2_g: uint32, c2_b: uint32, c2_a: uint32, c3_r: uint32, c3_g: uint32, c3_b: uint32, c3_a: uint32): int32
-
-// Draw triangle with interpolated colors, counter-clockwise vertex/color order
-export function drawTriangleGradient(v1: Vector2, v2: Vector2, v3: Vector2, c1: Color, c2: Color, c3: Color): void {
-  webCheck("DrawTriangleGradient", rkmwDrawTriangleGradient(v1.x, v1.y, v2.x, v2.y, v3.x, v3.y, uint32(c1.r), uint32(c1.g), uint32(c1.b), uint32(c1.a), uint32(c2.r), uint32(c2.g), uint32(c2.b), uint32(c2.a), uint32(c3.r), uint32(c3.g), uint32(c3.b), uint32(c3.a)));
-}
-
-//go:wasmimport raylib_km DrawTriangleLines
-function rkmwDrawTriangleLines(v1_x: float32, v1_y: float32, v2_x: float32, v2_y: float32, v3_x: float32, v3_y: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw triangle outline, counter-clockwise vertex order
-export function drawTriangleLines(v1: Vector2, v2: Vector2, v3: Vector2, color: Color): void {
-  webCheck("DrawTriangleLines", rkmwDrawTriangleLines(v1.x, v1.y, v2.x, v2.y, v3.x, v3.y, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawTriangleLinesEx
-function rkmwDrawTriangleLinesEx(v1_x: float32, v1_y: float32, v2_x: float32, v2_y: float32, v3_x: float32, v3_y: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw triangle outline with line thickness, counter-clockwise vertex order
-export function drawTriangleLinesEx(v1: Vector2, v2: Vector2, v3: Vector2, thick: float32, color: Color): void {
-  webCheck("DrawTriangleLinesEx", rkmwDrawTriangleLinesEx(v1.x, v1.y, v2.x, v2.y, v3.x, v3.y, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangle
-function rkmwDrawRectangle(posX: int32, posY: int32, width: int32, height: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a color-filled rectangle
-export function drawRectangle(posX: int32, posY: int32, width: int32, height: int32, color: Color): void {
-  webCheck("DrawRectangle", rkmwDrawRectangle(posX, posY, width, height, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleV
-function rkmwDrawRectangleV(position_x: float32, position_y: float32, size_x: float32, size_y: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a color-filled rectangle (Vector version)
-export function drawRectangleV(position: Vector2, size: Vector2, color: Color): void {
-  webCheck("DrawRectangleV", rkmwDrawRectangleV(position.x, position.y, size.x, size.y, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleRec
-function rkmwDrawRectangleRec(rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a color-filled rectangle
-export function drawRectangleRec(rec: Rectangle, color: Color): void {
-  webCheck("DrawRectangleRec", rkmwDrawRectangleRec(rec.x, rec.y, rec.width, rec.height, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectanglePro
-function rkmwDrawRectanglePro(rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, origin_x: float32, origin_y: float32, rotation: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a color-filled rectangle with pro parameters
-export function drawRectanglePro(rec: Rectangle, origin: Vector2, rotation: float32, color: Color): void {
-  webCheck("DrawRectanglePro", rkmwDrawRectanglePro(rec.x, rec.y, rec.width, rec.height, origin.x, origin.y, rotation, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleGradientV
-function rkmwDrawRectangleGradientV(posX: int32, posY: int32, width: int32, height: int32, top_r: uint32, top_g: uint32, top_b: uint32, top_a: uint32, bottom_r: uint32, bottom_g: uint32, bottom_b: uint32, bottom_a: uint32): int32
-
-// Draw a vertical-gradient-filled rectangle
-export function drawRectangleGradientV(posX: int32, posY: int32, width: int32, height: int32, top: Color, bottom: Color): void {
-  webCheck("DrawRectangleGradientV", rkmwDrawRectangleGradientV(posX, posY, width, height, uint32(top.r), uint32(top.g), uint32(top.b), uint32(top.a), uint32(bottom.r), uint32(bottom.g), uint32(bottom.b), uint32(bottom.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleGradientH
-function rkmwDrawRectangleGradientH(posX: int32, posY: int32, width: int32, height: int32, left_r: uint32, left_g: uint32, left_b: uint32, left_a: uint32, right_r: uint32, right_g: uint32, right_b: uint32, right_a: uint32): int32
-
-// Draw a horizontal-gradient-filled rectangle
-export function drawRectangleGradientH(posX: int32, posY: int32, width: int32, height: int32, left: Color, right: Color): void {
-  webCheck("DrawRectangleGradientH", rkmwDrawRectangleGradientH(posX, posY, width, height, uint32(left.r), uint32(left.g), uint32(left.b), uint32(left.a), uint32(right.r), uint32(right.g), uint32(right.b), uint32(right.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleGradientEx
-function rkmwDrawRectangleGradientEx(rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, col1_r: uint32, col1_g: uint32, col1_b: uint32, col1_a: uint32, col2_r: uint32, col2_g: uint32, col2_b: uint32, col2_a: uint32, col3_r: uint32, col3_g: uint32, col3_b: uint32, col3_a: uint32, col4_r: uint32, col4_g: uint32, col4_b: uint32, col4_a: uint32): int32
-
-// Draw a gradient-filled rectangle with custom vertex colors, counter-clockwise color order
-export function drawRectangleGradientEx(rec: Rectangle, col1: Color, col2: Color, col3: Color, col4: Color): void {
-  webCheck("DrawRectangleGradientEx", rkmwDrawRectangleGradientEx(rec.x, rec.y, rec.width, rec.height, uint32(col1.r), uint32(col1.g), uint32(col1.b), uint32(col1.a), uint32(col2.r), uint32(col2.g), uint32(col2.b), uint32(col2.a), uint32(col3.r), uint32(col3.g), uint32(col3.b), uint32(col3.a), uint32(col4.r), uint32(col4.g), uint32(col4.b), uint32(col4.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleLines
-function rkmwDrawRectangleLines(posX: int32, posY: int32, width: int32, height: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw rectangle outline
-export function drawRectangleLines(posX: int32, posY: int32, width: int32, height: int32, color: Color): void {
-  webCheck("DrawRectangleLines", rkmwDrawRectangleLines(posX, posY, width, height, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleLinesEx
-function rkmwDrawRectangleLinesEx(rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw rectangle outline with line thickness
-export function drawRectangleLinesEx(rec: Rectangle, thick: float32, color: Color): void {
-  webCheck("DrawRectangleLinesEx", rkmwDrawRectangleLinesEx(rec.x, rec.y, rec.width, rec.height, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleRounded
-function rkmwDrawRectangleRounded(rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, roundness: float32, segments: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw rectangle with rounded edges
-export function drawRectangleRounded(rec: Rectangle, roundness: float32, segments: int32, color: Color): void {
-  webCheck("DrawRectangleRounded", rkmwDrawRectangleRounded(rec.x, rec.y, rec.width, rec.height, roundness, segments, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleRoundedLines
-function rkmwDrawRectangleRoundedLines(rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, roundness: float32, segments: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw rectangle lines with rounded edges
-export function drawRectangleRoundedLines(rec: Rectangle, roundness: float32, segments: int32, color: Color): void {
-  webCheck("DrawRectangleRoundedLines", rkmwDrawRectangleRoundedLines(rec.x, rec.y, rec.width, rec.height, roundness, segments, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRectangleRoundedLinesEx
-function rkmwDrawRectangleRoundedLinesEx(rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, roundness: float32, segments: int32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw rectangle lines with rounded edges outline and line thickness
-export function drawRectangleRoundedLinesEx(rec: Rectangle, roundness: float32, segments: int32, thick: float32, color: Color): void {
-  webCheck("DrawRectangleRoundedLinesEx", rkmwDrawRectangleRoundedLinesEx(rec.x, rec.y, rec.width, rec.height, roundness, segments, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawPoly
-function rkmwDrawPoly(center_x: float32, center_y: float32, sides: int32, radius: float32, rotation: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a polygon of n sides
-export function drawPoly(center: Vector2, sides: int32, radius: float32, rotation: float32, color: Color): void {
-  webCheck("DrawPoly", rkmwDrawPoly(center.x, center.y, sides, radius, rotation, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawPolyLines
-function rkmwDrawPolyLines(center_x: float32, center_y: float32, sides: int32, radius: float32, rotation: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a polygon outline of n sides
-export function drawPolyLines(center: Vector2, sides: int32, radius: float32, rotation: float32, color: Color): void {
-  webCheck("DrawPolyLines", rkmwDrawPolyLines(center.x, center.y, sides, radius, rotation, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawPolyLinesEx
-function rkmwDrawPolyLinesEx(center_x: float32, center_y: float32, sides: int32, radius: float32, rotation: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a polygon outline of n sides with line thickness
-export function drawPolyLinesEx(center: Vector2, sides: int32, radius: float32, rotation: float32, thick: float32, color: Color): void {
-  webCheck("DrawPolyLinesEx", rkmwDrawPolyLinesEx(center.x, center.y, sides, radius, rotation, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircle
-function rkmwDrawCircle(centerX: int32, centerY: int32, radius: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a color-filled circle
-export function drawCircle(centerX: int32, centerY: int32, radius: float32, color: Color): void {
-  webCheck("DrawCircle", rkmwDrawCircle(centerX, centerY, radius, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircleV
-function rkmwDrawCircleV(center_x: float32, center_y: float32, radius: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a color-filled circle (Vector version)
-export function drawCircleV(center: Vector2, radius: float32, color: Color): void {
-  webCheck("DrawCircleV", rkmwDrawCircleV(center.x, center.y, radius, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircleGradient
-function rkmwDrawCircleGradient(center_x: float32, center_y: float32, radius: float32, inner_r: uint32, inner_g: uint32, inner_b: uint32, inner_a: uint32, outer_r: uint32, outer_g: uint32, outer_b: uint32, outer_a: uint32): int32
-
-// Draw a gradient-filled circle
-export function drawCircleGradient(center: Vector2, radius: float32, inner: Color, outer: Color): void {
-  webCheck("DrawCircleGradient", rkmwDrawCircleGradient(center.x, center.y, radius, uint32(inner.r), uint32(inner.g), uint32(inner.b), uint32(inner.a), uint32(outer.r), uint32(outer.g), uint32(outer.b), uint32(outer.a)));
-}
-
-//go:wasmimport raylib_km DrawCircleSector
-function rkmwDrawCircleSector(center_x: float32, center_y: float32, radius: float32, startAngle: float32, endAngle: float32, segments: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a piece of a circle
-export function drawCircleSector(center: Vector2, radius: float32, startAngle: float32, endAngle: float32, segments: int32, color: Color): void {
-  webCheck("DrawCircleSector", rkmwDrawCircleSector(center.x, center.y, radius, startAngle, endAngle, segments, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircleSectorLines
-function rkmwDrawCircleSectorLines(center_x: float32, center_y: float32, radius: float32, startAngle: float32, endAngle: float32, segments: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw circle sector outline
-export function drawCircleSectorLines(center: Vector2, radius: float32, startAngle: float32, endAngle: float32, segments: int32, color: Color): void {
-  webCheck("DrawCircleSectorLines", rkmwDrawCircleSectorLines(center.x, center.y, radius, startAngle, endAngle, segments, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircleSectorLinesEx
-function rkmwDrawCircleSectorLinesEx(center_x: float32, center_y: float32, radius: float32, startAngle: float32, endAngle: float32, segments: int32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw circle sector outline with thickness
-export function drawCircleSectorLinesEx(center: Vector2, radius: float32, startAngle: float32, endAngle: float32, segments: int32, thick: float32, color: Color): void {
-  webCheck("DrawCircleSectorLinesEx", rkmwDrawCircleSectorLinesEx(center.x, center.y, radius, startAngle, endAngle, segments, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircleLines
-function rkmwDrawCircleLines(centerX: int32, centerY: int32, radius: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw circle outline
-export function drawCircleLines(centerX: int32, centerY: int32, radius: float32, color: Color): void {
-  webCheck("DrawCircleLines", rkmwDrawCircleLines(centerX, centerY, radius, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircleLinesV
-function rkmwDrawCircleLinesV(center_x: float32, center_y: float32, radius: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw circle outline (Vector version)
-export function drawCircleLinesV(center: Vector2, radius: float32, color: Color): void {
-  webCheck("DrawCircleLinesV", rkmwDrawCircleLinesV(center.x, center.y, radius, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircleLinesEx
-function rkmwDrawCircleLinesEx(center_x: float32, center_y: float32, radius: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw circle outline with line thickness
-export function drawCircleLinesEx(center: Vector2, radius: float32, thick: float32, color: Color): void {
-  webCheck("DrawCircleLinesEx", rkmwDrawCircleLinesEx(center.x, center.y, radius, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawEllipse
-function rkmwDrawEllipse(centerX: int32, centerY: int32, radiusH: float32, radiusV: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw ellipse
-export function drawEllipse(centerX: int32, centerY: int32, radiusH: float32, radiusV: float32, color: Color): void {
-  webCheck("DrawEllipse", rkmwDrawEllipse(centerX, centerY, radiusH, radiusV, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawEllipseV
-function rkmwDrawEllipseV(center_x: float32, center_y: float32, radiusH: float32, radiusV: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw ellipse (Vector version)
-export function drawEllipseV(center: Vector2, radiusH: float32, radiusV: float32, color: Color): void {
-  webCheck("DrawEllipseV", rkmwDrawEllipseV(center.x, center.y, radiusH, radiusV, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawEllipseLines
-function rkmwDrawEllipseLines(centerX: int32, centerY: int32, radiusH: float32, radiusV: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw ellipse outline
-export function drawEllipseLines(centerX: int32, centerY: int32, radiusH: float32, radiusV: float32, color: Color): void {
-  webCheck("DrawEllipseLines", rkmwDrawEllipseLines(centerX, centerY, radiusH, radiusV, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawEllipseLinesV
-function rkmwDrawEllipseLinesV(center_x: float32, center_y: float32, radiusH: float32, radiusV: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw ellipse outline (Vector version)
-export function drawEllipseLinesV(center: Vector2, radiusH: float32, radiusV: float32, color: Color): void {
-  webCheck("DrawEllipseLinesV", rkmwDrawEllipseLinesV(center.x, center.y, radiusH, radiusV, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawEllipseLinesEx
-function rkmwDrawEllipseLinesEx(center_x: float32, center_y: float32, radiusH: float32, radiusV: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw ellipse outline with line thickness
-export function drawEllipseLinesEx(center: Vector2, radiusH: float32, radiusV: float32, thick: float32, color: Color): void {
-  webCheck("DrawEllipseLinesEx", rkmwDrawEllipseLinesEx(center.x, center.y, radiusH, radiusV, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRing
-function rkmwDrawRing(center_x: float32, center_y: float32, innerRadius: float32, outerRadius: float32, startAngle: float32, endAngle: float32, segments: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw ring
-export function drawRing(center: Vector2, innerRadius: float32, outerRadius: float32, startAngle: float32, endAngle: float32, segments: int32, color: Color): void {
-  webCheck("DrawRing", rkmwDrawRing(center.x, center.y, innerRadius, outerRadius, startAngle, endAngle, segments, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRingLines
-function rkmwDrawRingLines(center_x: float32, center_y: float32, innerRadius: float32, outerRadius: float32, startAngle: float32, endAngle: float32, segments: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw ring outline
-export function drawRingLines(center: Vector2, innerRadius: float32, outerRadius: float32, startAngle: float32, endAngle: float32, segments: int32, color: Color): void {
-  webCheck("DrawRingLines", rkmwDrawRingLines(center.x, center.y, innerRadius, outerRadius, startAngle, endAngle, segments, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRingLinesEx
-function rkmwDrawRingLinesEx(center_x: float32, center_y: float32, innerRadius: float32, outerRadius: float32, startAngle: float32, endAngle: float32, segments: int32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw ring outline with line thickness
-export function drawRingLinesEx(center: Vector2, innerRadius: float32, outerRadius: float32, startAngle: float32, endAngle: float32, segments: int32, thick: float32, color: Color): void {
-  webCheck("DrawRingLinesEx", rkmwDrawRingLinesEx(center.x, center.y, innerRadius, outerRadius, startAngle, endAngle, segments, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawSplineSegmentLinear
-function rkmwDrawSplineSegmentLinear(p1_x: float32, p1_y: float32, p2_x: float32, p2_y: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw spline segment: Linear, 2 points
-export function drawSplineSegmentLinear(p1: Vector2, p2: Vector2, thick: float32, color: Color): void {
-  webCheck("DrawSplineSegmentLinear", rkmwDrawSplineSegmentLinear(p1.x, p1.y, p2.x, p2.y, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawSplineSegmentBasis
-function rkmwDrawSplineSegmentBasis(p1_x: float32, p1_y: float32, p2_x: float32, p2_y: float32, p3_x: float32, p3_y: float32, p4_x: float32, p4_y: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw spline segment: B-Spline, 4 points
-export function drawSplineSegmentBasis(p1: Vector2, p2: Vector2, p3: Vector2, p4: Vector2, thick: float32, color: Color): void {
-  webCheck("DrawSplineSegmentBasis", rkmwDrawSplineSegmentBasis(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawSplineSegmentCatmullRom
-function rkmwDrawSplineSegmentCatmullRom(p1_x: float32, p1_y: float32, p2_x: float32, p2_y: float32, p3_x: float32, p3_y: float32, p4_x: float32, p4_y: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw spline segment: Catmull-Rom, 4 points
-export function drawSplineSegmentCatmullRom(p1: Vector2, p2: Vector2, p3: Vector2, p4: Vector2, thick: float32, color: Color): void {
-  webCheck("DrawSplineSegmentCatmullRom", rkmwDrawSplineSegmentCatmullRom(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawSplineSegmentBezierQuadratic
-function rkmwDrawSplineSegmentBezierQuadratic(p1_x: float32, p1_y: float32, c2_x: float32, c2_y: float32, p3_x: float32, p3_y: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw spline segment: Quadratic Bezier, 2 points, 1 control point
-export function drawSplineSegmentBezierQuadratic(p1: Vector2, c2: Vector2, p3: Vector2, thick: float32, color: Color): void {
-  webCheck("DrawSplineSegmentBezierQuadratic", rkmwDrawSplineSegmentBezierQuadratic(p1.x, p1.y, c2.x, c2.y, p3.x, p3.y, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawSplineSegmentBezierCubic
-function rkmwDrawSplineSegmentBezierCubic(p1_x: float32, p1_y: float32, c2_x: float32, c2_y: float32, c3_x: float32, c3_y: float32, p4_x: float32, p4_y: float32, thick: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw spline segment: Cubic Bezier, 2 points, 2 control points
-export function drawSplineSegmentBezierCubic(p1: Vector2, c2: Vector2, c3: Vector2, p4: Vector2, thick: float32, color: Color): void {
-  webCheck("DrawSplineSegmentBezierCubic", rkmwDrawSplineSegmentBezierCubic(p1.x, p1.y, c2.x, c2.y, c3.x, c3.y, p4.x, p4.y, thick, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km GetSplinePointLinear
-function rkmwGetSplinePointLinear(startPos_x: float32, startPos_y: float32, endPos_x: float32, endPos_y: float32, t: float32, result: *[64]uint8): int32
-
-// Get (evaluate) spline point: Linear
-export function getSplinePointLinear(startPos: Vector2, endPos: Vector2, t: float32): Vector2 {
-  webCheck("GetSplinePointLinear", rkmwGetSplinePointLinear(startPos.x, startPos.y, endPos.x, endPos.y, t, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetSplinePointBasis
-function rkmwGetSplinePointBasis(p1_x: float32, p1_y: float32, p2_x: float32, p2_y: float32, p3_x: float32, p3_y: float32, p4_x: float32, p4_y: float32, t: float32, result: *[64]uint8): int32
-
-// Get (evaluate) spline point: B-Spline
-export function getSplinePointBasis(p1: Vector2, p2: Vector2, p3: Vector2, p4: Vector2, t: float32): Vector2 {
-  webCheck("GetSplinePointBasis", rkmwGetSplinePointBasis(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, t, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetSplinePointCatmullRom
-function rkmwGetSplinePointCatmullRom(p1_x: float32, p1_y: float32, p2_x: float32, p2_y: float32, p3_x: float32, p3_y: float32, p4_x: float32, p4_y: float32, t: float32, result: *[64]uint8): int32
-
-// Get (evaluate) spline point: Catmull-Rom
-export function getSplinePointCatmullRom(p1: Vector2, p2: Vector2, p3: Vector2, p4: Vector2, t: float32): Vector2 {
-  webCheck("GetSplinePointCatmullRom", rkmwGetSplinePointCatmullRom(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, t, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetSplinePointBezierQuadratic
-function rkmwGetSplinePointBezierQuadratic(p1_x: float32, p1_y: float32, c2_x: float32, c2_y: float32, p3_x: float32, p3_y: float32, t: float32, result: *[64]uint8): int32
-
-// Get (evaluate) spline point: Quadratic Bezier
-export function getSplinePointBezierQuadratic(p1: Vector2, c2: Vector2, p3: Vector2, t: float32): Vector2 {
-  webCheck("GetSplinePointBezierQuadratic", rkmwGetSplinePointBezierQuadratic(p1.x, p1.y, c2.x, c2.y, p3.x, p3.y, t, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km GetSplinePointBezierCubic
-function rkmwGetSplinePointBezierCubic(p1_x: float32, p1_y: float32, c2_x: float32, c2_y: float32, c3_x: float32, c3_y: float32, p4_x: float32, p4_y: float32, t: float32, result: *[64]uint8): int32
-
-// Get (evaluate) spline point: Cubic Bezier
-export function getSplinePointBezierCubic(p1: Vector2, c2: Vector2, c3: Vector2, p4: Vector2, t: float32): Vector2 {
-  webCheck("GetSplinePointBezierCubic", rkmwGetSplinePointBezierCubic(p1.x, p1.y, c2.x, c2.y, c3.x, c3.y, p4.x, p4.y, t, webResult));
-  return webReadVector2(0);
-}
-
-//go:wasmimport raylib_km CheckCollisionRecs
-function rkmwCheckCollisionRecs(rec1_x: float32, rec1_y: float32, rec1_width: float32, rec1_height: float32, rec2_x: float32, rec2_y: float32, rec2_width: float32, rec2_height: float32, result: *[64]uint8): int32
-
-// Check collision between two rectangles
-export function checkCollisionRecs(rec1: Rectangle, rec2: Rectangle): boolean {
-  webCheck("CheckCollisionRecs", rkmwCheckCollisionRecs(rec1.x, rec1.y, rec1.width, rec1.height, rec2.x, rec2.y, rec2.width, rec2.height, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionCircles
-function rkmwCheckCollisionCircles(center1_x: float32, center1_y: float32, radius1: float32, center2_x: float32, center2_y: float32, radius2: float32, result: *[64]uint8): int32
-
-// Check collision between two circles
-export function checkCollisionCircles(center1: Vector2, radius1: float32, center2: Vector2, radius2: float32): boolean {
-  webCheck("CheckCollisionCircles", rkmwCheckCollisionCircles(center1.x, center1.y, radius1, center2.x, center2.y, radius2, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionCircleRec
-function rkmwCheckCollisionCircleRec(center_x: float32, center_y: float32, radius: float32, rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, result: *[64]uint8): int32
-
-// Check collision between circle and rectangle
-export function checkCollisionCircleRec(center: Vector2, radius: float32, rec: Rectangle): boolean {
-  webCheck("CheckCollisionCircleRec", rkmwCheckCollisionCircleRec(center.x, center.y, radius, rec.x, rec.y, rec.width, rec.height, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionCircleLine
-function rkmwCheckCollisionCircleLine(center_x: float32, center_y: float32, radius: float32, p1_x: float32, p1_y: float32, p2_x: float32, p2_y: float32, result: *[64]uint8): int32
-
-// Check if circle collides with a line created between two points [p1] and [p2]
-export function checkCollisionCircleLine(center: Vector2, radius: float32, p1: Vector2, p2: Vector2): boolean {
-  webCheck("CheckCollisionCircleLine", rkmwCheckCollisionCircleLine(center.x, center.y, radius, p1.x, p1.y, p2.x, p2.y, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionPointRec
-function rkmwCheckCollisionPointRec(point_x: float32, point_y: float32, rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, result: *[64]uint8): int32
-
-// Check if point is inside rectangle
-export function checkCollisionPointRec(point: Vector2, rec: Rectangle): boolean {
-  webCheck("CheckCollisionPointRec", rkmwCheckCollisionPointRec(point.x, point.y, rec.x, rec.y, rec.width, rec.height, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionPointCircle
-function rkmwCheckCollisionPointCircle(point_x: float32, point_y: float32, center_x: float32, center_y: float32, radius: float32, result: *[64]uint8): int32
-
-// Check if point is inside circle
-export function checkCollisionPointCircle(point: Vector2, center: Vector2, radius: float32): boolean {
-  webCheck("CheckCollisionPointCircle", rkmwCheckCollisionPointCircle(point.x, point.y, center.x, center.y, radius, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionPointTriangle
-function rkmwCheckCollisionPointTriangle(point_x: float32, point_y: float32, p1_x: float32, p1_y: float32, p2_x: float32, p2_y: float32, p3_x: float32, p3_y: float32, result: *[64]uint8): int32
-
-// Check if point is inside a triangle
-export function checkCollisionPointTriangle(point: Vector2, p1: Vector2, p2: Vector2, p3: Vector2): boolean {
-  webCheck("CheckCollisionPointTriangle", rkmwCheckCollisionPointTriangle(point.x, point.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionPointLine
-function rkmwCheckCollisionPointLine(point_x: float32, point_y: float32, p1_x: float32, p1_y: float32, p2_x: float32, p2_y: float32, threshold: int32, result: *[64]uint8): int32
-
-// Check if point belongs to line created between two points [p1] and [p2] with defined margin in pixels [threshold]
-export function checkCollisionPointLine(point: Vector2, p1: Vector2, p2: Vector2, threshold: int32): boolean {
-  webCheck("CheckCollisionPointLine", rkmwCheckCollisionPointLine(point.x, point.y, p1.x, p1.y, p2.x, p2.y, threshold, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km GetCollisionRec
-function rkmwGetCollisionRec(rec1_x: float32, rec1_y: float32, rec1_width: float32, rec1_height: float32, rec2_x: float32, rec2_y: float32, rec2_width: float32, rec2_height: float32, result: *[64]uint8): int32
-
-// Get collision rectangle for two rectangles collision
-export function getCollisionRec(rec1: Rectangle, rec2: Rectangle): Rectangle {
-  webCheck("GetCollisionRec", rkmwGetCollisionRec(rec1.x, rec1.y, rec1.width, rec1.height, rec2.x, rec2.y, rec2.width, rec2.height, webResult));
-  return webReadRectangle(0);
-}
-
-//go:wasmimport raylib_km LoadTexture
-function rkmwLoadTexture(fileName: bstring, result: *[64]uint8): int32
-
-// Load texture from file into GPU memory (VRAM)
-export function loadTexture(fileName: bstring): Result<Texture> {
-  webCheckText(fileName);
-  webCheck("LoadTexture", rkmwLoadTexture(fileName, webResult));
-  const value = webReadTexture(0);
-  if (!isTextureValid(value)) {
-    return fail(new RaylibError("LoadTexture: the resource could not be loaded"));
-  }
-  return ok(value);
-}
-
-//go:wasmimport raylib_km LoadRenderTexture
-function rkmwLoadRenderTexture(width: int32, height: int32, result: *[64]uint8): int32
-
-// Load texture for rendering (framebuffer)
-export function loadRenderTexture(width: int32, height: int32): Result<RenderTexture> {
-  webCheck("LoadRenderTexture", rkmwLoadRenderTexture(width, height, webResult));
-  const value = webReadRenderTexture(0);
-  if (!isRenderTextureValid(value)) {
-    return fail(new RaylibError("LoadRenderTexture: the resource could not be loaded"));
-  }
-  return ok(value);
-}
-
-//go:wasmimport raylib_km LoadRenderTextureEx
-function rkmwLoadRenderTextureEx(width: int32, height: int32, format: int32, result: *[64]uint8): int32
-
-// Load texture for rendering (framebuffer), with specific format
-export function loadRenderTextureEx(width: int32, height: int32, format: PixelFormat): Result<RenderTexture> {
-  webCheck("LoadRenderTextureEx", rkmwLoadRenderTextureEx(width, height, int32(format), webResult));
-  const value = webReadRenderTexture(0);
-  if (!isRenderTextureValid(value)) {
-    return fail(new RaylibError("LoadRenderTextureEx: the resource could not be loaded"));
-  }
-  return ok(value);
-}
-
-//go:wasmimport raylib_km IsTextureValid
-function rkmwIsTextureValid(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, result: *[64]uint8): int32
-
-// Check if texture is valid (loaded in GPU)
-export function isTextureValid(texture: Texture): boolean {
-  webCheck("IsTextureValid", rkmwIsTextureValid(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km UnloadTexture
-function rkmwUnloadTexture(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32): int32
-
-// Unload texture from GPU memory (VRAM)
-export function unloadTexture(texture: Texture): void {
-  webCheck("UnloadTexture", rkmwUnloadTexture(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format)));
-}
-
-//go:wasmimport raylib_km IsRenderTextureValid
-function rkmwIsRenderTextureValid(target_id: uint32, target_texture_id: uint32, target_texture_width: int32, target_texture_height: int32, target_texture_mipmaps: int32, target_texture_format: int32, target_depth_id: uint32, target_depth_width: int32, target_depth_height: int32, target_depth_mipmaps: int32, target_depth_format: int32, result: *[64]uint8): int32
-
-// Check if render texture is valid (loaded in GPU)
-export function isRenderTextureValid(target: RenderTexture): boolean {
-  webCheck("IsRenderTextureValid", rkmwIsRenderTextureValid(target.id, target.texture.id, target.texture.width, target.texture.height, target.texture.mipmaps, int32(target.texture.format), target.depth.id, target.depth.width, target.depth.height, target.depth.mipmaps, int32(target.depth.format), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km UnloadRenderTexture
-function rkmwUnloadRenderTexture(target_id: uint32, target_texture_id: uint32, target_texture_width: int32, target_texture_height: int32, target_texture_mipmaps: int32, target_texture_format: int32, target_depth_id: uint32, target_depth_width: int32, target_depth_height: int32, target_depth_mipmaps: int32, target_depth_format: int32): int32
-
-// Unload render texture from GPU memory (VRAM)
-export function unloadRenderTexture(target: RenderTexture): void {
-  webCheck("UnloadRenderTexture", rkmwUnloadRenderTexture(target.id, target.texture.id, target.texture.width, target.texture.height, target.texture.mipmaps, int32(target.texture.format), target.depth.id, target.depth.width, target.depth.height, target.depth.mipmaps, int32(target.depth.format)));
-}
-
-//go:wasmimport raylib_km SetTextureFilter
-function rkmwSetTextureFilter(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, filter: int32): int32
-
-// Set texture scaling filter mode
-export function setTextureFilter(texture: Texture, filter: TextureFilter): void {
-  webCheck("SetTextureFilter", rkmwSetTextureFilter(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), int32(filter)));
-}
-
-//go:wasmimport raylib_km SetTextureWrap
-function rkmwSetTextureWrap(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, wrap: int32): int32
-
-// Set texture wrapping mode
-export function setTextureWrap(texture: Texture, wrap: TextureWrap): void {
-  webCheck("SetTextureWrap", rkmwSetTextureWrap(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), int32(wrap)));
-}
-
-//go:wasmimport raylib_km DrawTexture
-function rkmwDrawTexture(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, posX: int32, posY: int32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a Texture2D
-export function drawTexture(texture: Texture, posX: int32, posY: int32, tint: Color): void {
-  webCheck("DrawTexture", rkmwDrawTexture(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), posX, posY, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km DrawTextureV
-function rkmwDrawTextureV(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, position_x: float32, position_y: float32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a Texture2D with position defined as Vector2
-export function drawTextureV(texture: Texture, position: Vector2, tint: Color): void {
-  webCheck("DrawTextureV", rkmwDrawTextureV(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), position.x, position.y, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km DrawTextureEx
-function rkmwDrawTextureEx(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, position_x: float32, position_y: float32, rotation: float32, scale: float32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a Texture2D with rotation and scale
-export function drawTextureEx(texture: Texture, position: Vector2, rotation: float32, scale: float32, tint: Color): void {
-  webCheck("DrawTextureEx", rkmwDrawTextureEx(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), position.x, position.y, rotation, scale, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km DrawTextureRec
-function rkmwDrawTextureRec(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, position_x: float32, position_y: float32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a part of a texture defined by a rectangle
-export function drawTextureRec(texture: Texture, rec: Rectangle, position: Vector2, tint: Color): void {
-  webCheck("DrawTextureRec", rkmwDrawTextureRec(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), rec.x, rec.y, rec.width, rec.height, position.x, position.y, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km DrawTexturePro
-function rkmwDrawTexturePro(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, srcrec_x: float32, srcrec_y: float32, srcrec_width: float32, srcrec_height: float32, dstrec_x: float32, dstrec_y: float32, dstrec_width: float32, dstrec_height: float32, origin_x: float32, origin_y: float32, rotation: float32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a part of a texture defined by a source rectangle to destination rectangle, with scaling and rotation
-export function drawTexturePro(texture: Texture, srcrec: Rectangle, dstrec: Rectangle, origin: Vector2, rotation: float32, tint: Color): void {
-  webCheck("DrawTexturePro", rkmwDrawTexturePro(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), srcrec.x, srcrec.y, srcrec.width, srcrec.height, dstrec.x, dstrec.y, dstrec.width, dstrec.height, origin.x, origin.y, rotation, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km DrawTextureNPatch
-function rkmwDrawTextureNPatch(texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, nPatchInfo_source_x: float32, nPatchInfo_source_y: float32, nPatchInfo_source_width: float32, nPatchInfo_source_height: float32, nPatchInfo_left: int32, nPatchInfo_top: int32, nPatchInfo_right: int32, nPatchInfo_bottom: int32, nPatchInfo_layout: int32, dstrec_x: float32, dstrec_y: float32, dstrec_width: float32, dstrec_height: float32, origin_x: float32, origin_y: float32, rotation: float32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a texture (or part of it) that stretches or shrinks nicely
-export function drawTextureNPatch(texture: Texture, nPatchInfo: NPatchInfo, dstrec: Rectangle, origin: Vector2, rotation: float32, tint: Color): void {
-  webCheck("DrawTextureNPatch", rkmwDrawTextureNPatch(texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), nPatchInfo.source.x, nPatchInfo.source.y, nPatchInfo.source.width, nPatchInfo.source.height, nPatchInfo.left, nPatchInfo.top, nPatchInfo.right, nPatchInfo.bottom, int32(nPatchInfo.layout), dstrec.x, dstrec.y, dstrec.width, dstrec.height, origin.x, origin.y, rotation, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km ColorIsEqual
-function rkmwColorIsEqual(col1_r: uint32, col1_g: uint32, col1_b: uint32, col1_a: uint32, col2_r: uint32, col2_g: uint32, col2_b: uint32, col2_a: uint32, result: *[64]uint8): int32
-
-// Check if two colors are equal
-export function colorIsEqual(col1: Color, col2: Color): boolean {
-  webCheck("ColorIsEqual", rkmwColorIsEqual(uint32(col1.r), uint32(col1.g), uint32(col1.b), uint32(col1.a), uint32(col2.r), uint32(col2.g), uint32(col2.b), uint32(col2.a), webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km Fade
-function rkmwFade(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32, alpha: float32, result: *[64]uint8): int32
-
-// Get color with alpha applied, alpha goes from 0.0f to 1.0f
-export function fade(color: Color, alpha: float32): Color {
-  webCheck("Fade", rkmwFade(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a), alpha, webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km ColorToInt
-function rkmwColorToInt(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32, result: *[64]uint8): int32
-
-// Get hexadecimal value for a Color (0xRRGGBBAA)
-export function colorToInt(color: Color): int32 {
-  webCheck("ColorToInt", rkmwColorToInt(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a), webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km ColorNormalize
-function rkmwColorNormalize(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32, result: *[64]uint8): int32
-
-// Get Color normalized as float [0..1]
-export function colorNormalize(color: Color): Vector4 {
-  webCheck("ColorNormalize", rkmwColorNormalize(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a), webResult));
-  return webReadVector4(0);
-}
-
-//go:wasmimport raylib_km ColorFromNormalized
-function rkmwColorFromNormalized(normalized_x: float32, normalized_y: float32, normalized_z: float32, normalized_w: float32, result: *[64]uint8): int32
-
-// Get Color from normalized values [0..1]
-export function colorFromNormalized(normalized: Vector4): Color {
-  webCheck("ColorFromNormalized", rkmwColorFromNormalized(normalized.x, normalized.y, normalized.z, normalized.w, webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km ColorToHSV
-function rkmwColorToHSV(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32, result: *[64]uint8): int32
-
-// Get HSV values for a Color, hue [0..360], saturation/value [0..1]
-export function colorToHSV(color: Color): Vector3 {
-  webCheck("ColorToHSV", rkmwColorToHSV(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a), webResult));
-  return webReadVector3(0);
-}
-
-//go:wasmimport raylib_km ColorFromHSV
-function rkmwColorFromHSV(hue: float32, saturation: float32, value: float32, result: *[64]uint8): int32
-
-// Get a Color from HSV values, hue [0..360], saturation/value [0..1]
-export function colorFromHSV(hue: float32, saturation: float32, value: float32): Color {
-  webCheck("ColorFromHSV", rkmwColorFromHSV(hue, saturation, value, webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km ColorTint
-function rkmwColorTint(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32, result: *[64]uint8): int32
-
-// Get color multiplied with another color
-export function colorTint(color: Color, tint: Color): Color {
-  webCheck("ColorTint", rkmwColorTint(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a), uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a), webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km ColorBrightness
-function rkmwColorBrightness(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32, factor: float32, result: *[64]uint8): int32
-
-// Get color with brightness correction, brightness factor goes from -1.0f to 1.0f
-export function colorBrightness(color: Color, factor: float32): Color {
-  webCheck("ColorBrightness", rkmwColorBrightness(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a), factor, webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km ColorContrast
-function rkmwColorContrast(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32, contrast: float32, result: *[64]uint8): int32
-
-// Get color with contrast correction, contrast values between -1.0f and 1.0f
-export function colorContrast(color: Color, contrast: float32): Color {
-  webCheck("ColorContrast", rkmwColorContrast(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a), contrast, webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km ColorAlpha
-function rkmwColorAlpha(color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32, alpha: float32, result: *[64]uint8): int32
-
-// Get color with alpha applied, alpha goes from 0.0f to 1.0f
-export function colorAlpha(color: Color, alpha: float32): Color {
-  webCheck("ColorAlpha", rkmwColorAlpha(uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a), alpha, webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km ColorAlphaBlend
-function rkmwColorAlphaBlend(dst_r: uint32, dst_g: uint32, dst_b: uint32, dst_a: uint32, src_r: uint32, src_g: uint32, src_b: uint32, src_a: uint32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32, result: *[64]uint8): int32
-
-// Get src alpha-blended into dst color with tint
-export function colorAlphaBlend(dst: Color, src: Color, tint: Color): Color {
-  webCheck("ColorAlphaBlend", rkmwColorAlphaBlend(uint32(dst.r), uint32(dst.g), uint32(dst.b), uint32(dst.a), uint32(src.r), uint32(src.g), uint32(src.b), uint32(src.a), uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a), webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km ColorLerp
-function rkmwColorLerp(color1_r: uint32, color1_g: uint32, color1_b: uint32, color1_a: uint32, color2_r: uint32, color2_g: uint32, color2_b: uint32, color2_a: uint32, factor: float32, result: *[64]uint8): int32
-
-// Get color lerp interpolation between two colors, factor [0.0f..1.0f]
-export function colorLerp(color1: Color, color2: Color, factor: float32): Color {
-  webCheck("ColorLerp", rkmwColorLerp(uint32(color1.r), uint32(color1.g), uint32(color1.b), uint32(color1.a), uint32(color2.r), uint32(color2.g), uint32(color2.b), uint32(color2.a), factor, webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km GetColor
-function rkmwGetColor(hexValue: uint32, result: *[64]uint8): int32
-
-// Get Color structure from hexadecimal value
-export function getColor(hexValue: uint32): Color {
-  webCheck("GetColor", rkmwGetColor(hexValue, webResult));
-  return webReadColor(0);
-}
-
-//go:wasmimport raylib_km GetPixelDataSize
-function rkmwGetPixelDataSize(width: int32, height: int32, format: int32, result: *[64]uint8): int32
-
-// Get pixel data size in bytes for certain format
-export function getPixelDataSize(width: int32, height: int32, format: PixelFormat): int32 {
-  webCheck("GetPixelDataSize", rkmwGetPixelDataSize(width, height, int32(format), webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km DrawFPS
-function rkmwDrawFPS(posX: int32, posY: int32): int32
-
-// Draw current FPS
-export function drawFPS(posX: int32, posY: int32): void {
-  webCheck("DrawFPS", rkmwDrawFPS(posX, posY));
-}
-
-//go:wasmimport raylib_km DrawText
-function rkmwDrawText(text: bstring, posX: int32, posY: int32, fontSize: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw text (using default font)
-export function drawText(text: bstring, posX: int32, posY: int32, fontSize: int32, color: Color): void {
-  webCheckText(text);
-  webCheck("DrawText", rkmwDrawText(text, posX, posY, fontSize, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km SetTextLineSpacing
-function rkmwSetTextLineSpacing(spacing: int32): int32
-
-// Set vertical line spacing when drawing with line-breaks
-export function setTextLineSpacing(spacing: int32): void {
-  webCheck("SetTextLineSpacing", rkmwSetTextLineSpacing(spacing));
-}
-
-//go:wasmimport raylib_km MeasureText
-function rkmwMeasureText(text: bstring, fontSize: int32, result: *[64]uint8): int32
-
-// Measure string width for default font
-export function measureText(text: bstring, fontSize: int32): int32 {
-  webCheckText(text);
-  webCheck("MeasureText", rkmwMeasureText(text, fontSize, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km GetCodepointCount
-function rkmwGetCodepointCount(text: bstring, result: *[64]uint8): int32
-
-// Get total number of codepoints in a UTF-8 encoded string
-export function getCodepointCount(text: bstring): int32 {
-  webCheckText(text);
-  webCheck("GetCodepointCount", rkmwGetCodepointCount(text, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km TextIsEqual
-function rkmwTextIsEqual(text1: bstring, text2: bstring, result: *[64]uint8): int32
-
-// Check if two text strings are equal
-export function textIsEqual(text1: bstring, text2: bstring): boolean {
-  webCheckText(text1);
-  webCheckText(text2);
-  webCheck("TextIsEqual", rkmwTextIsEqual(text1, text2, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km TextLength
-function rkmwTextLength(text: bstring, result: *[64]uint8): int32
-
-// Get text length, checks for '\0' ending
-export function textLength(text: bstring): uint32 {
-  webCheckText(text);
-  webCheck("TextLength", rkmwTextLength(text, webResult));
-  return webU32(0);
-}
-
-//go:wasmimport raylib_km TextFindIndex
-function rkmwTextFindIndex(text: bstring, search: bstring, result: *[64]uint8): int32
-
-// Find first text occurrence within a string, -1 if not found
-export function textFindIndex(text: bstring, search: bstring): int32 {
-  webCheckText(text);
-  webCheckText(search);
-  webCheck("TextFindIndex", rkmwTextFindIndex(text, search, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km TextToInteger
-function rkmwTextToInteger(text: bstring, result: *[64]uint8): int32
-
-// Get integer value from text
-export function textToInteger(text: bstring): int32 {
-  webCheckText(text);
-  webCheck("TextToInteger", rkmwTextToInteger(text, webResult));
-  return int32(webU32(0));
-}
-
-//go:wasmimport raylib_km TextToFloat
-function rkmwTextToFloat(text: bstring, result: *[64]uint8): int32
-
-// Get float value from text
-export function textToFloat(text: bstring): float32 {
-  webCheckText(text);
-  webCheck("TextToFloat", rkmwTextToFloat(text, webResult));
-  return webF32(0);
-}
-
-//go:wasmimport raylib_km DrawLine3D
-function rkmwDrawLine3D(startPos_x: float32, startPos_y: float32, startPos_z: float32, endPos_x: float32, endPos_y: float32, endPos_z: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a line in 3D world space
-export function drawLine3D(startPos: Vector3, endPos: Vector3, color: Color): void {
-  webCheck("DrawLine3D", rkmwDrawLine3D(startPos.x, startPos.y, startPos.z, endPos.x, endPos.y, endPos.z, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawPoint3D
-function rkmwDrawPoint3D(position_x: float32, position_y: float32, position_z: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a point in 3D space, actually a small line
-export function drawPoint3D(position: Vector3, color: Color): void {
-  webCheck("DrawPoint3D", rkmwDrawPoint3D(position.x, position.y, position.z, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCircle3D
-function rkmwDrawCircle3D(center_x: float32, center_y: float32, center_z: float32, radius: float32, rotationAxis_x: float32, rotationAxis_y: float32, rotationAxis_z: float32, rotationAngle: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a circle in 3D world space
-export function drawCircle3D(center: Vector3, radius: float32, rotationAxis: Vector3, rotationAngle: float32, color: Color): void {
-  webCheck("DrawCircle3D", rkmwDrawCircle3D(center.x, center.y, center.z, radius, rotationAxis.x, rotationAxis.y, rotationAxis.z, rotationAngle, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawTriangle3D
-function rkmwDrawTriangle3D(v1_x: float32, v1_y: float32, v1_z: float32, v2_x: float32, v2_y: float32, v2_z: float32, v3_x: float32, v3_y: float32, v3_z: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a color-filled triangle, counter-clockwise vertex order
-export function drawTriangle3D(v1: Vector3, v2: Vector3, v3: Vector3, color: Color): void {
-  webCheck("DrawTriangle3D", rkmwDrawTriangle3D(v1.x, v1.y, v1.z, v2.x, v2.y, v2.z, v3.x, v3.y, v3.z, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCube
-function rkmwDrawCube(position_x: float32, position_y: float32, position_z: float32, width: float32, height: float32, length: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw cube
-export function drawCube(position: Vector3, width: float32, height: float32, length: float32, color: Color): void {
-  webCheck("DrawCube", rkmwDrawCube(position.x, position.y, position.z, width, height, length, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCubeV
-function rkmwDrawCubeV(position_x: float32, position_y: float32, position_z: float32, size_x: float32, size_y: float32, size_z: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw cube (Vector version)
-export function drawCubeV(position: Vector3, size: Vector3, color: Color): void {
-  webCheck("DrawCubeV", rkmwDrawCubeV(position.x, position.y, position.z, size.x, size.y, size.z, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCubeWires
-function rkmwDrawCubeWires(position_x: float32, position_y: float32, position_z: float32, width: float32, height: float32, length: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw cube wires
-export function drawCubeWires(position: Vector3, width: float32, height: float32, length: float32, color: Color): void {
-  webCheck("DrawCubeWires", rkmwDrawCubeWires(position.x, position.y, position.z, width, height, length, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCubeWiresV
-function rkmwDrawCubeWiresV(position_x: float32, position_y: float32, position_z: float32, size_x: float32, size_y: float32, size_z: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw cube wires (Vector version)
-export function drawCubeWiresV(position: Vector3, size: Vector3, color: Color): void {
-  webCheck("DrawCubeWiresV", rkmwDrawCubeWiresV(position.x, position.y, position.z, size.x, size.y, size.z, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawSphere
-function rkmwDrawSphere(centerPos_x: float32, centerPos_y: float32, centerPos_z: float32, radius: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw sphere
-export function drawSphere(centerPos: Vector3, radius: float32, color: Color): void {
-  webCheck("DrawSphere", rkmwDrawSphere(centerPos.x, centerPos.y, centerPos.z, radius, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawSphereEx
-function rkmwDrawSphereEx(centerPos_x: float32, centerPos_y: float32, centerPos_z: float32, radius: float32, rings: int32, slices: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw sphere with defined rings and slices
-export function drawSphereEx(centerPos: Vector3, radius: float32, rings: int32, slices: int32, color: Color): void {
-  webCheck("DrawSphereEx", rkmwDrawSphereEx(centerPos.x, centerPos.y, centerPos.z, radius, rings, slices, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawSphereWires
-function rkmwDrawSphereWires(centerPos_x: float32, centerPos_y: float32, centerPos_z: float32, radius: float32, rings: int32, slices: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw sphere wires
-export function drawSphereWires(centerPos: Vector3, radius: float32, rings: int32, slices: int32, color: Color): void {
-  webCheck("DrawSphereWires", rkmwDrawSphereWires(centerPos.x, centerPos.y, centerPos.z, radius, rings, slices, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCylinder
-function rkmwDrawCylinder(position_x: float32, position_y: float32, position_z: float32, radiusTop: float32, radiusBottom: float32, height: float32, sides: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a cylinder/cone
-export function drawCylinder(position: Vector3, radiusTop: float32, radiusBottom: float32, height: float32, sides: int32, color: Color): void {
-  webCheck("DrawCylinder", rkmwDrawCylinder(position.x, position.y, position.z, radiusTop, radiusBottom, height, sides, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCylinderEx
-function rkmwDrawCylinderEx(startPos_x: float32, startPos_y: float32, startPos_z: float32, endPos_x: float32, endPos_y: float32, endPos_z: float32, startRadius: float32, endRadius: float32, sides: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a cylinder with base at startPos and top at endPos
-export function drawCylinderEx(startPos: Vector3, endPos: Vector3, startRadius: float32, endRadius: float32, sides: int32, color: Color): void {
-  webCheck("DrawCylinderEx", rkmwDrawCylinderEx(startPos.x, startPos.y, startPos.z, endPos.x, endPos.y, endPos.z, startRadius, endRadius, sides, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCylinderWires
-function rkmwDrawCylinderWires(position_x: float32, position_y: float32, position_z: float32, radiusTop: float32, radiusBottom: float32, height: float32, sides: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a cylinder/cone wires
-export function drawCylinderWires(position: Vector3, radiusTop: float32, radiusBottom: float32, height: float32, sides: int32, color: Color): void {
-  webCheck("DrawCylinderWires", rkmwDrawCylinderWires(position.x, position.y, position.z, radiusTop, radiusBottom, height, sides, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCylinderWiresEx
-function rkmwDrawCylinderWiresEx(startPos_x: float32, startPos_y: float32, startPos_z: float32, endPos_x: float32, endPos_y: float32, endPos_z: float32, startRadius: float32, endRadius: float32, sides: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a cylinder wires with base at startPos and top at endPos
-export function drawCylinderWiresEx(startPos: Vector3, endPos: Vector3, startRadius: float32, endRadius: float32, sides: int32, color: Color): void {
-  webCheck("DrawCylinderWiresEx", rkmwDrawCylinderWiresEx(startPos.x, startPos.y, startPos.z, endPos.x, endPos.y, endPos.z, startRadius, endRadius, sides, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCapsule
-function rkmwDrawCapsule(startPos_x: float32, startPos_y: float32, startPos_z: float32, endPos_x: float32, endPos_y: float32, endPos_z: float32, radius: float32, rings: int32, slices: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a capsule with the center of its sphere caps at startPos and endPos
-export function drawCapsule(startPos: Vector3, endPos: Vector3, radius: float32, rings: int32, slices: int32, color: Color): void {
-  webCheck("DrawCapsule", rkmwDrawCapsule(startPos.x, startPos.y, startPos.z, endPos.x, endPos.y, endPos.z, radius, rings, slices, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawCapsuleWires
-function rkmwDrawCapsuleWires(startPos_x: float32, startPos_y: float32, startPos_z: float32, endPos_x: float32, endPos_y: float32, endPos_z: float32, radius: float32, rings: int32, slices: int32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw capsule wireframe with the center of its sphere caps at startPos and endPos
-export function drawCapsuleWires(startPos: Vector3, endPos: Vector3, radius: float32, rings: int32, slices: int32, color: Color): void {
-  webCheck("DrawCapsuleWires", rkmwDrawCapsuleWires(startPos.x, startPos.y, startPos.z, endPos.x, endPos.y, endPos.z, radius, rings, slices, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawPlane
-function rkmwDrawPlane(centerPos_x: float32, centerPos_y: float32, centerPos_z: float32, size_x: float32, size_y: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a plane XZ
-export function drawPlane(centerPos: Vector3, size: Vector2, color: Color): void {
-  webCheck("DrawPlane", rkmwDrawPlane(centerPos.x, centerPos.y, centerPos.z, size.x, size.y, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawRay
-function rkmwDrawRay(ray_position_x: float32, ray_position_y: float32, ray_position_z: float32, ray_direction_x: float32, ray_direction_y: float32, ray_direction_z: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw a ray line
-export function drawRay(ray: Ray, color: Color): void {
-  webCheck("DrawRay", rkmwDrawRay(ray.position.x, ray.position.y, ray.position.z, ray.direction.x, ray.direction.y, ray.direction.z, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawGrid
-function rkmwDrawGrid(slices: int32, spacing: float32): int32
-
-// Draw a grid (centered at (0, 0, 0))
-export function drawGrid(slices: int32, spacing: float32): void {
-  webCheck("DrawGrid", rkmwDrawGrid(slices, spacing));
-}
-
-//go:wasmimport raylib_km DrawBoundingBox
-function rkmwDrawBoundingBox(box_min_x: float32, box_min_y: float32, box_min_z: float32, box_max_x: float32, box_max_y: float32, box_max_z: float32, color_r: uint32, color_g: uint32, color_b: uint32, color_a: uint32): int32
-
-// Draw bounding box (wires)
-export function drawBoundingBox(box: BoundingBox, color: Color): void {
-  webCheck("DrawBoundingBox", rkmwDrawBoundingBox(box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z, uint32(color.r), uint32(color.g), uint32(color.b), uint32(color.a)));
-}
-
-//go:wasmimport raylib_km DrawBillboard
-function rkmwDrawBillboard(camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32, texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, position_x: float32, position_y: float32, position_z: float32, scale: float32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a billboard texture
-export function drawBillboard(camera: Camera3D, texture: Texture, position: Vector3, scale: float32, tint: Color): void {
-  webCheck("DrawBillboard", rkmwDrawBillboard(camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection), texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), position.x, position.y, position.z, scale, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km DrawBillboardRec
-function rkmwDrawBillboardRec(camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32, texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, position_x: float32, position_y: float32, position_z: float32, size_x: float32, size_y: float32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a billboard texture defined by rectangle
-export function drawBillboardRec(camera: Camera3D, texture: Texture, rec: Rectangle, position: Vector3, size: Vector2, tint: Color): void {
-  webCheck("DrawBillboardRec", rkmwDrawBillboardRec(camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection), texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), rec.x, rec.y, rec.width, rec.height, position.x, position.y, position.z, size.x, size.y, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km DrawBillboardPro
-function rkmwDrawBillboardPro(camera_position_x: float32, camera_position_y: float32, camera_position_z: float32, camera_target_x: float32, camera_target_y: float32, camera_target_z: float32, camera_up_x: float32, camera_up_y: float32, camera_up_z: float32, camera_fovy: float32, camera_projection: int32, texture_id: uint32, texture_width: int32, texture_height: int32, texture_mipmaps: int32, texture_format: int32, rec_x: float32, rec_y: float32, rec_width: float32, rec_height: float32, position_x: float32, position_y: float32, position_z: float32, up_x: float32, up_y: float32, up_z: float32, size_x: float32, size_y: float32, origin_x: float32, origin_y: float32, rotation: float32, tint_r: uint32, tint_g: uint32, tint_b: uint32, tint_a: uint32): int32
-
-// Draw a billboard texture defined by source rectangle with scaling and rotation
-export function drawBillboardPro(camera: Camera3D, texture: Texture, rec: Rectangle, position: Vector3, up: Vector3, size: Vector2, origin: Vector2, rotation: float32, tint: Color): void {
-  webCheck("DrawBillboardPro", rkmwDrawBillboardPro(camera.position.x, camera.position.y, camera.position.z, camera.target.x, camera.target.y, camera.target.z, camera.up.x, camera.up.y, camera.up.z, camera.fovy, int32(camera.projection), texture.id, texture.width, texture.height, texture.mipmaps, int32(texture.format), rec.x, rec.y, rec.width, rec.height, position.x, position.y, position.z, up.x, up.y, up.z, size.x, size.y, origin.x, origin.y, rotation, uint32(tint.r), uint32(tint.g), uint32(tint.b), uint32(tint.a)));
-}
-
-//go:wasmimport raylib_km CheckCollisionSpheres
-function rkmwCheckCollisionSpheres(center1_x: float32, center1_y: float32, center1_z: float32, radius1: float32, center2_x: float32, center2_y: float32, center2_z: float32, radius2: float32, result: *[64]uint8): int32
-
-// Check collision between two spheres
-export function checkCollisionSpheres(center1: Vector3, radius1: float32, center2: Vector3, radius2: float32): boolean {
-  webCheck("CheckCollisionSpheres", rkmwCheckCollisionSpheres(center1.x, center1.y, center1.z, radius1, center2.x, center2.y, center2.z, radius2, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionBoxes
-function rkmwCheckCollisionBoxes(box1_min_x: float32, box1_min_y: float32, box1_min_z: float32, box1_max_x: float32, box1_max_y: float32, box1_max_z: float32, box2_min_x: float32, box2_min_y: float32, box2_min_z: float32, box2_max_x: float32, box2_max_y: float32, box2_max_z: float32, result: *[64]uint8): int32
-
-// Check collision between two bounding boxes
-export function checkCollisionBoxes(box1: BoundingBox, box2: BoundingBox): boolean {
-  webCheck("CheckCollisionBoxes", rkmwCheckCollisionBoxes(box1.min.x, box1.min.y, box1.min.z, box1.max.x, box1.max.y, box1.max.z, box2.min.x, box2.min.y, box2.min.z, box2.max.x, box2.max.y, box2.max.z, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km CheckCollisionBoxSphere
-function rkmwCheckCollisionBoxSphere(box_min_x: float32, box_min_y: float32, box_min_z: float32, box_max_x: float32, box_max_y: float32, box_max_z: float32, center_x: float32, center_y: float32, center_z: float32, radius: float32, result: *[64]uint8): int32
-
-// Check collision between box and sphere
-export function checkCollisionBoxSphere(box: BoundingBox, center: Vector3, radius: float32): boolean {
-  webCheck("CheckCollisionBoxSphere", rkmwCheckCollisionBoxSphere(box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z, center.x, center.y, center.z, radius, webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km GetRayCollisionSphere
-function rkmwGetRayCollisionSphere(ray_position_x: float32, ray_position_y: float32, ray_position_z: float32, ray_direction_x: float32, ray_direction_y: float32, ray_direction_z: float32, center_x: float32, center_y: float32, center_z: float32, radius: float32, result: *[64]uint8): int32
-
-// Get collision info between ray and sphere
-export function getRayCollisionSphere(ray: Ray, center: Vector3, radius: float32): RayCollision {
-  webCheck("GetRayCollisionSphere", rkmwGetRayCollisionSphere(ray.position.x, ray.position.y, ray.position.z, ray.direction.x, ray.direction.y, ray.direction.z, center.x, center.y, center.z, radius, webResult));
-  return webReadRayCollision(0);
-}
-
-//go:wasmimport raylib_km GetRayCollisionBox
-function rkmwGetRayCollisionBox(ray_position_x: float32, ray_position_y: float32, ray_position_z: float32, ray_direction_x: float32, ray_direction_y: float32, ray_direction_z: float32, box_min_x: float32, box_min_y: float32, box_min_z: float32, box_max_x: float32, box_max_y: float32, box_max_z: float32, result: *[64]uint8): int32
-
-// Get collision info between ray and box
-export function getRayCollisionBox(ray: Ray, box: BoundingBox): RayCollision {
-  webCheck("GetRayCollisionBox", rkmwGetRayCollisionBox(ray.position.x, ray.position.y, ray.position.z, ray.direction.x, ray.direction.y, ray.direction.z, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z, webResult));
-  return webReadRayCollision(0);
-}
-
-//go:wasmimport raylib_km GetRayCollisionTriangle
-function rkmwGetRayCollisionTriangle(ray_position_x: float32, ray_position_y: float32, ray_position_z: float32, ray_direction_x: float32, ray_direction_y: float32, ray_direction_z: float32, p1_x: float32, p1_y: float32, p1_z: float32, p2_x: float32, p2_y: float32, p2_z: float32, p3_x: float32, p3_y: float32, p3_z: float32, result: *[64]uint8): int32
-
-// Get collision info between ray and triangle
-export function getRayCollisionTriangle(ray: Ray, p1: Vector3, p2: Vector3, p3: Vector3): RayCollision {
-  webCheck("GetRayCollisionTriangle", rkmwGetRayCollisionTriangle(ray.position.x, ray.position.y, ray.position.z, ray.direction.x, ray.direction.y, ray.direction.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, webResult));
-  return webReadRayCollision(0);
-}
-
-//go:wasmimport raylib_km GetRayCollisionQuad
-function rkmwGetRayCollisionQuad(ray_position_x: float32, ray_position_y: float32, ray_position_z: float32, ray_direction_x: float32, ray_direction_y: float32, ray_direction_z: float32, p1_x: float32, p1_y: float32, p1_z: float32, p2_x: float32, p2_y: float32, p2_z: float32, p3_x: float32, p3_y: float32, p3_z: float32, p4_x: float32, p4_y: float32, p4_z: float32, result: *[64]uint8): int32
-
-// Get collision info between ray and quad
-export function getRayCollisionQuad(ray: Ray, p1: Vector3, p2: Vector3, p3: Vector3, p4: Vector3): RayCollision {
-  webCheck("GetRayCollisionQuad", rkmwGetRayCollisionQuad(ray.position.x, ray.position.y, ray.position.z, ray.direction.x, ray.direction.y, ray.direction.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, p4.x, p4.y, p4.z, webResult));
-  return webReadRayCollision(0);
-}
-
-//go:wasmimport raylib_km CloseAudioDevice
-function rkmwCloseAudioDevice(): int32
-
-// Close the audio device and context
-export function closeAudioDevice(): void {
-  webCheck("CloseAudioDevice", rkmwCloseAudioDevice());
-}
-
-//go:wasmimport raylib_km IsAudioDeviceReady
-function rkmwIsAudioDeviceReady(result: *[64]uint8): int32
-
-// Check if audio device has been initialized successfully
-export function isAudioDeviceReady(): boolean {
-  webCheck("IsAudioDeviceReady", rkmwIsAudioDeviceReady(webResult));
-  return webResult[0] != 0;
-}
-
-//go:wasmimport raylib_km SetMasterVolume
-function rkmwSetMasterVolume(volume: float32): int32
-
-// Set master volume (listener)
-export function setMasterVolume(volume: float32): void {
-  webCheck("SetMasterVolume", rkmwSetMasterVolume(volume));
-}
-
-//go:wasmimport raylib_km GetMasterVolume
-function rkmwGetMasterVolume(result: *[64]uint8): int32
-
-// Get master volume (listener)
-export function getMasterVolume(): float32 {
-  webCheck("GetMasterVolume", rkmwGetMasterVolume(webResult));
-  return webF32(0);
-}
-
-//go:wasmimport raylib_km SetAudioStreamBufferSizeDefault
-function rkmwSetAudioStreamBufferSizeDefault(size: int32): int32
-
-// Default size for new audio streams
-export function setAudioStreamBufferSizeDefault(size: int32): void {
-  webCheck("SetAudioStreamBufferSizeDefault", rkmwSetAudioStreamBufferSizeDefault(size));
-}
-
-//km:else
-
 function check(err: error): void {
   if (err != nil) {
     throw new RaylibError(ffi.Describe(err));
   }
 }
 
+//km:if js && wasm
+
+function toVector2(value: Vector2): FfiVector2 {
+  return FfiVector2 { X: value.x, Y: value.y };
+}
+
+function fromVector2(value: FfiVector2): Vector2 {
+  return Vector2 { x: value.X, y: value.Y };
+}
+
+function toVector2Array(values: Vector2[]): FfiVector2[] {
+  let result: FfiVector2[] = [];
+  for (const value of values) {
+    result = append(result, toVector2(value));
+  }
+  return result;
+}
+
+function toVector3(value: Vector3): FfiVector3 {
+  return FfiVector3 { X: value.x, Y: value.y, Z: value.z };
+}
+
+function fromVector3(value: FfiVector3): Vector3 {
+  return Vector3 { x: value.X, y: value.Y, z: value.Z };
+}
+
+function toVector3Array(values: Vector3[]): FfiVector3[] {
+  let result: FfiVector3[] = [];
+  for (const value of values) {
+    result = append(result, toVector3(value));
+  }
+  return result;
+}
+
+function toVector4(value: Vector4): FfiVector4 {
+  return FfiVector4 { X: value.x, Y: value.y, Z: value.z, W: value.w };
+}
+
+function fromVector4(value: FfiVector4): Vector4 {
+  return Vector4 { x: value.X, y: value.Y, z: value.Z, w: value.W };
+}
+
+function toMatrix(value: Matrix): FfiMatrix {
+  return FfiMatrix { M0: value.m0, M4: value.m4, M8: value.m8, M12: value.m12, M1: value.m1, M5: value.m5, M9: value.m9, M13: value.m13, M2: value.m2, M6: value.m6, M10: value.m10, M14: value.m14, M3: value.m3, M7: value.m7, M11: value.m11, M15: value.m15 };
+}
+
+function fromMatrix(value: FfiMatrix): Matrix {
+  return Matrix { m0: value.M0, m4: value.M4, m8: value.M8, m12: value.M12, m1: value.M1, m5: value.M5, m9: value.M9, m13: value.M13, m2: value.M2, m6: value.M6, m10: value.M10, m14: value.M14, m3: value.M3, m7: value.M7, m11: value.M11, m15: value.M15 };
+}
+
+function toMatrixArray(values: Matrix[]): FfiMatrix[] {
+  let result: FfiMatrix[] = [];
+  for (const value of values) {
+    result = append(result, toMatrix(value));
+  }
+  return result;
+}
+
+function toColor(value: Color): FfiColor {
+  return FfiColor { R: value.r, G: value.g, B: value.b, A: value.a };
+}
+
+function fromColor(value: FfiColor): Color {
+  return Color { r: value.R, g: value.G, b: value.B, a: value.A };
+}
+
+function fromColorArray(values: FfiColor[]): Color[] {
+  let result: Color[] = [];
+  for (const value of values) {
+    result = append(result, fromColor(value));
+  }
+  return result;
+}
+
+function toRectangle(value: Rectangle): FfiRectangle {
+  return FfiRectangle { X: value.x, Y: value.y, Width: value.width, Height: value.height };
+}
+
+function fromRectangle(value: FfiRectangle): Rectangle {
+  return Rectangle { x: value.X, y: value.Y, width: value.Width, height: value.Height };
+}
+
+function toTexture(value: Texture): FfiTexture {
+  return FfiTexture { Id: value.id, Width: value.width, Height: value.height, Mipmaps: value.mipmaps, Format: int32(value.format) };
+}
+
+function fromTexture(value: FfiTexture): Texture {
+  return Texture { id: value.Id, width: value.Width, height: value.Height, mipmaps: value.Mipmaps, format: PixelFormat(value.Format) };
+}
+
+function toRenderTexture(value: RenderTexture): FfiRenderTexture {
+  return FfiRenderTexture { Id: value.id, Texture: toTexture(value.texture), Depth: toTexture(value.depth) };
+}
+
+function fromRenderTexture(value: FfiRenderTexture): RenderTexture {
+  return RenderTexture { id: value.Id, texture: fromTexture(value.Texture), depth: fromTexture(value.Depth) };
+}
+
+function toNPatchInfo(value: NPatchInfo): FfiNPatchInfo {
+  return FfiNPatchInfo { Source: toRectangle(value.source), Left: value.left, Top: value.top, Right: value.right, Bottom: value.bottom, Layout: int32(value.layout) };
+}
+
+function fromNPatchInfo(value: FfiNPatchInfo): NPatchInfo {
+  return NPatchInfo { source: fromRectangle(value.Source), left: value.Left, top: value.Top, right: value.Right, bottom: value.Bottom, layout: NPatchLayout(value.Layout) };
+}
+
+function toCamera3D(value: Camera3D): FfiCamera3D {
+  return FfiCamera3D { Position: toVector3(value.position), Target: toVector3(value.target), Up: toVector3(value.up), Fovy: value.fovy, Projection: int32(value.projection) };
+}
+
+function fromCamera3D(value: FfiCamera3D): Camera3D {
+  return Camera3D { position: fromVector3(value.Position), target: fromVector3(value.Target), up: fromVector3(value.Up), fovy: value.Fovy, projection: CameraProjection(value.Projection) };
+}
+
+function toCamera2D(value: Camera2D): FfiCamera2D {
+  return FfiCamera2D { Offset: toVector2(value.offset), Target: toVector2(value.target), Rotation: value.rotation, Zoom: value.zoom };
+}
+
+function fromCamera2D(value: FfiCamera2D): Camera2D {
+  return Camera2D { offset: fromVector2(value.Offset), target: fromVector2(value.Target), rotation: value.Rotation, zoom: value.Zoom };
+}
+
+function toMaterialMap(value: MaterialMap): FfiMaterialMap {
+  return FfiMaterialMap { Texture: toTexture(value.texture), Color: toColor(value.color), Value: value.value };
+}
+
+function fromMaterialMap(value: FfiMaterialMap): MaterialMap {
+  return MaterialMap { texture: fromTexture(value.Texture), color: fromColor(value.Color), value: value.Value };
+}
+
+function toTransform(value: Transform): FfiTransform {
+  return FfiTransform { Translation: toVector3(value.translation), Rotation: toVector4(value.rotation), Scale: toVector3(value.scale) };
+}
+
+function fromTransform(value: FfiTransform): Transform {
+  return Transform { translation: fromVector3(value.Translation), rotation: fromVector4(value.Rotation), scale: fromVector3(value.Scale) };
+}
+
+function toRay(value: Ray): FfiRay {
+  return FfiRay { Position: toVector3(value.position), Direction: toVector3(value.direction) };
+}
+
+function fromRay(value: FfiRay): Ray {
+  return Ray { position: fromVector3(value.Position), direction: fromVector3(value.Direction) };
+}
+
+function toRayCollision(value: RayCollision): FfiRayCollision {
+  return FfiRayCollision { Hit: value.hit, Distance: value.distance, Point: toVector3(value.point), Normal: toVector3(value.normal) };
+}
+
+function fromRayCollision(value: FfiRayCollision): RayCollision {
+  return RayCollision { hit: value.Hit, distance: value.Distance, point: fromVector3(value.Point), normal: fromVector3(value.Normal) };
+}
+
+function toBoundingBox(value: BoundingBox): FfiBoundingBox {
+  return FfiBoundingBox { Min: toVector3(value.min), Max: toVector3(value.max) };
+}
+
+function fromBoundingBox(value: FfiBoundingBox): BoundingBox {
+  return BoundingBox { min: fromVector3(value.Min), max: fromVector3(value.Max) };
+}
+//km:else
+
 function toVector2(value: Vector2): ffi.Vector2 {
-  return ffi.Vector2{ X: value.x, Y: value.y };
+  return ffi.Vector2 { X: value.x, Y: value.y };
 }
 
 function fromVector2(value: ffi.Vector2): Vector2 {
@@ -4885,7 +2336,7 @@ function toVector2Array(values: Vector2[]): ffi.Vector2[] {
 }
 
 function toVector3(value: Vector3): ffi.Vector3 {
-  return ffi.Vector3{ X: value.x, Y: value.y, Z: value.z };
+  return ffi.Vector3 { X: value.x, Y: value.y, Z: value.z };
 }
 
 function fromVector3(value: ffi.Vector3): Vector3 {
@@ -4901,7 +2352,7 @@ function toVector3Array(values: Vector3[]): ffi.Vector3[] {
 }
 
 function toVector4(value: Vector4): ffi.Vector4 {
-  return ffi.Vector4{ X: value.x, Y: value.y, Z: value.z, W: value.w };
+  return ffi.Vector4 { X: value.x, Y: value.y, Z: value.z, W: value.w };
 }
 
 function fromVector4(value: ffi.Vector4): Vector4 {
@@ -4909,7 +2360,7 @@ function fromVector4(value: ffi.Vector4): Vector4 {
 }
 
 function toMatrix(value: Matrix): ffi.Matrix {
-  return ffi.Matrix{ M0: value.m0, M4: value.m4, M8: value.m8, M12: value.m12, M1: value.m1, M5: value.m5, M9: value.m9, M13: value.m13, M2: value.m2, M6: value.m6, M10: value.m10, M14: value.m14, M3: value.m3, M7: value.m7, M11: value.m11, M15: value.m15 };
+  return ffi.Matrix { M0: value.m0, M4: value.m4, M8: value.m8, M12: value.m12, M1: value.m1, M5: value.m5, M9: value.m9, M13: value.m13, M2: value.m2, M6: value.m6, M10: value.m10, M14: value.m14, M3: value.m3, M7: value.m7, M11: value.m11, M15: value.m15 };
 }
 
 function fromMatrix(value: ffi.Matrix): Matrix {
@@ -4925,7 +2376,7 @@ function toMatrixArray(values: Matrix[]): ffi.Matrix[] {
 }
 
 function toColor(value: Color): ffi.Color {
-  return ffi.Color{ R: value.r, G: value.g, B: value.b, A: value.a };
+  return ffi.Color { R: value.r, G: value.g, B: value.b, A: value.a };
 }
 
 function fromColor(value: ffi.Color): Color {
@@ -4941,7 +2392,7 @@ function fromColorArray(values: ffi.Color[]): Color[] {
 }
 
 function toRectangle(value: Rectangle): ffi.Rectangle {
-  return ffi.Rectangle{ X: value.x, Y: value.y, Width: value.width, Height: value.height };
+  return ffi.Rectangle { X: value.x, Y: value.y, Width: value.width, Height: value.height };
 }
 
 function fromRectangle(value: ffi.Rectangle): Rectangle {
@@ -4949,7 +2400,7 @@ function fromRectangle(value: ffi.Rectangle): Rectangle {
 }
 
 function toTexture(value: Texture): ffi.Texture {
-  return ffi.Texture{ Id: value.id, Width: value.width, Height: value.height, Mipmaps: value.mipmaps, Format: int32(value.format) };
+  return ffi.Texture { Id: value.id, Width: value.width, Height: value.height, Mipmaps: value.mipmaps, Format: int32(value.format) };
 }
 
 function fromTexture(value: ffi.Texture): Texture {
@@ -4957,7 +2408,7 @@ function fromTexture(value: ffi.Texture): Texture {
 }
 
 function toRenderTexture(value: RenderTexture): ffi.RenderTexture {
-  return ffi.RenderTexture{ Id: value.id, Texture: toTexture(value.texture), Depth: toTexture(value.depth) };
+  return ffi.RenderTexture { Id: value.id, Texture: toTexture(value.texture), Depth: toTexture(value.depth) };
 }
 
 function fromRenderTexture(value: ffi.RenderTexture): RenderTexture {
@@ -4965,7 +2416,7 @@ function fromRenderTexture(value: ffi.RenderTexture): RenderTexture {
 }
 
 function toNPatchInfo(value: NPatchInfo): ffi.NPatchInfo {
-  return ffi.NPatchInfo{ Source: toRectangle(value.source), Left: value.left, Top: value.top, Right: value.right, Bottom: value.bottom, Layout: int32(value.layout) };
+  return ffi.NPatchInfo { Source: toRectangle(value.source), Left: value.left, Top: value.top, Right: value.right, Bottom: value.bottom, Layout: int32(value.layout) };
 }
 
 function fromNPatchInfo(value: ffi.NPatchInfo): NPatchInfo {
@@ -4973,7 +2424,7 @@ function fromNPatchInfo(value: ffi.NPatchInfo): NPatchInfo {
 }
 
 function toCamera3D(value: Camera3D): ffi.Camera3D {
-  return ffi.Camera3D{ Position: toVector3(value.position), Target: toVector3(value.target), Up: toVector3(value.up), Fovy: value.fovy, Projection: int32(value.projection) };
+  return ffi.Camera3D { Position: toVector3(value.position), Target: toVector3(value.target), Up: toVector3(value.up), Fovy: value.fovy, Projection: int32(value.projection) };
 }
 
 function fromCamera3D(value: ffi.Camera3D): Camera3D {
@@ -4981,7 +2432,7 @@ function fromCamera3D(value: ffi.Camera3D): Camera3D {
 }
 
 function toCamera2D(value: Camera2D): ffi.Camera2D {
-  return ffi.Camera2D{ Offset: toVector2(value.offset), Target: toVector2(value.target), Rotation: value.rotation, Zoom: value.zoom };
+  return ffi.Camera2D { Offset: toVector2(value.offset), Target: toVector2(value.target), Rotation: value.rotation, Zoom: value.zoom };
 }
 
 function fromCamera2D(value: ffi.Camera2D): Camera2D {
@@ -4989,7 +2440,7 @@ function fromCamera2D(value: ffi.Camera2D): Camera2D {
 }
 
 function toMaterialMap(value: MaterialMap): ffi.MaterialMap {
-  return ffi.MaterialMap{ Texture: toTexture(value.texture), Color: toColor(value.color), Value: value.value };
+  return ffi.MaterialMap { Texture: toTexture(value.texture), Color: toColor(value.color), Value: value.value };
 }
 
 function fromMaterialMap(value: ffi.MaterialMap): MaterialMap {
@@ -4997,7 +2448,7 @@ function fromMaterialMap(value: ffi.MaterialMap): MaterialMap {
 }
 
 function toTransform(value: Transform): ffi.Transform {
-  return ffi.Transform{ Translation: toVector3(value.translation), Rotation: toVector4(value.rotation), Scale: toVector3(value.scale) };
+  return ffi.Transform { Translation: toVector3(value.translation), Rotation: toVector4(value.rotation), Scale: toVector3(value.scale) };
 }
 
 function fromTransform(value: ffi.Transform): Transform {
@@ -5005,7 +2456,7 @@ function fromTransform(value: ffi.Transform): Transform {
 }
 
 function toRay(value: Ray): ffi.Ray {
-  return ffi.Ray{ Position: toVector3(value.position), Direction: toVector3(value.direction) };
+  return ffi.Ray { Position: toVector3(value.position), Direction: toVector3(value.direction) };
 }
 
 function fromRay(value: ffi.Ray): Ray {
@@ -5013,7 +2464,7 @@ function fromRay(value: ffi.Ray): Ray {
 }
 
 function toRayCollision(value: RayCollision): ffi.RayCollision {
-  return ffi.RayCollision{ Hit: value.hit, Distance: value.distance, Point: toVector3(value.point), Normal: toVector3(value.normal) };
+  return ffi.RayCollision { Hit: value.hit, Distance: value.distance, Point: toVector3(value.point), Normal: toVector3(value.normal) };
 }
 
 function fromRayCollision(value: ffi.RayCollision): RayCollision {
@@ -5021,12 +2472,13 @@ function fromRayCollision(value: ffi.RayCollision): RayCollision {
 }
 
 function toBoundingBox(value: BoundingBox): ffi.BoundingBox {
-  return ffi.BoundingBox{ Min: toVector3(value.min), Max: toVector3(value.max) };
+  return ffi.BoundingBox { Min: toVector3(value.min), Max: toVector3(value.max) };
 }
 
 function fromBoundingBox(value: ffi.BoundingBox): BoundingBox {
   return BoundingBox { min: fromVector3(value.Min), max: fromVector3(value.Max) };
 }
+//km:endif
 
 // Image, pixel data stored in CPU memory (RAM). Release it with close() or unloadImage().
 export class Image {
@@ -5701,13 +3153,6 @@ export function closeWindow(): void {
   check(ffi.CloseWindow());
 }
 
-// Check if application should close (KEY_ESCAPE pressed or windows close icon clicked)
-export function windowShouldClose(): boolean {
-  const [result, err] = ffi.WindowShouldClose();
-  check(err);
-  return result;
-}
-
 // Check if window has been initialized successfully
 export function isWindowReady(): boolean {
   const [result, err] = ffi.IsWindowReady();
@@ -6202,11 +3647,6 @@ export function getCameraMatrix2D(camera: Camera2D): Matrix {
   const [result, err] = ffi.GetCameraMatrix2D(toCamera2D(camera));
   check(err);
   return fromMatrix(result);
-}
-
-// Set target FPS (maximum)
-export function setTargetFPS(fps: int32): void {
-  check(ffi.SetTargetFPS(fps));
 }
 
 // Get time in seconds for last frame drawn (delta time)
@@ -9060,6 +6500,42 @@ export function setAudioStreamBufferSizeDefault(size: int32): void {
   check(ffi.SetAudioStreamBufferSizeDefault(size));
 }
 
+//km:if js && wasm
+
+// The browser versions of functions that wait for a frame. The generator
+// places this file in the js && wasm branch of raylib.km; the functions are
+// listed in WEB_HANDWRITTEN in generator/web.km.
+
+// Check if application should close. In a browser, waits for the next
+// animation frame, which lets the page draw the previous frame and deliver
+// input, and returns false: a page closes by leaving it.
+export function windowShouldClose(): boolean {
+  if (!isWindowReady()) {
+    throw new RaylibError("WindowShouldClose: the window has not been initialized");
+  }
+  nextFrame();
+  return false;
+}
+
+// Set target FPS (maximum). In a browser, the page's animation frames set the
+// frame rate, so the value is not used.
+export function setTargetFPS(fps: int32): void {
+}
+//km:else
+
+// Check if application should close (KEY_ESCAPE pressed or windows close icon clicked)
+export function windowShouldClose(): boolean {
+  const [result, err] = ffi.WindowShouldClose();
+  check(err);
+  return result;
+}
+
+// Set target FPS (maximum)
+export function setTargetFPS(fps: int32): void {
+  check(ffi.SetTargetFPS(fps));
+}
+//km:endif
+
 // Handwritten functions
 
 // Handwritten parts of the public API. The generator appends this file to
@@ -9845,89 +7321,6 @@ export function loadSoundAlias(source: Sound): Sound {
   return new Sound(result);
 }
 
-// A file access callback installed with setLoadFileDataCallback,
-// setSaveFileDataCallback, setLoadFileTextCallback or
-// setSaveFileTextCallback. close() removes it and restores raylib's own file
-// access. One callback of each kind can be installed at a time.
-//
-// raylib calls the callback inside the binding call that reads or writes the
-// file, such as loadTexture. The callback must not call raylib-km functions:
-// the binding serializes its calls, so such a call waits forever.
-export class FileCallback {
-  private closeRegistration: () => error;
-  private registrationError: () => error;
-  private closed: boolean;
-
-  constructor(closeRegistration: () => error, registrationError: () => error) {
-    this.closeRegistration = closeRegistration;
-    this.registrationError = registrationError;
-    this.closed = false;
-  }
-
-  // Removes the callback.
-  public function close(): void {
-    check(this.closeRegistration());
-    this.closed = true;
-  }
-
-  // The first failure of the callback, such as an exception it threw, or
-  // null. After a failure raylib receives no data from the callback.
-  public function callbackError(): RaylibError | null {
-    const err = this.registrationError();
-    if (err == nil) {
-      return null;
-    }
-    return new RaylibError(ffi.Describe(err));
-  }
-
-  // The callback as text for fmt.Sprintf and textFormat: FileCallback{error: ...}
-  // with callbackError(), or FileCallback(closed) after close().
-  public function String(): bstring {
-    if (this.closed) {
-      return "FileCallback(closed)";
-    }
-    const failure = this.callbackError();
-    if (failure == null) {
-      return "FileCallback{error: null}";
-    }
-    return fmt.Sprintf("FileCallback{error: %q}", failure.message);
-  }
-}
-
-// Set custom file binary data loader. The callback returns the contents of
-// the file, or an empty array to let raylib read the file from the file
-// system. raylib reads image, sound, font and model files through it; music
-// streams read their files directly.
-export function setLoadFileDataCallback(callback: (fileName: bstring) => byte[]): FileCallback {
-  const [registration, err] = ffi.RegisterFileDataLoaderHook(callback);
-  check(err);
-  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
-}
-
-// Set custom file binary data saver. The callback receives every file that
-// raylib writes, such as exported images, and returns whether it was saved.
-export function setSaveFileDataCallback(callback: (fileName: bstring, data: byte[]) => boolean): FileCallback {
-  const [registration, err] = ffi.RegisterFileDataSaverHook(callback);
-  check(err);
-  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
-}
-
-// Set custom file text data loader. The callback returns the text of the
-// file, or an empty text to let raylib read the file from the file system.
-export function setLoadFileTextCallback(callback: (fileName: bstring) => bstring): FileCallback {
-  const [registration, err] = ffi.RegisterFileTextLoaderHook(callback);
-  check(err);
-  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
-}
-
-// Set custom file text data saver. The callback receives every text file
-// that raylib writes and returns whether it was saved.
-export function setSaveFileTextCallback(callback: (fileName: bstring, text: bstring) => boolean): FileCallback {
-  const [registration, err] = ffi.RegisterFileTextSaverHook(callback);
-  check(err);
-  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
-}
-
 // Effects that the binding applies on the audio thread, to a music stream
 // (setMusicEffects) or to the final mix (setMasterEffects). The samples pass
 // a low-pass filter, a high-pass filter and a feedback delay, in that order.
@@ -10029,6 +7422,95 @@ export function getWindowHandle(): uint64 {
 // after a LOG_FATAL message.
 export function traceLog(logLevel: TraceLogLevel, text: bstring): void {
   check(ffi.TraceLog(int32(logLevel), text));
+}
+
+//km:if !(js && wasm)
+
+// Functions that install callbacks. The generator places this file in the
+// desktop branch of raylib.km: in a browser build raylib runs in another
+// WebAssembly module, which cannot call the program.
+
+// A file access callback installed with setLoadFileDataCallback,
+// setSaveFileDataCallback, setLoadFileTextCallback or
+// setSaveFileTextCallback. close() removes it and restores raylib's own file
+// access. One callback of each kind can be installed at a time.
+//
+// raylib calls the callback inside the binding call that reads or writes the
+// file, such as loadTexture. The callback must not call raylib-km functions:
+// the binding serializes its calls, so such a call waits forever.
+export class FileCallback {
+  private closeRegistration: () => error;
+  private registrationError: () => error;
+  private closed: boolean;
+
+  constructor(closeRegistration: () => error, registrationError: () => error) {
+    this.closeRegistration = closeRegistration;
+    this.registrationError = registrationError;
+    this.closed = false;
+  }
+
+  // Removes the callback.
+  public function close(): void {
+    check(this.closeRegistration());
+    this.closed = true;
+  }
+
+  // The first failure of the callback, such as an exception it threw, or
+  // null. After a failure raylib receives no data from the callback.
+  public function callbackError(): RaylibError | null {
+    const err = this.registrationError();
+    if (err == nil) {
+      return null;
+    }
+    return new RaylibError(ffi.Describe(err));
+  }
+
+  // The callback as text for fmt.Sprintf and textFormat: FileCallback{error: ...}
+  // with callbackError(), or FileCallback(closed) after close().
+  public function String(): bstring {
+    if (this.closed) {
+      return "FileCallback(closed)";
+    }
+    const failure = this.callbackError();
+    if (failure == null) {
+      return "FileCallback{error: null}";
+    }
+    return fmt.Sprintf("FileCallback{error: %q}", failure.message);
+  }
+}
+
+// Set custom file binary data loader. The callback returns the contents of
+// the file, or an empty array to let raylib read the file from the file
+// system. raylib reads image, sound, font and model files through it; music
+// streams read their files directly.
+export function setLoadFileDataCallback(callback: (fileName: bstring) => byte[]): FileCallback {
+  const [registration, err] = ffi.RegisterFileDataLoaderHook(callback);
+  check(err);
+  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Set custom file binary data saver. The callback receives every file that
+// raylib writes, such as exported images, and returns whether it was saved.
+export function setSaveFileDataCallback(callback: (fileName: bstring, data: byte[]) => boolean): FileCallback {
+  const [registration, err] = ffi.RegisterFileDataSaverHook(callback);
+  check(err);
+  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Set custom file text data loader. The callback returns the text of the
+// file, or an empty text to let raylib read the file from the file system.
+export function setLoadFileTextCallback(callback: (fileName: bstring) => bstring): FileCallback {
+  const [registration, err] = ffi.RegisterFileTextLoaderHook(callback);
+  check(err);
+  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
+}
+
+// Set custom file text data saver. The callback receives every text file
+// that raylib writes and returns whether it was saved.
+export function setSaveFileTextCallback(callback: (fileName: bstring, text: bstring) => boolean): FileCallback {
+  const [registration, err] = ffi.RegisterFileTextSaverHook(callback);
+  check(err);
+  return new FileCallback(() => registration.Close(), () => registration.CallbackError());
 }
 
 // An installed log callback (setTraceLogCallback). Close it to restore
@@ -10208,5 +7690,4 @@ export function attachAudioMixedProcessor(processor: (samples: float32[]) => voi
 export function detachAudioMixedProcessor(processor: AudioCallback): void {
   processor.close();
 }
-
 //km:endif

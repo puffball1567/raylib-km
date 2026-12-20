@@ -21,7 +21,7 @@ software renderer; drawing and window features they do not reflect are checked
 in a real window by `scripts/test_desktop.sh`, with the tests listed in
 `tests/verified_desktop.txt`.
 
-296 of the bound functions are available in browser builds; see
+750 of the bound functions are available in browser builds; see
 [Web](web.md). The Browser column marks them.
 
 ## Reasons for unsupported functions
@@ -59,8 +59,8 @@ None.
 | `MaximizeWindow` | `maximizeWindow` | Verified | Yes | `tests/spy/main.km` |
 | `MinimizeWindow` | `minimizeWindow` | Verified | Yes | `tests/spy/main.km` |
 | `RestoreWindow` | `restoreWindow` | Verified | Yes | `tests/spy/main.km` |
-| `SetWindowIcon` | `setWindowIcon` | Verified |  | `tests/spy/main.km` |
-| `SetWindowIcons` | `setWindowIcons` | Verified |  | Handwritten. Takes the icons as `Image[]`. An empty array restores the default icon. `tests/spy/main.km` |
+| `SetWindowIcon` | `setWindowIcon` | Verified | Yes | `tests/spy/main.km` |
+| `SetWindowIcons` | `setWindowIcons` | Verified | Yes | Handwritten. Takes the icons as `Image[]`. An empty array restores the default icon. `tests/spy/main.km` |
 | `SetWindowTitle` | `setWindowTitle` | Verified | Yes | raylib keeps the title pointer and uses it when the next window opens with an empty title, so the binding keeps a copy and passes it. `tests/spy/main.km` |
 | `SetWindowPosition` | `setWindowPosition` | Verified | Yes | `tests/spy/main.km` |
 | `SetWindowMonitor` | `setWindowMonitor` | Verified | Yes | `tests/spy/main.km` |
@@ -69,7 +69,7 @@ None.
 | `SetWindowSize` | `setWindowSize` | Verified | Yes | `tests/spy/main.km` |
 | `SetWindowOpacity` | `setWindowOpacity` | Verified | Yes | `tests/spy/main.km` |
 | `SetWindowFocused` | `setWindowFocused` | Verified | Yes | `tests/spy/main.km` |
-| `GetWindowHandle` | `getWindowHandle` | Verified |  | Handwritten. Returns the native window handle as an integer, for passing to other native libraries. 0 in builds without a window system. `tests/spy/main.km` |
+| `GetWindowHandle` | `getWindowHandle` | Verified | Yes | Handwritten. Returns the native window handle as an integer, for passing to other native libraries. 0 in builds without a window system. `tests/spy/main.km` |
 | `GetScreenWidth` | `getScreenWidth` | Verified | Yes | `ffi/shim_test.go` |
 | `GetScreenHeight` | `getScreenHeight` | Verified | Yes | `ffi/shim_test.go` |
 | `GetRenderWidth` | `getRenderWidth` | Verified | Yes | `tests/api/frame.km` |
@@ -84,10 +84,10 @@ None.
 | `GetMonitorRefreshRate` | `getMonitorRefreshRate` | Verified in a real window | Yes | Returns a fixed value in the memory build, so this is verified in a real window. `tests/api/gpu.km` |
 | `GetWindowPosition` | `getWindowPosition` | Verified | Yes | `tests/spy/main.km` |
 | `GetWindowScaleDPI` | `getWindowScaleDPI` | Verified in a real window | Yes | Returns a fixed value in the memory build, so this is verified in a real window. `tests/api/gpu.km` |
-| `GetMonitorName` | `getMonitorName` | Verified in a real window |  | Returns a fixed value in the memory build, so this is verified in a real window. `tests/api/gpu.km` |
+| `GetMonitorName` | `getMonitorName` | Verified in a real window | Yes | Returns a fixed value in the memory build, so this is verified in a real window. `tests/api/gpu.km` |
 | `SetClipboardText` | `setClipboardText` | Verified | Yes | `tests/spy/main.km` |
-| `GetClipboardText` | `getClipboardText` | Verified |  | Returns empty text when the clipboard holds no text. `tests/spy/main.km` |
-| `GetClipboardImage` | `getClipboardImage` | Verified |  | Fails when the clipboard holds no image. `tests/spy/main.km` |
+| `GetClipboardText` | `getClipboardText` | Verified | Yes | Returns empty text when the clipboard holds no text. `tests/spy/main.km` |
+| `GetClipboardImage` | `getClipboardImage` | Verified | Yes | Fails when the clipboard holds no image. `tests/spy/main.km` |
 | `EnableEventWaiting` | `enableEventWaiting` | Verified | Yes | `tests/spy/main.km` |
 | `DisableEventWaiting` | `disableEventWaiting` | Verified | Yes | `tests/spy/main.km` |
 | `ShowCursor` | `showCursor` | Verified | Yes | `tests/api/input.km` |
@@ -105,26 +105,26 @@ None.
 | `EndMode3D` | `endMode3D` | Verified | Yes | `tests/api/drawing.km` |
 | `BeginTextureMode` | `beginTextureMode` | Verified | Yes | `tests/api/textures.km` |
 | `EndTextureMode` | `endTextureMode` | Verified | Yes | `tests/api/textures.km` |
-| `BeginShaderMode` | `beginShaderMode` | Verified in a real window |  | `tests/api/gpu.km` |
+| `BeginShaderMode` | `beginShaderMode` | Verified in a real window | Yes | `tests/api/gpu.km` |
 | `EndShaderMode` | `endShaderMode` | Verified in a real window | Yes | `tests/api/gpu.km` |
 | `BeginBlendMode` | `beginBlendMode` | Verified in a real window | Yes | The software renderer ignores blend modes, so this is verified in a real window. `tests/api/gpu.km` |
 | `EndBlendMode` | `endBlendMode` | Verified in a real window | Yes | The software renderer ignores blend modes, so this is verified in a real window. `tests/api/gpu.km` |
 | `BeginScissorMode` | `beginScissorMode` | Verified in a real window | Yes | The software renderer flips the scissor area vertically, so this is verified in a real window. `tests/api/gpu.km` |
 | `EndScissorMode` | `endScissorMode` | Verified in a real window | Yes | The software renderer flips the scissor area vertically, so this is verified in a real window. `tests/api/gpu.km` |
-| `BeginVrStereoMode` | `beginVrStereoMode` | Verified |  | Handwritten. `tests/spy/main.km` |
+| `BeginVrStereoMode` | `beginVrStereoMode` | Verified | Yes | Handwritten. `tests/spy/main.km` |
 | `EndVrStereoMode` | `endVrStereoMode` | Verified | Yes | `tests/spy/main.km` |
-| `LoadVrStereoConfig` | `loadVrStereoConfig` | Verified |  | Handwritten. Structures containing arrays cannot be expressed as FFI structures, so the values are passed as `float32` arrays. The resolution and screen size must be positive and the values finite, and the result is checked to be finite. `tests/api/drawing.km` |
-| `UnloadVrStereoConfig` | `unloadVrStereoConfig` | Verified |  | Handwritten. raylib 6.2 releases nothing; only the value is checked. `tests/spy/main.km` |
-| `LoadShader` | `loadShader` | Verified in a real window |  | Empty text is passed as NULL to use the default shader. The software renderer does not run shaders, so loading always fails in the memory build; this is verified in a real window. `tests/api/gpu.km` |
-| `LoadShaderFromMemory` | `loadShaderFromMemory` | Verified in a real window |  | Empty text is passed as NULL to use the default shader. The software renderer does not run shaders, so loading always fails in the memory build; this is verified in a real window. `tests/api/gpu.km` |
-| `IsShaderValid` | `isShaderValid` | Verified in a real window |  | `tests/api/gpu.km` |
-| `GetShaderLocation` | `getShaderLocation` | Verified in a real window |  | `tests/api/gpu.km` |
-| `GetShaderLocationAttrib` | `getShaderLocationAttrib` | Verified in a real window |  | `tests/api/gpu.km` |
-| `SetShaderValue` | `setShaderValue` | Verified in a real window |  | Handwritten. Takes a typed array for each kind of uniform and checks the element count (`setShaderValue`, `setShaderValueInt`, `setShaderValueUint`). `tests/api/gpu.km` |
-| `SetShaderValueV` | `setShaderValueV` | Verified in a real window |  | Handwritten. Takes a typed array for each kind of uniform and checks the element count (`setShaderValueV`, `setShaderValueIntV`, `setShaderValueUintV`). `tests/api/gpu.km` |
-| `SetShaderValueMatrix` | `setShaderValueMatrix` | Verified in a real window |  | `tests/api/gpu.km` |
-| `SetShaderValueTexture` | `setShaderValueTexture` | Verified in a real window |  | raylib 6.2 unbinds textures on every draw, and `BeginShaderMode` also draws, so call this after `BeginShaderMode`. `tests/api/gpu.km` |
-| `UnloadShader` | `unloadShader` | Verified in a real window |  | `tests/api/gpu.km` |
+| `LoadVrStereoConfig` | `loadVrStereoConfig` | Verified | Yes | Handwritten. Structures containing arrays cannot be expressed as FFI structures, so the values are passed as `float32` arrays. The resolution and screen size must be positive and the values finite, and the result is checked to be finite. `tests/api/drawing.km` |
+| `UnloadVrStereoConfig` | `unloadVrStereoConfig` | Verified | Yes | Handwritten. raylib 6.2 releases nothing; only the value is checked. `tests/spy/main.km` |
+| `LoadShader` | `loadShader` | Verified in a real window | Yes | Empty text is passed as NULL to use the default shader. The software renderer does not run shaders, so loading always fails in the memory build; this is verified in a real window. `tests/api/gpu.km` |
+| `LoadShaderFromMemory` | `loadShaderFromMemory` | Verified in a real window | Yes | Empty text is passed as NULL to use the default shader. The software renderer does not run shaders, so loading always fails in the memory build; this is verified in a real window. `tests/api/gpu.km` |
+| `IsShaderValid` | `isShaderValid` | Verified in a real window | Yes | `tests/api/gpu.km` |
+| `GetShaderLocation` | `getShaderLocation` | Verified in a real window | Yes | `tests/api/gpu.km` |
+| `GetShaderLocationAttrib` | `getShaderLocationAttrib` | Verified in a real window | Yes | `tests/api/gpu.km` |
+| `SetShaderValue` | `setShaderValue` | Verified in a real window | Yes | Handwritten. Takes a typed array for each kind of uniform and checks the element count (`setShaderValue`, `setShaderValueInt`, `setShaderValueUint`). `tests/api/gpu.km` |
+| `SetShaderValueV` | `setShaderValueV` | Verified in a real window | Yes | Handwritten. Takes a typed array for each kind of uniform and checks the element count (`setShaderValueV`, `setShaderValueIntV`, `setShaderValueUintV`). `tests/api/gpu.km` |
+| `SetShaderValueMatrix` | `setShaderValueMatrix` | Verified in a real window | Yes | `tests/api/gpu.km` |
+| `SetShaderValueTexture` | `setShaderValueTexture` | Verified in a real window | Yes | raylib 6.2 unbinds textures on every draw, and `BeginShaderMode` also draws, so call this after `BeginShaderMode`. `tests/api/gpu.km` |
+| `UnloadShader` | `unloadShader` | Verified in a real window | Yes | `tests/api/gpu.km` |
 | `GetScreenToWorldRay` | `getScreenToWorldRay` | Verified | Yes | `tests/api/scene.km` |
 | `GetScreenToWorldRayEx` | `getScreenToWorldRayEx` | Verified | Yes | `tests/api/scene.km` |
 | `GetWorldToScreen` | `getWorldToScreen` | Verified | Yes | `tests/api/drawing.km` |
@@ -142,22 +142,22 @@ None.
 | `WaitTime` | `waitTime` | Verified | Yes | Limited to 0 to 86400 seconds. `tests/api/frame.km` |
 | `SetRandomSeed` | `setRandomSeed` | Verified | Yes | `tests/api/pure.km` |
 | `GetRandomValue` | `getRandomValue` | Verified | Yes | `tests/api/pure.km` |
-| `LoadRandomSequence` | `loadRandomSequence` | Verified |  | `tests/api/data.km` |
+| `LoadRandomSequence` | `loadRandomSequence` | Verified | Yes | `tests/api/data.km` |
 | `UnloadRandomSequence` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
 | `TakeScreenshot` | `takeScreenshot` | Verified | Yes | With the software renderer, the screenshot is upside down (a known issue in reading back the screen). `tests/api/frame.km` |
 | `SetConfigFlags` | `setConfigFlags` | Verified | Yes | `tests/api/frame.km` |
 | `OpenURL` | `openURL` | Verified | Yes | raylib opens the URL by running a shell command. Limited to URLs of up to 2048 bytes that start with `http://` or `https://` and contain only URL characters (RFC 3986). Quotes, and `%` not followed by two hex digits, are rejected. `tests/spy/main.km` |
 | `SetTraceLogLevel` | `setTraceLogLevel` | Verified | Yes | `tests/spy/main.km` |
-| `TraceLog` | `traceLog` | Verified |  | Handwritten. The text is not interpreted as a format (it is passed as the argument of `%s`); format with `fmt.Sprintf`. The level is from `Trace` to `Fatal`; raylib exits the program after logging a `Fatal` message. `tests/api/logs.km` |
+| `TraceLog` | `traceLog` | Verified | Yes | Handwritten. The text is not interpreted as a format (it is passed as the argument of `%s`); format with `fmt.Sprintf`. The level is from `Trace` to `Fatal`; raylib exits the program after logging a `Fatal` message. `tests/api/logs.km` |
 | `SetTraceLogCallback` | `setTraceLogCallback` | Verified |  | Handwritten. Returns the registration as a `TraceLogCallback`; close() restores raylib's default output. raylib logs from the audio thread as well as the main thread, so the callback may be called from other threads at the same time. Calling the binding from inside the callback blocks. `tests/api/logs.km` |
 | `MemAlloc` | | Unneeded | | The binding manages raylib's memory; Kinmokusei programs do not handle raw memory |
 | `MemRealloc` | | Unneeded | | The binding manages raylib's memory; Kinmokusei programs do not handle raw memory |
 | `MemFree` | | Unneeded | | The binding manages raylib's memory; Kinmokusei programs do not handle raw memory |
-| `LoadFileData` | `loadFileData` | Verified |  | `tests/api/data.km` |
+| `LoadFileData` | `loadFileData` | Verified | Yes | `tests/api/data.km` |
 | `UnloadFileData` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
-| `SaveFileData` | `saveFileData` | Verified |  | `tests/api/arrays.km` |
-| `ExportDataAsCode` | `exportDataAsCode` | Verified |  | `tests/api/arrays.km` |
-| `LoadFileText` | `loadFileText` | Verified |  | `tests/api/data.km` |
+| `SaveFileData` | `saveFileData` | Verified | Yes | `tests/api/arrays.km` |
+| `ExportDataAsCode` | `exportDataAsCode` | Verified | Yes | `tests/api/arrays.km` |
+| `LoadFileText` | `loadFileText` | Verified | Yes | `tests/api/data.km` |
 | `UnloadFileText` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
 | `SaveFileText` | `saveFileText` | Verified | Yes | `tests/api/files.km` |
 | `SetLoadFileDataCallback` | `setLoadFileDataCallback` | Verified |  | Handwritten. Returns the registration as a `FileCallback`; close() restores raylib's file loading. When the callback returns an empty array, the file is read from the file system. Music streams read their files directly and are not affected. The callback cannot call raylib-km functions. `tests/api/files.km` |
@@ -176,43 +176,43 @@ None.
 | `IsFileHidden` | `isFileHidden` | Verified | Yes | `tests/api/files.km` |
 | `GetFileLength` | `getFileLength` | Verified | Yes | `tests/api/files.km` |
 | `GetFileModTime` | `getFileModTime` | Verified | Yes | `tests/api/files.km` |
-| `GetFileExtension` | `getFileExtension` | Verified |  | `tests/api/files.km` |
-| `GetFileName` | `getFileName` | Verified |  | `tests/api/files.km` |
-| `GetFileNameWithoutExt` | `getFileNameWithoutExt` | Verified |  | `tests/api/files.km` |
-| `GetDirectoryPath` | `getDirectoryPath` | Verified |  | Empty text is rejected (raylib 6.2 reads out of bounds). `tests/api/files.km` |
-| `GetPrevDirectoryPath` | `getPrevDirectoryPath` | Verified |  | `tests/api/files.km` |
-| `GetWorkingDirectory` | `getWorkingDirectory` | Verified |  | `tests/api/files.km` |
-| `GetApplicationDirectory` | `getApplicationDirectory` | Verified |  | `tests/api/files.km` |
+| `GetFileExtension` | `getFileExtension` | Verified | Yes | `tests/api/files.km` |
+| `GetFileName` | `getFileName` | Verified | Yes | `tests/api/files.km` |
+| `GetFileNameWithoutExt` | `getFileNameWithoutExt` | Verified | Yes | `tests/api/files.km` |
+| `GetDirectoryPath` | `getDirectoryPath` | Verified | Yes | Empty text is rejected (raylib 6.2 reads out of bounds). `tests/api/files.km` |
+| `GetPrevDirectoryPath` | `getPrevDirectoryPath` | Verified | Yes | `tests/api/files.km` |
+| `GetWorkingDirectory` | `getWorkingDirectory` | Verified | Yes | `tests/api/files.km` |
+| `GetApplicationDirectory` | `getApplicationDirectory` | Verified | Yes | `tests/api/files.km` |
 | `MakeDirectory` | `makeDirectory` | Verified | Yes | `tests/api/files.km` |
 | `ChangeDirectory` | `changeDirectory` | Verified | Yes | `tests/api/files.km` |
 | `IsPathFile` | `isPathFile` | Verified | Yes | `tests/api/files.km` |
 | `IsPathDirectory` | `isPathDirectory` | Verified | Yes | raylib 6.2 returns the negation of `IsPathFile`, so it is true for paths that do not exist. `tests/api/files.km` |
 | `IsPathAbsolute` | `isPathAbsolute` | Verified | Yes | `tests/api/files.km` |
 | `IsFileNameValid` | `isFileNameValid` | Verified | Yes | `tests/api/files.km` |
-| `LoadDirectoryFiles` | `loadDirectoryFiles` | Verified |  | Handwritten. Returns the paths as `bstring[]`. `tests/api/lists.km` |
-| `LoadDirectoryFilesEx` | `loadDirectoryFilesEx` | Verified |  | Handwritten. Returns the paths as `bstring[]`. An empty filter includes every file. `tests/api/lists.km` |
+| `LoadDirectoryFiles` | `loadDirectoryFiles` | Verified | Yes | Handwritten. Returns the paths as `bstring[]`. `tests/api/lists.km` |
+| `LoadDirectoryFilesEx` | `loadDirectoryFilesEx` | Verified | Yes | Handwritten. Returns the paths as `bstring[]`. An empty filter includes every file. `tests/api/lists.km` |
 | `UnloadDirectoryFiles` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
 | `IsFileDropped` | `isFileDropped` | Verified | Yes | `tests/spy/main.km` |
-| `LoadDroppedFiles` | `loadDroppedFiles` | Verified |  | Handwritten. Returns the paths as `bstring[]`. `tests/spy/main.km` |
+| `LoadDroppedFiles` | `loadDroppedFiles` | Verified | Yes | Handwritten. Returns the paths as `bstring[]`. `tests/spy/main.km` |
 | `UnloadDroppedFiles` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
 | `GetDirectoryFileCount` | `getDirectoryFileCount` | Verified | Yes | `tests/api/files.km` |
 | `GetDirectoryFileCountEx` | `getDirectoryFileCountEx` | Verified | Yes | `tests/api/frame.km` |
-| `CompressData` | `compressData` | Verified |  | `tests/api/data.km` |
-| `DecompressData` | `decompressData` | Verified |  | raylib 6.2 does not fail on invalid DEFLATE data; it returns the output before the first invalid block. `tests/api/data.km` |
-| `EncodeDataBase64` | `encodeDataBase64` | Verified |  | `tests/api/data.km` |
-| `DecodeDataBase64` | `decodeDataBase64` | Verified |  | `tests/api/data.km` |
-| `ComputeCRC32` | `computeCRC32` | Verified |  | `tests/api/arrays.km` |
-| `ComputeMD5` | `computeMD5` | Verified |  | `tests/api/data.km` |
-| `ComputeSHA1` | `computeSHA1` | Verified |  | `tests/api/data.km` |
-| `ComputeSHA256` | `computeSHA256` | Verified |  | `tests/api/data.km` |
-| `LoadAutomationEventList` | `loadAutomationEventList` | Verified |  | Handwritten. raylib 6.2 skips or loads events beyond the capacity and invalid lines without failing, so the binding reads the same text format itself. An empty file name returns an empty list. Events beyond the capacity, unknown types and invalid event lines are load failures. `tests/api/automation.km` |
-| `UnloadAutomationEventList` | `unloadAutomationEventList` | Verified |  | `tests/api/automation.km` |
-| `ExportAutomationEventList` | `exportAutomationEventList` | Verified |  | `tests/api/automation.km` |
-| `SetAutomationEventList` | `setAutomationEventList` | Verified |  | Handwritten. Closing the list being recorded stops recording. `tests/api/automation.km` |
+| `CompressData` | `compressData` | Verified | Yes | `tests/api/data.km` |
+| `DecompressData` | `decompressData` | Verified | Yes | raylib 6.2 does not fail on invalid DEFLATE data; it returns the output before the first invalid block. `tests/api/data.km` |
+| `EncodeDataBase64` | `encodeDataBase64` | Verified | Yes | `tests/api/data.km` |
+| `DecodeDataBase64` | `decodeDataBase64` | Verified | Yes | `tests/api/data.km` |
+| `ComputeCRC32` | `computeCRC32` | Verified | Yes | `tests/api/arrays.km` |
+| `ComputeMD5` | `computeMD5` | Verified | Yes | `tests/api/data.km` |
+| `ComputeSHA1` | `computeSHA1` | Verified | Yes | `tests/api/data.km` |
+| `ComputeSHA256` | `computeSHA256` | Verified | Yes | `tests/api/data.km` |
+| `LoadAutomationEventList` | `loadAutomationEventList` | Verified | Yes | Handwritten. raylib 6.2 skips or loads events beyond the capacity and invalid lines without failing, so the binding reads the same text format itself. An empty file name returns an empty list. Events beyond the capacity, unknown types and invalid event lines are load failures. `tests/api/automation.km` |
+| `UnloadAutomationEventList` | `unloadAutomationEventList` | Verified | Yes | `tests/api/automation.km` |
+| `ExportAutomationEventList` | `exportAutomationEventList` | Verified | Yes | `tests/api/automation.km` |
+| `SetAutomationEventList` | `setAutomationEventList` | Verified | Yes | Handwritten. Closing the list being recorded stops recording. `tests/api/automation.km` |
 | `SetAutomationEventBaseFrame` | `setAutomationEventBaseFrame` | Verified | Yes | `tests/api/automation.km` |
 | `StartAutomationEventRecording` | `startAutomationEventRecording` | Verified | Yes | Rejected when no list is set (raylib 6.2 dereferences NULL in EndDrawing). `tests/api/automation.km` |
 | `StopAutomationEventRecording` | `stopAutomationEventRecording` | Verified | Yes | `tests/api/automation.km` |
-| `PlayAutomationEvent` | `playAutomationEvent` | Verified |  | Handwritten. Takes an `AutomationEvent` and checks its type, and that key, button, touch, gamepad and axis indices fit raylib's input state arrays. `tests/api/automation.km` |
+| `PlayAutomationEvent` | `playAutomationEvent` | Verified | Yes | Handwritten. Takes an `AutomationEvent` and checks its type, and that key, button, touch, gamepad and axis indices fit raylib's input state arrays. `tests/api/automation.km` |
 | `IsKeyPressed` | `isKeyPressed` | Verified | Yes | `tests/api/input.km` |
 | `IsKeyPressedRepeat` | `isKeyPressedRepeat` | Verified | Yes | `tests/spy/main.km` |
 | `IsKeyDown` | `isKeyDown` | Verified | Yes | `tests/api/input.km` |
@@ -220,10 +220,10 @@ None.
 | `IsKeyUp` | `isKeyUp` | Verified | Yes | `tests/api/input.km` |
 | `GetKeyPressed` | `getKeyPressed` | Verified | Yes | `tests/api/input.km` |
 | `GetCharPressed` | `getCharPressed` | Verified | Yes | `tests/spy/main.km` |
-| `GetKeyName` | `getKeyName` | Verified in a real window |  | The name depends on the keyboard layout; keys that do not type a character return empty text. The memory build always returns empty text, so this is verified in a real window. `tests/api/gpu.km` |
+| `GetKeyName` | `getKeyName` | Verified in a real window | Yes | The name depends on the keyboard layout; keys that do not type a character return empty text. The memory build always returns empty text, so this is verified in a real window. `tests/api/gpu.km` |
 | `SetExitKey` | `setExitKey` | Verified | Yes | `tests/spy/main.km` |
 | `IsGamepadAvailable` | `isGamepadAvailable` | Verified | Yes | `tests/api/input.km` |
-| `GetGamepadName` | `getGamepadName` | Verified |  | `tests/spy/main.km` |
+| `GetGamepadName` | `getGamepadName` | Verified | Yes | `tests/spy/main.km` |
 | `IsGamepadButtonPressed` | `isGamepadButtonPressed` | Verified | Yes | `tests/api/input.km` |
 | `IsGamepadButtonDown` | `isGamepadButtonDown` | Verified | Yes | `tests/api/input.km` |
 | `IsGamepadButtonReleased` | `isGamepadButtonReleased` | Verified | Yes | `tests/spy/main.km` |
@@ -260,8 +260,8 @@ None.
 | `GetGestureDragAngle` | `getGestureDragAngle` | Verified | Yes | `tests/spy/main.km` |
 | `GetGesturePinchVector` | `getGesturePinchVector` | Verified | Yes | `tests/spy/main.km` |
 | `GetGesturePinchAngle` | `getGesturePinchAngle` | Verified | Yes | `tests/spy/main.km` |
-| `UpdateCamera` | `updateCamera` | Verified |  | Handwritten. Takes the camera by value and returns the updated camera. `tests/api/drawing.km` |
-| `UpdateCameraPro` | `updateCameraPro` | Verified |  | Handwritten. Takes the camera by value and returns the updated camera. `tests/api/drawing.km` |
+| `UpdateCamera` | `updateCamera` | Verified | Yes | Handwritten. Takes the camera by value and returns the updated camera. `tests/api/drawing.km` |
+| `UpdateCameraPro` | `updateCameraPro` | Verified | Yes | Handwritten. Takes the camera by value and returns the updated camera. `tests/api/drawing.km` |
 | `SetShapesTexture` | `setShapesTexture` | Verified | Yes | raylib draws later shapes with the texture, so it cannot be released while shapes use it. A rectangle with zero width or height restores the texture in use when the window opened (the white area of the default font). raylib 6.2 restores the texture with ID 1, which is not the default texture with the software renderer. `tests/api/textures.km` |
 | `GetShapesTexture` | `getShapesTexture` | Verified | Yes | `tests/api/textures.km` |
 | `GetShapesTextureRectangle` | `getShapesTextureRectangle` | Verified | Yes | `tests/api/frame.km` |
@@ -270,15 +270,15 @@ None.
 | `DrawLine` | `drawLine` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawLineV` | `drawLineV` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawLineEx` | `drawLineEx` | Verified | Yes | `tests/api/drawing.km` |
-| `DrawLineStrip` | `drawLineStrip` | Verified |  | `tests/api/arrays.km` |
+| `DrawLineStrip` | `drawLineStrip` | Verified | Yes | `tests/api/arrays.km` |
 | `DrawLineBezier` | `drawLineBezier` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawLineDashed` | `drawLineDashed` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawTriangle` | `drawTriangle` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawTriangleGradient` | `drawTriangleGradient` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawTriangleLines` | `drawTriangleLines` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawTriangleLinesEx` | `drawTriangleLinesEx` | Verified | Yes | `tests/api/drawing.km` |
-| `DrawTriangleFan` | `drawTriangleFan` | Verified |  | `tests/api/arrays.km` |
-| `DrawTriangleStrip` | `drawTriangleStrip` | Verified |  | `tests/api/arrays.km` |
+| `DrawTriangleFan` | `drawTriangleFan` | Verified | Yes | `tests/api/arrays.km` |
+| `DrawTriangleStrip` | `drawTriangleStrip` | Verified | Yes | `tests/api/arrays.km` |
 | `DrawRectangle` | `drawRectangle` | Verified | Yes | `ffi/shim_test.go` |
 | `DrawRectangleV` | `drawRectangleV` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawRectangleRec` | `drawRectangleRec` | Verified | Yes | `tests/pong/main.km` |
@@ -311,11 +311,11 @@ None.
 | `DrawRing` | `drawRing` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawRingLines` | `drawRingLines` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawRingLinesEx` | `drawRingLinesEx` | Verified | Yes | raylib 6.2 draws an edge line at 0 degrees even for a full 360-degree ring. `tests/api/drawing.km` |
-| `DrawSplineLinear` | `drawSplineLinear` | Verified |  | `tests/api/arrays.km` |
-| `DrawSplineBasis` | `drawSplineBasis` | Verified |  | `tests/api/arrays.km` |
-| `DrawSplineCatmullRom` | `drawSplineCatmullRom` | Verified |  | `tests/api/arrays.km` |
-| `DrawSplineBezierQuadratic` | `drawSplineBezierQuadratic` | Verified |  | `tests/api/arrays.km` |
-| `DrawSplineBezierCubic` | `drawSplineBezierCubic` | Verified |  | `tests/api/arrays.km` |
+| `DrawSplineLinear` | `drawSplineLinear` | Verified | Yes | `tests/api/arrays.km` |
+| `DrawSplineBasis` | `drawSplineBasis` | Verified | Yes | `tests/api/arrays.km` |
+| `DrawSplineCatmullRom` | `drawSplineCatmullRom` | Verified | Yes | `tests/api/arrays.km` |
+| `DrawSplineBezierQuadratic` | `drawSplineBezierQuadratic` | Verified | Yes | `tests/api/arrays.km` |
+| `DrawSplineBezierCubic` | `drawSplineBezierCubic` | Verified | Yes | `tests/api/arrays.km` |
 | `DrawSplineSegmentLinear` | `drawSplineSegmentLinear` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawSplineSegmentBasis` | `drawSplineSegmentBasis` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawSplineSegmentCatmullRom` | `drawSplineSegmentCatmullRom` | Verified | Yes | `tests/api/drawing.km` |
@@ -334,109 +334,109 @@ None.
 | `CheckCollisionPointCircle` | `checkCollisionPointCircle` | Verified | Yes | `tests/api/pure.km` |
 | `CheckCollisionPointTriangle` | `checkCollisionPointTriangle` | Verified | Yes | `tests/api/pure.km` |
 | `CheckCollisionPointLine` | `checkCollisionPointLine` | Verified | Yes | `tests/api/pure.km` |
-| `CheckCollisionPointPoly` | `checkCollisionPointPoly` | Verified |  | `tests/api/arrays.km` |
-| `CheckCollisionLines` | `checkCollisionLines` | Verified |  | Handwritten. Returns whether the lines collide, and the intersection point, as `LineCollision`. `tests/api/pure.km` |
+| `CheckCollisionPointPoly` | `checkCollisionPointPoly` | Verified | Yes | `tests/api/arrays.km` |
+| `CheckCollisionLines` | `checkCollisionLines` | Verified | Yes | Handwritten. Returns whether the lines collide, and the intersection point, as `LineCollision`. `tests/api/pure.km` |
 | `GetCollisionRec` | `getCollisionRec` | Verified | Yes | `tests/api/pure.km` |
-| `LoadImage` | `loadImage` | Verified |  | `tests/api/images.km` |
-| `LoadImageRaw` | `loadImageRaw` | Verified |  | `tests/api/imageops.km` |
-| `LoadImageAnim` | `loadImageAnim` | Verified |  | Handwritten. Returns one image with all frames stacked vertically, and the frame count, as `AnimatedImage` (raylib 6.2 leaves the image height at one frame). `tests/api/anim.km` |
-| `LoadImageAnimFromMemory` | `loadImageAnimFromMemory` | Verified |  | Handwritten. Returns one image with all frames stacked vertically, and the frame count, as `AnimatedImage` (raylib 6.2 leaves the image height at one frame). `tests/api/anim.km` |
-| `LoadImageFromMemory` | `loadImageFromMemory` | Verified |  | `tests/api/arrays.km` |
-| `LoadImageFromTexture` | `loadImageFromTexture` | Verified in a real window |  | The software renderer cannot read texture pixels back, so this is verified in a real window. `tests/api/gpu.km` |
-| `LoadImageFromScreen` | `loadImageFromScreen` | Verified |  | `ffi/shim_test.go` |
-| `IsImageValid` | `isImageValid` | Verified |  | `tests/api/images.km` |
-| `UnloadImage` | `unloadImage` | Verified |  | `ffi/shim_test.go` |
-| `ExportImage` | `exportImage` | Verified |  | `ffi/shim_test.go` |
-| `ExportImageToMemory` | `exportImageToMemory` | Verified |  | `tests/api/data.km` |
-| `ExportImageAsCode` | `exportImageAsCode` | Verified |  | `tests/api/imageops.km` |
-| `GenImageColor` | `genImageColor` | Verified |  | `tests/api/images.km` |
-| `GenImageGradientLinear` | `genImageGradientLinear` | Verified |  | `tests/api/imageops.km` |
-| `GenImageGradientRadial` | `genImageGradientRadial` | Verified |  | `tests/api/imageops.km` |
-| `GenImageGradientSquare` | `genImageGradientSquare` | Verified |  | `tests/api/imageops.km` |
-| `GenImageChecked` | `genImageChecked` | Verified |  | `tests/api/images.km` |
-| `GenImageWhiteNoise` | `genImageWhiteNoise` | Verified |  | `tests/api/imageops.km` |
-| `GenImagePerlinNoise` | `genImagePerlinNoise` | Verified |  | `tests/api/imageops.km` |
-| `GenImageCellular` | `genImageCellular` | Verified |  | `tests/api/imageops.km` |
-| `GenImageText` | `genImageText` | Verified |  | `tests/api/imageops.km` |
-| `ImageCopy` | `imageCopy` | Verified |  | `tests/api/images.km` |
-| `ImageFromImage` | `imageFromImage` | Verified |  | `tests/api/images.km` |
-| `ImageFromChannel` | `imageFromChannel` | Verified |  | `tests/api/imageops.km` |
-| `ImageText` | `imageText` | Verified |  | `tests/api/images.km` |
-| `ImageTextEx` | `imageTextEx` | Verified |  | `tests/api/fonts.km` |
-| `ImageFormat` | `imageFormat` | Verified |  | `tests/api/images.km` |
-| `ImageToPOT` | `imageToPOT` | Verified |  | `tests/api/images.km` |
-| `ImageCrop` | `imageCrop` | Verified |  | `tests/api/images.km` |
-| `ImageAlphaCrop` | `imageAlphaCrop` | Verified |  | `tests/api/images.km` |
-| `ImageAlphaClear` | `imageAlphaClear` | Verified |  | `tests/api/imageops.km` |
-| `ImageAlphaMask` | `imageAlphaMask` | Verified |  | `tests/api/imageops.km` |
-| `ImageAlphaPremultiply` | `imageAlphaPremultiply` | Verified |  | `tests/api/imageops.km` |
-| `ImageBlurGaussian` | `imageBlurGaussian` | Verified |  | `tests/api/imageops.km` |
-| `ImageKernelConvolution` | `imageKernelConvolution` | Verified |  | `tests/api/arrays.km` |
-| `ImageResize` | `imageResize` | Verified |  | `tests/api/images.km` |
-| `ImageResizeNN` | `imageResizeNN` | Verified |  | `tests/api/images.km` |
-| `ImageResizeCanvas` | `imageResizeCanvas` | Verified |  | `tests/api/images.km` |
-| `ImageMipmaps` | `imageMipmaps` | Verified |  | `tests/api/images.km` |
-| `ImageDither` | `imageDither` | Verified |  | The bit counts are limited to the combinations raylib has a target format for (R5G6B5, R5G5B5A1, R4G4B4A4). `tests/api/imageops.km` |
-| `ImageFlipVertical` | `imageFlipVertical` | Verified |  | `tests/api/images.km` |
-| `ImageFlipHorizontal` | `imageFlipHorizontal` | Verified |  | `tests/api/images.km` |
-| `ImageRotate` | `imageRotate` | Verified |  | `tests/api/imageops.km` |
-| `ImageRotateCW` | `imageRotateCW` | Verified |  | `tests/api/images.km` |
-| `ImageRotateCCW` | `imageRotateCCW` | Verified |  | `tests/api/images.km` |
-| `ImageColorTint` | `imageColorTint` | Verified |  | `tests/api/images.km` |
-| `ImageColorInvert` | `imageColorInvert` | Verified |  | `tests/api/images.km` |
-| `ImageColorGrayscale` | `imageColorGrayscale` | Verified |  | `tests/api/images.km` |
-| `ImageColorContrast` | `imageColorContrast` | Verified |  | `tests/api/imageops.km` |
-| `ImageColorBrightness` | `imageColorBrightness` | Verified |  | `tests/api/imageops.km` |
-| `ImageColorReplace` | `imageColorReplace` | Verified |  | `tests/api/images.km` |
-| `LoadImageColors` | `loadImageColors` | Verified |  | `tests/api/data.km` |
-| `LoadImagePalette` | `loadImagePalette` | Verified |  | `tests/api/data.km` |
+| `LoadImage` | `loadImage` | Verified | Yes | `tests/api/images.km` |
+| `LoadImageRaw` | `loadImageRaw` | Verified | Yes | `tests/api/imageops.km` |
+| `LoadImageAnim` | `loadImageAnim` | Verified | Yes | Handwritten. Returns one image with all frames stacked vertically, and the frame count, as `AnimatedImage` (raylib 6.2 leaves the image height at one frame). `tests/api/anim.km` |
+| `LoadImageAnimFromMemory` | `loadImageAnimFromMemory` | Verified | Yes | Handwritten. Returns one image with all frames stacked vertically, and the frame count, as `AnimatedImage` (raylib 6.2 leaves the image height at one frame). `tests/api/anim.km` |
+| `LoadImageFromMemory` | `loadImageFromMemory` | Verified | Yes | `tests/api/arrays.km` |
+| `LoadImageFromTexture` | `loadImageFromTexture` | Verified in a real window | Yes | The software renderer cannot read texture pixels back, so this is verified in a real window. `tests/api/gpu.km` |
+| `LoadImageFromScreen` | `loadImageFromScreen` | Verified | Yes | `ffi/shim_test.go` |
+| `IsImageValid` | `isImageValid` | Verified | Yes | `tests/api/images.km` |
+| `UnloadImage` | `unloadImage` | Verified | Yes | `ffi/shim_test.go` |
+| `ExportImage` | `exportImage` | Verified | Yes | `ffi/shim_test.go` |
+| `ExportImageToMemory` | `exportImageToMemory` | Verified | Yes | `tests/api/data.km` |
+| `ExportImageAsCode` | `exportImageAsCode` | Verified | Yes | `tests/api/imageops.km` |
+| `GenImageColor` | `genImageColor` | Verified | Yes | `tests/api/images.km` |
+| `GenImageGradientLinear` | `genImageGradientLinear` | Verified | Yes | `tests/api/imageops.km` |
+| `GenImageGradientRadial` | `genImageGradientRadial` | Verified | Yes | `tests/api/imageops.km` |
+| `GenImageGradientSquare` | `genImageGradientSquare` | Verified | Yes | `tests/api/imageops.km` |
+| `GenImageChecked` | `genImageChecked` | Verified | Yes | `tests/api/images.km` |
+| `GenImageWhiteNoise` | `genImageWhiteNoise` | Verified | Yes | `tests/api/imageops.km` |
+| `GenImagePerlinNoise` | `genImagePerlinNoise` | Verified | Yes | `tests/api/imageops.km` |
+| `GenImageCellular` | `genImageCellular` | Verified | Yes | `tests/api/imageops.km` |
+| `GenImageText` | `genImageText` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageCopy` | `imageCopy` | Verified | Yes | `tests/api/images.km` |
+| `ImageFromImage` | `imageFromImage` | Verified | Yes | `tests/api/images.km` |
+| `ImageFromChannel` | `imageFromChannel` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageText` | `imageText` | Verified | Yes | `tests/api/images.km` |
+| `ImageTextEx` | `imageTextEx` | Verified | Yes | `tests/api/fonts.km` |
+| `ImageFormat` | `imageFormat` | Verified | Yes | `tests/api/images.km` |
+| `ImageToPOT` | `imageToPOT` | Verified | Yes | `tests/api/images.km` |
+| `ImageCrop` | `imageCrop` | Verified | Yes | `tests/api/images.km` |
+| `ImageAlphaCrop` | `imageAlphaCrop` | Verified | Yes | `tests/api/images.km` |
+| `ImageAlphaClear` | `imageAlphaClear` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageAlphaMask` | `imageAlphaMask` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageAlphaPremultiply` | `imageAlphaPremultiply` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageBlurGaussian` | `imageBlurGaussian` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageKernelConvolution` | `imageKernelConvolution` | Verified | Yes | `tests/api/arrays.km` |
+| `ImageResize` | `imageResize` | Verified | Yes | `tests/api/images.km` |
+| `ImageResizeNN` | `imageResizeNN` | Verified | Yes | `tests/api/images.km` |
+| `ImageResizeCanvas` | `imageResizeCanvas` | Verified | Yes | `tests/api/images.km` |
+| `ImageMipmaps` | `imageMipmaps` | Verified | Yes | `tests/api/images.km` |
+| `ImageDither` | `imageDither` | Verified | Yes | The bit counts are limited to the combinations raylib has a target format for (R5G6B5, R5G5B5A1, R4G4B4A4). `tests/api/imageops.km` |
+| `ImageFlipVertical` | `imageFlipVertical` | Verified | Yes | `tests/api/images.km` |
+| `ImageFlipHorizontal` | `imageFlipHorizontal` | Verified | Yes | `tests/api/images.km` |
+| `ImageRotate` | `imageRotate` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageRotateCW` | `imageRotateCW` | Verified | Yes | `tests/api/images.km` |
+| `ImageRotateCCW` | `imageRotateCCW` | Verified | Yes | `tests/api/images.km` |
+| `ImageColorTint` | `imageColorTint` | Verified | Yes | `tests/api/images.km` |
+| `ImageColorInvert` | `imageColorInvert` | Verified | Yes | `tests/api/images.km` |
+| `ImageColorGrayscale` | `imageColorGrayscale` | Verified | Yes | `tests/api/images.km` |
+| `ImageColorContrast` | `imageColorContrast` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageColorBrightness` | `imageColorBrightness` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageColorReplace` | `imageColorReplace` | Verified | Yes | `tests/api/images.km` |
+| `LoadImageColors` | `loadImageColors` | Verified | Yes | `tests/api/data.km` |
+| `LoadImagePalette` | `loadImagePalette` | Verified | Yes | `tests/api/data.km` |
 | `UnloadImageColors` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
 | `UnloadImagePalette` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
-| `GetImageAlphaBorder` | `getImageAlphaBorder` | Verified |  | `tests/api/images.km` |
-| `GetImageColor` | `getImageColor` | Verified |  | `ffi/shim_test.go` |
-| `ImageClearBackground` | `imageClearBackground` | Verified |  | `tests/api/images.km` |
-| `ImageDrawPixel` | `imageDrawPixel` | Verified |  | `tests/api/images.km` |
-| `ImageDrawPixelV` | `imageDrawPixelV` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawLine` | `imageDrawLine` | Verified |  | `tests/api/images.km` |
-| `ImageDrawLineV` | `imageDrawLineV` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawLineEx` | `imageDrawLineEx` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawLineStrip` | `imageDrawLineStrip` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawTriangle` | `imageDrawTriangle` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawTriangleGradient` | `imageDrawTriangleGradient` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawTriangleLines` | `imageDrawTriangleLines` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawTriangleFan` | `imageDrawTriangleFan` | Verified |  | `tests/api/arrays.km` |
-| `ImageDrawTriangleStrip` | `imageDrawTriangleStrip` | Verified |  | `tests/api/arrays.km` |
-| `ImageDrawRectangle` | `imageDrawRectangle` | Verified |  | `tests/api/images.km` |
-| `ImageDrawRectangleV` | `imageDrawRectangleV` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawRectangleRec` | `imageDrawRectangleRec` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawRectanglePro` | `imageDrawRectanglePro` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawRectangleLines` | `imageDrawRectangleLines` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawRectangleLinesEx` | `imageDrawRectangleLinesEx` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawRectangleGradientEx` | `imageDrawRectangleGradientEx` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawCircle` | `imageDrawCircle` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawCircleV` | `imageDrawCircleV` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawCircleLines` | `imageDrawCircleLines` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawCircleLinesV` | `imageDrawCircleLinesV` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawCircleGradient` | `imageDrawCircleGradient` | Verified |  | `tests/api/imageops.km` |
-| `ImageDrawImage` | `imageDrawImage` | Verified |  | `tests/api/images.km` |
-| `ImageDrawImageEx` | `imageDrawImageEx` | Verified |  | `tests/api/images.km` |
-| `ImageDrawImageRec` | `imageDrawImageRec` | Verified |  | `tests/api/images.km` |
-| `ImageDrawImagePro` | `imageDrawImagePro` | Verified |  | raylib 6.2 ignores `origin` and `rotation`. `tests/api/images.km` |
-| `ImageDrawText` | `imageDrawText` | Verified |  | `tests/api/images.km` |
-| `ImageDrawTextEx` | `imageDrawTextEx` | Verified |  | `tests/api/fonts.km` |
-| `ImageDrawTextPro` | `imageDrawTextPro` | Verified |  | Not implemented in raylib 6.2; it draws nothing. Arguments are checked as for `ImageDrawTextEx`. `tests/spy/main.km` |
+| `GetImageAlphaBorder` | `getImageAlphaBorder` | Verified | Yes | `tests/api/images.km` |
+| `GetImageColor` | `getImageColor` | Verified | Yes | `ffi/shim_test.go` |
+| `ImageClearBackground` | `imageClearBackground` | Verified | Yes | `tests/api/images.km` |
+| `ImageDrawPixel` | `imageDrawPixel` | Verified | Yes | `tests/api/images.km` |
+| `ImageDrawPixelV` | `imageDrawPixelV` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawLine` | `imageDrawLine` | Verified | Yes | `tests/api/images.km` |
+| `ImageDrawLineV` | `imageDrawLineV` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawLineEx` | `imageDrawLineEx` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawLineStrip` | `imageDrawLineStrip` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawTriangle` | `imageDrawTriangle` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawTriangleGradient` | `imageDrawTriangleGradient` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawTriangleLines` | `imageDrawTriangleLines` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawTriangleFan` | `imageDrawTriangleFan` | Verified | Yes | `tests/api/arrays.km` |
+| `ImageDrawTriangleStrip` | `imageDrawTriangleStrip` | Verified | Yes | `tests/api/arrays.km` |
+| `ImageDrawRectangle` | `imageDrawRectangle` | Verified | Yes | `tests/api/images.km` |
+| `ImageDrawRectangleV` | `imageDrawRectangleV` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawRectangleRec` | `imageDrawRectangleRec` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawRectanglePro` | `imageDrawRectanglePro` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawRectangleLines` | `imageDrawRectangleLines` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawRectangleLinesEx` | `imageDrawRectangleLinesEx` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawRectangleGradientEx` | `imageDrawRectangleGradientEx` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawCircle` | `imageDrawCircle` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawCircleV` | `imageDrawCircleV` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawCircleLines` | `imageDrawCircleLines` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawCircleLinesV` | `imageDrawCircleLinesV` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawCircleGradient` | `imageDrawCircleGradient` | Verified | Yes | `tests/api/imageops.km` |
+| `ImageDrawImage` | `imageDrawImage` | Verified | Yes | `tests/api/images.km` |
+| `ImageDrawImageEx` | `imageDrawImageEx` | Verified | Yes | `tests/api/images.km` |
+| `ImageDrawImageRec` | `imageDrawImageRec` | Verified | Yes | `tests/api/images.km` |
+| `ImageDrawImagePro` | `imageDrawImagePro` | Verified | Yes | raylib 6.2 ignores `origin` and `rotation`. `tests/api/images.km` |
+| `ImageDrawText` | `imageDrawText` | Verified | Yes | `tests/api/images.km` |
+| `ImageDrawTextEx` | `imageDrawTextEx` | Verified | Yes | `tests/api/fonts.km` |
+| `ImageDrawTextPro` | `imageDrawTextPro` | Verified | Yes | Not implemented in raylib 6.2; it draws nothing. Arguments are checked as for `ImageDrawTextEx`. `tests/spy/main.km` |
 | `LoadTexture` | `loadTexture` | Verified | Yes | `tests/api/textures.km` |
-| `LoadTextureFromImage` | `loadTextureFromImage` | Verified |  | `tests/api/images.km` |
-| `LoadTextureCubemap` | `loadTextureCubemap` | Verified in a real window |  | The software renderer cannot create cubemaps, so loading always fails in the memory build; this is verified in a real window. `tests/api/gpu.km` |
+| `LoadTextureFromImage` | `loadTextureFromImage` | Verified | Yes | `tests/api/images.km` |
+| `LoadTextureCubemap` | `loadTextureCubemap` | Verified in a real window | Yes | The software renderer cannot create cubemaps, so loading always fails in the memory build; this is verified in a real window. `tests/api/gpu.km` |
 | `LoadRenderTexture` | `loadRenderTexture` | Verified | Yes | `tests/api/textures.km` |
 | `LoadRenderTextureEx` | `loadRenderTextureEx` | Verified | Yes | `tests/api/textures.km` |
 | `IsTextureValid` | `isTextureValid` | Verified | Yes | `tests/api/textures.km` |
 | `UnloadTexture` | `unloadTexture` | Verified | Yes | `tests/api/textures.km` |
 | `IsRenderTextureValid` | `isRenderTextureValid` | Verified | Yes | `tests/api/textures.km` |
 | `UnloadRenderTexture` | `unloadRenderTexture` | Verified | Yes | `tests/api/textures.km` |
-| `UpdateTexture` | `updateTexture` | Verified |  | Handwritten. Takes the pixels as `byte[]` and checks that they are exactly the size of the whole texture in its format. Compressed textures are rejected. `tests/api/textures.km` |
-| `UpdateTextureRec` | `updateTextureRec` | Verified |  | Handwritten. The rectangle must have integer coordinates inside the texture, and the pixels must be exactly the size of the rectangle. Compressed textures are rejected. `tests/api/textures.km` |
-| `GenTextureMipmaps` | `genTextureMipmaps` | Verified in a real window |  | Handwritten. Returns the texture with the updated mipmap count; use the result instead of the argument. Only textures loaded through the binding are accepted; render texture textures are rejected. The software renderer does not generate mipmaps, so the effect is verified in a real window. `tests/api/gpu.km` |
+| `UpdateTexture` | `updateTexture` | Verified | Yes | Handwritten. Takes the pixels as `byte[]` and checks that they are exactly the size of the whole texture in its format. Compressed textures are rejected. `tests/api/textures.km` |
+| `UpdateTextureRec` | `updateTextureRec` | Verified | Yes | Handwritten. The rectangle must have integer coordinates inside the texture, and the pixels must be exactly the size of the rectangle. Compressed textures are rejected. `tests/api/textures.km` |
+| `GenTextureMipmaps` | `genTextureMipmaps` | Verified in a real window | Yes | Handwritten. Returns the texture with the updated mipmap count; use the result instead of the argument. Only textures loaded through the binding are accepted; render texture textures are rejected. The software renderer does not generate mipmaps, so the effect is verified in a real window. `tests/api/gpu.km` |
 | `SetTextureFilter` | `setTextureFilter` | Verified | Yes | `tests/api/frame.km` |
 | `SetTextureWrap` | `setTextureWrap` | Verified in a real window | Yes | The software renderer ignores the wrap setting, so this is verified in a real window. `tests/api/gpu.km` |
 | `DrawTexture` | `drawTexture` | Verified | Yes | `tests/api/textures.km` |
@@ -459,73 +459,73 @@ None.
 | `ColorAlphaBlend` | `colorAlphaBlend` | Verified | Yes | `tests/api/pure.km` |
 | `ColorLerp` | `colorLerp` | Verified | Yes | `tests/api/pure.km` |
 | `GetColor` | `getColor` | Verified | Yes | `tests/api/pure.km` |
-| `GetPixelColor` | `getPixelColor` | Verified |  | Handwritten. Takes the bytes of one pixel as `byte[]` and checks that they are exactly one pixel of the format. Compressed formats and floating-point components outside 0 to 1 are rejected. `tests/api/pure.km` |
-| `SetPixelColor` | `setPixelColor` | Verified |  | Handwritten. Takes no destination and returns the bytes of one pixel. Limited to the 8-bit formats raylib writes and the 16-bit packed formats (R5G6B5, R5G5B5A1, R4G4B4A4). `tests/api/pure.km` |
+| `GetPixelColor` | `getPixelColor` | Verified | Yes | Handwritten. Takes the bytes of one pixel as `byte[]` and checks that they are exactly one pixel of the format. Compressed formats and floating-point components outside 0 to 1 are rejected. `tests/api/pure.km` |
+| `SetPixelColor` | `setPixelColor` | Verified | Yes | Handwritten. Takes no destination and returns the bytes of one pixel. Limited to the 8-bit formats raylib writes and the 16-bit packed formats (R5G6B5, R5G5B5A1, R4G4B4A4). `tests/api/pure.km` |
 | `GetPixelDataSize` | `getPixelDataSize` | Verified | Yes | `tests/api/pure.km` |
-| `GetFontDefault` | `getFontDefault` | Verified |  | `tests/api/fonts.km` |
-| `LoadFont` | `loadFont` | Verified |  | Files other than `.ttf`, `.otf` and `.fnt` are read as image fonts (separator color MAGENTA, first character 32). The glyph layout is checked as in `loadFontFromImage`. `tests/api/fonts.km` |
-| `LoadFontEx` | `loadFontEx` | Verified |  | Codepoints are limited to 0 to 0x10FFFF (stb_truetype reads before its tables for negative codepoints). TrueType and OpenType files are checked to have their table directory and every table inside the data. `tests/api/fonts.km` |
-| `LoadFontFromImage` | `loadFontFromImage` | Verified |  | Reads glyphs laid out in a grid separated by the key color. Layouts raylib cannot handle, such as no separator rows and columns, more than 256 glyphs, or a row past the bottom of the image, are load failures. `tests/api/fonts.km` |
-| `LoadFontFromMemory` | `loadFontFromMemory` | Verified |  | Codepoints are limited to 0 to 0x10FFFF (stb_truetype reads before its tables for negative codepoints). TrueType and OpenType data is checked to have its table directory and every table inside the data. `tests/api/fonts.km` |
-| `IsFontValid` | `isFontValid` | Verified |  | `tests/api/fonts.km` |
-| `LoadFontData` | `loadFontData` | Verified |  | Handwritten. Each glyph image is registered as a handle and the glyphs are returned as `GlyphInfo[]`. Codepoints are limited to 0 to 0x10FFFF. The font data is checked to have its table directory and every table inside the data. raylib 6.2 leaves the advance of glyphs without pixels (other than space) at 0. `tests/api/fonts.km` |
-| `GenImageFontAtlas` | `genImageFontAtlas` | Verified |  | Handwritten. Glyph images must be grayscale. The atlas size is computed with raylib's formula and checked against the limit; the image and the glyph rectangles are returned as `FontAtlas`. `tests/api/fonts.km` |
+| `GetFontDefault` | `getFontDefault` | Verified | Yes | `tests/api/fonts.km` |
+| `LoadFont` | `loadFont` | Verified | Yes | Files other than `.ttf`, `.otf` and `.fnt` are read as image fonts (separator color MAGENTA, first character 32). The glyph layout is checked as in `loadFontFromImage`. `tests/api/fonts.km` |
+| `LoadFontEx` | `loadFontEx` | Verified | Yes | Codepoints are limited to 0 to 0x10FFFF (stb_truetype reads before its tables for negative codepoints). TrueType and OpenType files are checked to have their table directory and every table inside the data. `tests/api/fonts.km` |
+| `LoadFontFromImage` | `loadFontFromImage` | Verified | Yes | Reads glyphs laid out in a grid separated by the key color. Layouts raylib cannot handle, such as no separator rows and columns, more than 256 glyphs, or a row past the bottom of the image, are load failures. `tests/api/fonts.km` |
+| `LoadFontFromMemory` | `loadFontFromMemory` | Verified | Yes | Codepoints are limited to 0 to 0x10FFFF (stb_truetype reads before its tables for negative codepoints). TrueType and OpenType data is checked to have its table directory and every table inside the data. `tests/api/fonts.km` |
+| `IsFontValid` | `isFontValid` | Verified | Yes | `tests/api/fonts.km` |
+| `LoadFontData` | `loadFontData` | Verified | Yes | Handwritten. Each glyph image is registered as a handle and the glyphs are returned as `GlyphInfo[]`. Codepoints are limited to 0 to 0x10FFFF. The font data is checked to have its table directory and every table inside the data. raylib 6.2 leaves the advance of glyphs without pixels (other than space) at 0. `tests/api/fonts.km` |
+| `GenImageFontAtlas` | `genImageFontAtlas` | Verified | Yes | Handwritten. Glyph images must be grayscale. The atlas size is computed with raylib's formula and checked against the limit; the image and the glyph rectangles are returned as `FontAtlas`. `tests/api/fonts.km` |
 | `UnloadFontData` | | Unneeded | | Each glyph image is a handle released with its own close() |
-| `UnloadFont` | `unloadFont` | Verified |  | `tests/api/fonts.km` |
-| `ExportFontAsCode` | `exportFontAsCode` | Verified |  | `tests/api/fonts.km` |
+| `UnloadFont` | `unloadFont` | Verified | Yes | `tests/api/fonts.km` |
+| `ExportFontAsCode` | `exportFontAsCode` | Verified | Yes | `tests/api/fonts.km` |
 | `DrawFPS` | `drawFPS` | Verified | Yes | `tests/api/scene.km` |
 | `DrawText` | `drawText` | Verified | Yes | `tests/api/drawing.km` |
-| `DrawTextEx` | `drawTextEx` | Verified |  | `tests/api/fonts.km` |
-| `DrawTextPro` | `drawTextPro` | Verified |  | `tests/api/fonts.km` |
-| `DrawTextCodepoint` | `drawTextCodepoint` | Verified |  | `tests/api/fonts.km` |
-| `DrawTextCodepoints` | `drawTextCodepoints` | Verified |  | `tests/api/fonts.km` |
+| `DrawTextEx` | `drawTextEx` | Verified | Yes | `tests/api/fonts.km` |
+| `DrawTextPro` | `drawTextPro` | Verified | Yes | `tests/api/fonts.km` |
+| `DrawTextCodepoint` | `drawTextCodepoint` | Verified | Yes | `tests/api/fonts.km` |
+| `DrawTextCodepoints` | `drawTextCodepoints` | Verified | Yes | `tests/api/fonts.km` |
 | `SetTextLineSpacing` | `setTextLineSpacing` | Verified | Yes | `tests/api/scene.km` |
 | `MeasureText` | `measureText` | Verified | Yes | `tests/api/drawing.km` |
-| `MeasureTextEx` | `measureTextEx` | Verified |  | `tests/api/fonts.km` |
-| `MeasureTextCodepoints` | `measureTextCodepoints` | Verified |  | `tests/api/fonts.km` |
-| `GetGlyphIndex` | `getGlyphIndex` | Verified |  | `tests/api/fonts.km` |
-| `GetGlyphInfo` | `getGlyphInfo` | Verified |  | Handwritten. The glyph image is copied and returned as a new `Image`; it is null for a glyph without pixels. `tests/api/fonts.km` |
-| `GetGlyphAtlasRec` | `getGlyphAtlasRec` | Verified |  | `tests/api/fonts.km` |
-| `LoadUTF8` | `loadUTF8` | Verified |  | `tests/api/data.km` |
+| `MeasureTextEx` | `measureTextEx` | Verified | Yes | `tests/api/fonts.km` |
+| `MeasureTextCodepoints` | `measureTextCodepoints` | Verified | Yes | `tests/api/fonts.km` |
+| `GetGlyphIndex` | `getGlyphIndex` | Verified | Yes | `tests/api/fonts.km` |
+| `GetGlyphInfo` | `getGlyphInfo` | Verified | Yes | Handwritten. The glyph image is copied and returned as a new `Image`; it is null for a glyph without pixels. `tests/api/fonts.km` |
+| `GetGlyphAtlasRec` | `getGlyphAtlasRec` | Verified | Yes | `tests/api/fonts.km` |
+| `LoadUTF8` | `loadUTF8` | Verified | Yes | `tests/api/data.km` |
 | `UnloadUTF8` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
-| `LoadCodepoints` | `loadCodepoints` | Verified |  | `tests/api/data.km` |
+| `LoadCodepoints` | `loadCodepoints` | Verified | Yes | `tests/api/data.km` |
 | `UnloadCodepoints` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
 | `GetCodepointCount` | `getCodepointCount` | Verified | Yes | `tests/api/pure.km` |
-| `GetCodepoint` | `getCodepoint` | Verified |  | Handwritten. Returns the codepoint and its byte count as `DecodedCodepoint`. `tests/api/lists.km` |
-| `GetCodepointNext` | `getCodepointNext` | Verified |  | Handwritten. Returns the codepoint and its byte count as `DecodedCodepoint`. `tests/api/lists.km` |
-| `GetCodepointPrevious` | `getCodepointPrevious` | Verified |  | Handwritten. Takes the text and a byte position and returns the codepoint before that position, and its byte count, as `DecodedCodepoint`. The position must be from 1 to the text length, with a UTF-8 lead byte before it (raylib 6.2 reads before the text until it finds a lead byte). `tests/api/lists.km` |
-| `CodepointToUTF8` | `codepointToUTF8` | Verified |  | Handwritten. `tests/api/lists.km` |
-| `LoadTextLines` | `loadTextLines` | Verified |  | Handwritten. `tests/api/lists.km` |
+| `GetCodepoint` | `getCodepoint` | Verified | Yes | Handwritten. Returns the codepoint and its byte count as `DecodedCodepoint`. `tests/api/lists.km` |
+| `GetCodepointNext` | `getCodepointNext` | Verified | Yes | Handwritten. Returns the codepoint and its byte count as `DecodedCodepoint`. `tests/api/lists.km` |
+| `GetCodepointPrevious` | `getCodepointPrevious` | Verified | Yes | Handwritten. Takes the text and a byte position and returns the codepoint before that position, and its byte count, as `DecodedCodepoint`. The position must be from 1 to the text length, with a UTF-8 lead byte before it (raylib 6.2 reads before the text until it finds a lead byte). `tests/api/lists.km` |
+| `CodepointToUTF8` | `codepointToUTF8` | Verified | Yes | Handwritten. `tests/api/lists.km` |
+| `LoadTextLines` | `loadTextLines` | Verified | Yes | Handwritten. `tests/api/lists.km` |
 | `UnloadTextLines` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
-| `TextCopy` | `textCopy` | Verified |  | Handwritten. Returns a copy of the text. The binding provides the destination buffer and rejects text containing NUL or longer than 1 MiB. `tests/api/strings.km` |
+| `TextCopy` | `textCopy` | Verified | Yes | Handwritten. Returns a copy of the text. The binding provides the destination buffer and rejects text containing NUL or longer than 1 MiB. `tests/api/strings.km` |
 | `TextIsEqual` | `textIsEqual` | Verified | Yes | `tests/api/pure.km` |
 | `TextLength` | `textLength` | Verified | Yes | `tests/api/pure.km` |
-| `TextFormat` | `textFormat` | Verified |  | Handwritten. C variadic arguments cannot be passed, so the text is formatted with Kinmokusei's `fmt.Sprintf` and raylib is not called. The format uses `fmt.Sprintf` verbs, not C's; see "Text formatting" in the guide. Values with a `String()` method are shown with it. `tests/api/strings.km` |
-| `TextSubtext` | `textSubtext` | Verified |  | `tests/api/pure.km` |
-| `TextRemoveSpaces` | `textRemoveSpaces` | Verified |  | Only the first 1023 bytes are processed. `tests/api/pure.km` |
-| `GetTextBetween` | `getTextBetween` | Verified |  | `tests/api/data.km` |
-| `TextReplace` | `textReplace` | Verified |  | `tests/api/data.km` |
-| `TextReplaceAlloc` | `textReplaceAlloc` | Verified |  | `tests/api/data.km` |
-| `TextReplaceBetween` | `textReplaceBetween` | Verified |  | `tests/api/data.km` |
-| `TextReplaceBetweenAlloc` | `textReplaceBetweenAlloc` | Verified |  | `tests/api/data.km` |
-| `TextInsert` | `textInsert` | Verified |  | Rejected when the result would be 1023 bytes or more (raylib returns empty text). A position past the end inserts at the end. `tests/api/pure.km` |
-| `TextInsertAlloc` | `textInsertAlloc` | Verified |  | A position past the end inserts at the end. `tests/api/pure.km` |
-| `TextJoin` | `textJoin` | Verified |  | Handwritten. Rejected when the joined text plus one delimiter is 1024 bytes or more (raylib 6.2 requires room for a delimiter after the last text too and silently skips text that does not fit). `tests/api/lists.km` |
-| `TextSplit` | `textSplit` | Verified |  | Handwritten. Text of 1024 bytes or more is rejected (raylib 6.2 silently drops the part beyond 1023 bytes). `tests/api/lists.km` |
-| `TextAppend` | `textAppend` | Verified |  | Handwritten. Returns the joined text. The binding copies the text into a buffer, appends to it, and rejects text containing NUL or longer than 1 MiB in total. `tests/api/strings.km` |
+| `TextFormat` | `textFormat` | Verified | Yes | Handwritten. C variadic arguments cannot be passed, so the text is formatted with Kinmokusei's `fmt.Sprintf` and raylib is not called. The format uses `fmt.Sprintf` verbs, not C's; see "Text formatting" in the guide. Values with a `String()` method are shown with it. `tests/api/strings.km` |
+| `TextSubtext` | `textSubtext` | Verified | Yes | `tests/api/pure.km` |
+| `TextRemoveSpaces` | `textRemoveSpaces` | Verified | Yes | Only the first 1023 bytes are processed. `tests/api/pure.km` |
+| `GetTextBetween` | `getTextBetween` | Verified | Yes | `tests/api/data.km` |
+| `TextReplace` | `textReplace` | Verified | Yes | `tests/api/data.km` |
+| `TextReplaceAlloc` | `textReplaceAlloc` | Verified | Yes | `tests/api/data.km` |
+| `TextReplaceBetween` | `textReplaceBetween` | Verified | Yes | `tests/api/data.km` |
+| `TextReplaceBetweenAlloc` | `textReplaceBetweenAlloc` | Verified | Yes | `tests/api/data.km` |
+| `TextInsert` | `textInsert` | Verified | Yes | Rejected when the result would be 1023 bytes or more (raylib returns empty text). A position past the end inserts at the end. `tests/api/pure.km` |
+| `TextInsertAlloc` | `textInsertAlloc` | Verified | Yes | A position past the end inserts at the end. `tests/api/pure.km` |
+| `TextJoin` | `textJoin` | Verified | Yes | Handwritten. Rejected when the joined text plus one delimiter is 1024 bytes or more (raylib 6.2 requires room for a delimiter after the last text too and silently skips text that does not fit). `tests/api/lists.km` |
+| `TextSplit` | `textSplit` | Verified | Yes | Handwritten. Text of 1024 bytes or more is rejected (raylib 6.2 silently drops the part beyond 1023 bytes). `tests/api/lists.km` |
+| `TextAppend` | `textAppend` | Verified | Yes | Handwritten. Returns the joined text. The binding copies the text into a buffer, appends to it, and rejects text containing NUL or longer than 1 MiB in total. `tests/api/strings.km` |
 | `TextFindIndex` | `textFindIndex` | Verified | Yes | `tests/api/pure.km` |
-| `TextToUpper` | `textToUpper` | Verified |  | `tests/api/data.km` |
-| `TextToLower` | `textToLower` | Verified |  | `tests/api/data.km` |
-| `TextToPascal` | `textToPascal` | Verified |  | The result is at most 1023 bytes. `tests/api/data.km` |
-| `TextToSnake` | `textToSnake` | Verified |  | The result is at most 1023 bytes. Spaces become `_`, and consecutive capitals are one word (`HTTPRequest` becomes `http_request`). `tests/api/data.km` |
-| `TextToCamel` | `textToCamel` | Verified |  | The result is at most 1023 bytes. `tests/api/data.km` |
+| `TextToUpper` | `textToUpper` | Verified | Yes | `tests/api/data.km` |
+| `TextToLower` | `textToLower` | Verified | Yes | `tests/api/data.km` |
+| `TextToPascal` | `textToPascal` | Verified | Yes | The result is at most 1023 bytes. `tests/api/data.km` |
+| `TextToSnake` | `textToSnake` | Verified | Yes | The result is at most 1023 bytes. Spaces become `_`, and consecutive capitals are one word (`HTTPRequest` becomes `http_request`). `tests/api/data.km` |
+| `TextToCamel` | `textToCamel` | Verified | Yes | The result is at most 1023 bytes. `tests/api/data.km` |
 | `TextToInteger` | `textToInteger` | Verified | Yes | `tests/api/pure.km` |
 | `TextToFloat` | `textToFloat` | Verified | Yes | `tests/api/pure.km` |
 | `DrawLine3D` | `drawLine3D` | Verified | Yes | `tests/api/scene.km` |
 | `DrawPoint3D` | `drawPoint3D` | Verified in a real window | Yes | raylib 6.2 draws a point as a line of length 0.1 along the z axis, so it is not visible when viewed along the z axis. `tests/api/gpu.km` |
 | `DrawCircle3D` | `drawCircle3D` | Verified | Yes | `tests/api/scene.km` |
 | `DrawTriangle3D` | `drawTriangle3D` | Verified | Yes | `tests/api/drawing.km` |
-| `DrawTriangleStrip3D` | `drawTriangleStrip3D` | Verified |  | `tests/api/scene.km` |
+| `DrawTriangleStrip3D` | `drawTriangleStrip3D` | Verified | Yes | `tests/api/scene.km` |
 | `DrawCube` | `drawCube` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawCubeV` | `drawCubeV` | Verified | Yes | `tests/api/drawing.km` |
 | `DrawCubeWires` | `drawCubeWires` | Verified | Yes | `tests/api/scene.km` |
@@ -542,118 +542,118 @@ None.
 | `DrawPlane` | `drawPlane` | Verified | Yes | `tests/api/scene.km` |
 | `DrawRay` | `drawRay` | Verified | Yes | `tests/api/scene.km` |
 | `DrawGrid` | `drawGrid` | Verified | Yes | `tests/api/scene.km` |
-| `LoadModel` | `loadModel` | Verified |  | `tests/api/models.km` |
-| `LoadModelFromMesh` | `loadModelFromMesh` | Verified |  | The model takes ownership of the mesh, and the mesh handle becomes invalid. `tests/api/models.km` |
-| `IsModelValid` | `isModelValid` | Verified in a real window |  | Also checks the GPU buffers, so it always returns false with the software renderer, which does not upload meshes. `tests/api/gpu.km` |
-| `UnloadModel` | `unloadModel` | Verified |  | `tests/api/models.km` |
-| `GetModelBoundingBox` | `getModelBoundingBox` | Verified |  | `tests/api/models.km` |
-| `DrawModel` | `drawModel` | Verified |  | `tests/api/models.km` |
-| `DrawModelEx` | `drawModelEx` | Verified |  | `tests/api/models.km` |
-| `DrawModelWires` | `drawModelWires` | Verified |  | `tests/api/models.km` |
-| `DrawModelWiresEx` | `drawModelWiresEx` | Verified |  | `tests/api/models.km` |
+| `LoadModel` | `loadModel` | Verified | Yes | `tests/api/models.km` |
+| `LoadModelFromMesh` | `loadModelFromMesh` | Verified | Yes | The model takes ownership of the mesh, and the mesh handle becomes invalid. `tests/api/models.km` |
+| `IsModelValid` | `isModelValid` | Verified in a real window | Yes | Also checks the GPU buffers, so it always returns false with the software renderer, which does not upload meshes. `tests/api/gpu.km` |
+| `UnloadModel` | `unloadModel` | Verified | Yes | `tests/api/models.km` |
+| `GetModelBoundingBox` | `getModelBoundingBox` | Verified | Yes | `tests/api/models.km` |
+| `DrawModel` | `drawModel` | Verified | Yes | `tests/api/models.km` |
+| `DrawModelEx` | `drawModelEx` | Verified | Yes | `tests/api/models.km` |
+| `DrawModelWires` | `drawModelWires` | Verified | Yes | `tests/api/models.km` |
+| `DrawModelWiresEx` | `drawModelWiresEx` | Verified | Yes | `tests/api/models.km` |
 | `DrawBoundingBox` | `drawBoundingBox` | Verified | Yes | `tests/api/scene.km` |
 | `DrawBillboard` | `drawBillboard` | Verified | Yes | `tests/api/scene.km` |
 | `DrawBillboardRec` | `drawBillboardRec` | Verified | Yes | `tests/api/scene.km` |
 | `DrawBillboardPro` | `drawBillboardPro` | Verified | Yes | `tests/api/scene.km` |
-| `UploadMesh` | `uploadMesh` | Verified |  | Handwritten. Takes the vertex arrays as `MeshData` and checks that every attribute matches the vertex count, that positions are finite and in range, and that indices refer to vertices. The arrays are copied into a new `Mesh`. `tests/api/models.km` |
-| `UpdateMeshBuffer` | `updateMeshBuffer` | Verified in a real window |  | Handwritten. Takes the data as `byte[]` and checks that it fits in the mesh's buffer. Only the GPU buffer is updated. The software renderer has no vertex buffers, so the effect is verified in a real window. `tests/api/gpu.km` |
-| `UnloadMesh` | `unloadMesh` | Verified |  | `tests/api/models.km` |
-| `DrawMesh` | `drawMesh` | Verified |  | `tests/api/models.km` |
-| `DrawMeshInstanced` | `drawMeshInstanced` | Verified |  | `tests/spy/main.km` |
-| `GetMeshBoundingBox` | `getMeshBoundingBox` | Verified |  | `tests/api/models.km` |
-| `GenMeshTangents` | `genMeshTangents` | Verified |  | `tests/spy/main.km` |
-| `ExportMesh` | `exportMesh` | Verified |  | `tests/api/models.km` |
-| `ExportMeshAsCode` | `exportMeshAsCode` | Verified |  | raylib 6.2 writes into a fixed 64 MB buffer without checking the length, so meshes whose output would not fit are rejected. Meshes without vertices, and indexed meshes without triangles, are also rejected (raylib reads before the arrays). `tests/api/models.km` |
-| `GenMeshPoly` | `genMeshPoly` | Verified |  | `tests/api/models.km` |
-| `GenMeshPlane` | `genMeshPlane` | Verified |  | `tests/api/models.km` |
-| `GenMeshCube` | `genMeshCube` | Verified |  | `tests/api/models.km` |
-| `GenMeshSphere` | `genMeshSphere` | Verified |  | `tests/api/models.km` |
-| `GenMeshHemiSphere` | `genMeshHemiSphere` | Verified |  | `tests/api/models.km` |
-| `GenMeshCylinder` | `genMeshCylinder` | Verified |  | `tests/api/models.km` |
-| `GenMeshCone` | `genMeshCone` | Verified |  | `tests/api/models.km` |
-| `GenMeshTorus` | `genMeshTorus` | Verified |  | `tests/api/models.km` |
-| `GenMeshKnot` | `genMeshKnot` | Verified |  | `tests/api/models.km` |
-| `GenMeshHeightmap` | `genMeshHeightmap` | Verified |  | `tests/api/models.km` |
-| `GenMeshCubicmap` | `genMeshCubicmap` | Verified |  | `tests/api/models.km` |
-| `LoadMaterials` | `loadMaterials` | Verified |  | Handwritten. Returns `Material[]`. A file without materials is a load failure. `tests/api/models.km` |
-| `LoadMaterialDefault` | `loadMaterialDefault` | Verified |  | `tests/api/models.km` |
-| `IsMaterialValid` | `isMaterialValid` | Verified in a real window |  | Also checks the shader, so it always returns false with the software renderer, which has no shaders. `tests/api/gpu.km` |
-| `UnloadMaterial` | `unloadMaterial` | Verified |  | `tests/api/models.km` |
-| `SetMaterialTexture` | `setMaterialTexture` | Verified |  | Handwritten. The material does not take ownership of the texture, and the texture cannot be released while a map uses it. Closing the material restores the default texture first. Use `setModelMaterialTexture` for a model's materials. `tests/api/models.km` |
-| `SetModelMeshMaterial` | `setModelMeshMaterial` | Verified |  | `tests/api/models.km` |
-| `LoadModelAnimations` | `loadModelAnimations` | Verified |  | Handwritten. Registers each animation as a handle and returns `ModelAnimation[]`. A file without animations is a load failure. `tests/api/models.km` |
-| `UpdateModelAnimation` | `updateModelAnimation` | Verified |  | Checks that the model and the animation have the same bone count and that the frame is from 0 to below 2^31. `tests/api/models.km` |
-| `UpdateModelAnimationEx` | `updateModelAnimationEx` | Verified |  | Checks that the model and both animations have the same bone count, that the frames are from 0 to below 2^31, and that the blend is from 0 to 1. `tests/api/models.km` |
-| `UnloadModelAnimations` | `unloadModelAnimations` | Verified |  | Handwritten. Releases the animations returned by `loadModelAnimations` one by one (same as `close()`). `tests/api/models.km` |
-| `IsModelAnimationValid` | `isModelAnimationValid` | Verified |  | `tests/api/models.km` |
+| `UploadMesh` | `uploadMesh` | Verified | Yes | Handwritten. Takes the vertex arrays as `MeshData` and checks that every attribute matches the vertex count, that positions are finite and in range, and that indices refer to vertices. The arrays are copied into a new `Mesh`. `tests/api/models.km` |
+| `UpdateMeshBuffer` | `updateMeshBuffer` | Verified in a real window | Yes | Handwritten. Takes the data as `byte[]` and checks that it fits in the mesh's buffer. Only the GPU buffer is updated. The software renderer has no vertex buffers, so the effect is verified in a real window. `tests/api/gpu.km` |
+| `UnloadMesh` | `unloadMesh` | Verified | Yes | `tests/api/models.km` |
+| `DrawMesh` | `drawMesh` | Verified | Yes | `tests/api/models.km` |
+| `DrawMeshInstanced` | `drawMeshInstanced` | Verified | Yes | `tests/spy/main.km` |
+| `GetMeshBoundingBox` | `getMeshBoundingBox` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshTangents` | `genMeshTangents` | Verified | Yes | `tests/spy/main.km` |
+| `ExportMesh` | `exportMesh` | Verified | Yes | `tests/api/models.km` |
+| `ExportMeshAsCode` | `exportMeshAsCode` | Verified | Yes | raylib 6.2 writes into a fixed 64 MB buffer without checking the length, so meshes whose output would not fit are rejected. Meshes without vertices, and indexed meshes without triangles, are also rejected (raylib reads before the arrays). `tests/api/models.km` |
+| `GenMeshPoly` | `genMeshPoly` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshPlane` | `genMeshPlane` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshCube` | `genMeshCube` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshSphere` | `genMeshSphere` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshHemiSphere` | `genMeshHemiSphere` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshCylinder` | `genMeshCylinder` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshCone` | `genMeshCone` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshTorus` | `genMeshTorus` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshKnot` | `genMeshKnot` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshHeightmap` | `genMeshHeightmap` | Verified | Yes | `tests/api/models.km` |
+| `GenMeshCubicmap` | `genMeshCubicmap` | Verified | Yes | `tests/api/models.km` |
+| `LoadMaterials` | `loadMaterials` | Verified | Yes | Handwritten. Returns `Material[]`. A file without materials is a load failure. `tests/api/models.km` |
+| `LoadMaterialDefault` | `loadMaterialDefault` | Verified | Yes | `tests/api/models.km` |
+| `IsMaterialValid` | `isMaterialValid` | Verified in a real window | Yes | Also checks the shader, so it always returns false with the software renderer, which has no shaders. `tests/api/gpu.km` |
+| `UnloadMaterial` | `unloadMaterial` | Verified | Yes | `tests/api/models.km` |
+| `SetMaterialTexture` | `setMaterialTexture` | Verified | Yes | Handwritten. The material does not take ownership of the texture, and the texture cannot be released while a map uses it. Closing the material restores the default texture first. Use `setModelMaterialTexture` for a model's materials. `tests/api/models.km` |
+| `SetModelMeshMaterial` | `setModelMeshMaterial` | Verified | Yes | `tests/api/models.km` |
+| `LoadModelAnimations` | `loadModelAnimations` | Verified | Yes | Handwritten. Registers each animation as a handle and returns `ModelAnimation[]`. A file without animations is a load failure. `tests/api/models.km` |
+| `UpdateModelAnimation` | `updateModelAnimation` | Verified | Yes | Checks that the model and the animation have the same bone count and that the frame is from 0 to below 2^31. `tests/api/models.km` |
+| `UpdateModelAnimationEx` | `updateModelAnimationEx` | Verified | Yes | Checks that the model and both animations have the same bone count, that the frames are from 0 to below 2^31, and that the blend is from 0 to 1. `tests/api/models.km` |
+| `UnloadModelAnimations` | `unloadModelAnimations` | Verified | Yes | Handwritten. Releases the animations returned by `loadModelAnimations` one by one (same as `close()`). `tests/api/models.km` |
+| `IsModelAnimationValid` | `isModelAnimationValid` | Verified | Yes | `tests/api/models.km` |
 | `CheckCollisionSpheres` | `checkCollisionSpheres` | Verified | Yes | `tests/api/pure.km` |
 | `CheckCollisionBoxes` | `checkCollisionBoxes` | Verified | Yes | `tests/api/pure.km` |
 | `CheckCollisionBoxSphere` | `checkCollisionBoxSphere` | Verified | Yes | `tests/api/pure.km` |
 | `GetRayCollisionSphere` | `getRayCollisionSphere` | Verified | Yes | `tests/api/pure.km` |
 | `GetRayCollisionBox` | `getRayCollisionBox` | Verified | Yes | `tests/api/pure.km` |
-| `GetRayCollisionMesh` | `getRayCollisionMesh` | Verified |  | `tests/api/models.km` |
+| `GetRayCollisionMesh` | `getRayCollisionMesh` | Verified | Yes | `tests/api/models.km` |
 | `GetRayCollisionTriangle` | `getRayCollisionTriangle` | Verified | Yes | `tests/api/pure.km` |
 | `GetRayCollisionQuad` | `getRayCollisionQuad` | Verified | Yes | `tests/api/pure.km` |
-| `InitAudioDevice` | `initAudioDevice` | Verified |  | Handwritten. `tests/api/audio.km` |
+| `InitAudioDevice` | `initAudioDevice` | Verified | Yes | Handwritten. `tests/api/audio.km` |
 | `CloseAudioDevice` | `closeAudioDevice` | Verified | Yes | `tests/api/audio.km` |
 | `IsAudioDeviceReady` | `isAudioDeviceReady` | Verified | Yes | `tests/api/audio.km` |
 | `SetMasterVolume` | `setMasterVolume` | Verified | Yes | `tests/api/audio.km` |
 | `GetMasterVolume` | `getMasterVolume` | Verified | Yes | `tests/api/audio.km` |
-| `LoadWave` | `loadWave` | Verified |  | File names without an extension are rejected (raylib 6.2 compares a null extension). `tests/api/waves.km` |
-| `LoadWaveFromMemory` | `loadWaveFromMemory` | Verified |  | `tests/api/waves.km` |
-| `IsWaveValid` | `isWaveValid` | Verified |  | `tests/api/waves.km` |
-| `LoadSound` | `loadSound` | Verified |  | `tests/api/audio.km` |
-| `LoadSoundFromWave` | `loadSoundFromWave` | Verified |  | `tests/api/audio.km` |
-| `LoadSoundAlias` | `loadSoundAlias` | Verified |  | Handwritten. Shares the sample data with the source sound. The source and its aliases can be closed in any order; the data stays until the last one is closed. `tests/api/effects.km` |
-| `IsSoundValid` | `isSoundValid` | Verified |  | `tests/api/audio.km` |
-| `UpdateSound` | `updateSound` | Verified |  | Handwritten. Takes samples in the device format (32-bit float, stereo) as `float32[]` and checks that they do not exceed the sound's length. `tests/api/effects.km` |
-| `UnloadWave` | `unloadWave` | Verified |  | `tests/api/waves.km` |
-| `UnloadSound` | `unloadSound` | Verified |  | `tests/api/audio.km` |
+| `LoadWave` | `loadWave` | Verified | Yes | File names without an extension are rejected (raylib 6.2 compares a null extension). `tests/api/waves.km` |
+| `LoadWaveFromMemory` | `loadWaveFromMemory` | Verified | Yes | `tests/api/waves.km` |
+| `IsWaveValid` | `isWaveValid` | Verified | Yes | `tests/api/waves.km` |
+| `LoadSound` | `loadSound` | Verified | Yes | `tests/api/audio.km` |
+| `LoadSoundFromWave` | `loadSoundFromWave` | Verified | Yes | `tests/api/audio.km` |
+| `LoadSoundAlias` | `loadSoundAlias` | Verified | Yes | Handwritten. Shares the sample data with the source sound. The source and its aliases can be closed in any order; the data stays until the last one is closed. `tests/api/effects.km` |
+| `IsSoundValid` | `isSoundValid` | Verified | Yes | `tests/api/audio.km` |
+| `UpdateSound` | `updateSound` | Verified | Yes | Handwritten. Takes samples in the device format (32-bit float, stereo) as `float32[]` and checks that they do not exceed the sound's length. `tests/api/effects.km` |
+| `UnloadWave` | `unloadWave` | Verified | Yes | `tests/api/waves.km` |
+| `UnloadSound` | `unloadSound` | Verified | Yes | `tests/api/audio.km` |
 | `UnloadSoundAlias` | | Unneeded | | An alias is released with close() like any other `Sound` |
-| `ExportWave` | `exportWave` | Verified |  | `tests/api/waves.km` |
-| `ExportWaveAsCode` | `exportWaveAsCode` | Verified |  | `tests/api/waves.km` |
-| `PlaySound` | `playSound` | Verified |  | `tests/api/audio.km` |
-| `StopSound` | `stopSound` | Verified |  | `tests/api/audio.km` |
-| `PauseSound` | `pauseSound` | Verified |  | `tests/api/audio.km` |
-| `ResumeSound` | `resumeSound` | Verified |  | `tests/api/audio.km` |
-| `IsSoundPlaying` | `isSoundPlaying` | Verified |  | `tests/api/audio.km` |
-| `SetSoundVolume` | `setSoundVolume` | Verified |  | `tests/api/effects.km` |
-| `SetSoundPitch` | `setSoundPitch` | Verified |  | `tests/api/effects.km` |
-| `SetSoundPan` | `setSoundPan` | Verified |  | `tests/api/effects.km` |
-| `WaveCopy` | `waveCopy` | Verified |  | `tests/api/waves.km` |
-| `WaveCrop` | `waveCrop` | Verified |  | `tests/api/waves.km` |
-| `WaveFormat` | `waveFormat` | Verified |  | `tests/api/waves.km` |
-| `LoadWaveSamples` | `loadWaveSamples` | Verified |  | `tests/api/waves.km` |
+| `ExportWave` | `exportWave` | Verified | Yes | `tests/api/waves.km` |
+| `ExportWaveAsCode` | `exportWaveAsCode` | Verified | Yes | `tests/api/waves.km` |
+| `PlaySound` | `playSound` | Verified | Yes | `tests/api/audio.km` |
+| `StopSound` | `stopSound` | Verified | Yes | `tests/api/audio.km` |
+| `PauseSound` | `pauseSound` | Verified | Yes | `tests/api/audio.km` |
+| `ResumeSound` | `resumeSound` | Verified | Yes | `tests/api/audio.km` |
+| `IsSoundPlaying` | `isSoundPlaying` | Verified | Yes | `tests/api/audio.km` |
+| `SetSoundVolume` | `setSoundVolume` | Verified | Yes | `tests/api/effects.km` |
+| `SetSoundPitch` | `setSoundPitch` | Verified | Yes | `tests/api/effects.km` |
+| `SetSoundPan` | `setSoundPan` | Verified | Yes | `tests/api/effects.km` |
+| `WaveCopy` | `waveCopy` | Verified | Yes | `tests/api/waves.km` |
+| `WaveCrop` | `waveCrop` | Verified | Yes | `tests/api/waves.km` |
+| `WaveFormat` | `waveFormat` | Verified | Yes | `tests/api/waves.km` |
+| `LoadWaveSamples` | `loadWaveSamples` | Verified | Yes | `tests/api/waves.km` |
 | `UnloadWaveSamples` | | Unneeded | | The binding copies the result and frees raylib's memory with this function |
-| `LoadMusicStream` | `loadMusicStream` | Verified |  | `tests/api/audio.km` |
-| `LoadMusicStreamFromMemory` | `loadMusicStreamFromMemory` | Verified |  | Handwritten. The data, which is read during playback, is copied and kept until the `Music` is closed. `tests/api/audio.km` |
-| `IsMusicValid` | `isMusicValid` | Verified |  | `tests/api/audio.km` |
-| `UnloadMusicStream` | `unloadMusicStream` | Verified |  | `tests/api/audio.km` |
-| `PlayMusicStream` | `playMusicStream` | Verified |  | `tests/api/audio.km` |
-| `IsMusicStreamPlaying` | `isMusicStreamPlaying` | Verified |  | `tests/api/audio.km` |
-| `UpdateMusicStream` | `updateMusicStream` | Verified |  | `tests/api/audio.km` |
-| `StopMusicStream` | `stopMusicStream` | Verified |  | `tests/api/audio.km` |
-| `PauseMusicStream` | `pauseMusicStream` | Verified |  | `tests/api/audio.km` |
-| `ResumeMusicStream` | `resumeMusicStream` | Verified |  | `tests/api/audio.km` |
-| `SeekMusicStream` | `seekMusicStream` | Verified |  | `tests/api/audio.km` |
-| `SetMusicVolume` | `setMusicVolume` | Verified |  | `tests/api/effects.km` |
-| `SetMusicPitch` | `setMusicPitch` | Verified |  | `tests/api/effects.km` |
-| `SetMusicPan` | `setMusicPan` | Verified |  | `tests/api/effects.km` |
-| `GetMusicTimeLength` | `getMusicTimeLength` | Verified |  | `tests/api/audio.km` |
-| `GetMusicTimePlayed` | `getMusicTimePlayed` | Verified |  | `tests/api/audio.km` |
-| `LoadAudioStream` | `loadAudioStream` | Verified |  | `tests/api/streams.km` |
-| `IsAudioStreamValid` | `isAudioStreamValid` | Verified |  | `tests/api/streams.km` |
-| `UnloadAudioStream` | `unloadAudioStream` | Verified |  | `tests/api/streams.km` |
-| `UpdateAudioStream` | `updateAudioStream` | Verified |  | Handwritten. Takes samples through a function per sample type (`updateAudioStream` takes `float32[]`, `updateAudioStreamInt16` takes `int16[]`, `updateAudioStreamUint8` takes `byte[]`) and checks that they match the stream's sample size and channel count. `tests/api/streams.km` |
-| `IsAudioStreamProcessed` | `isAudioStreamProcessed` | Verified |  | `tests/api/streams.km` |
-| `PlayAudioStream` | `playAudioStream` | Verified |  | `tests/api/streams.km` |
-| `PauseAudioStream` | `pauseAudioStream` | Verified |  | `tests/api/streams.km` |
-| `ResumeAudioStream` | `resumeAudioStream` | Verified |  | `tests/api/streams.km` |
-| `IsAudioStreamPlaying` | `isAudioStreamPlaying` | Verified |  | `tests/api/streams.km` |
-| `StopAudioStream` | `stopAudioStream` | Verified |  | `tests/api/streams.km` |
-| `SetAudioStreamVolume` | `setAudioStreamVolume` | Verified |  | `tests/api/effects.km` |
-| `SetAudioStreamPitch` | `setAudioStreamPitch` | Verified |  | `tests/api/effects.km` |
-| `SetAudioStreamPan` | `setAudioStreamPan` | Verified |  | `tests/api/effects.km` |
+| `LoadMusicStream` | `loadMusicStream` | Verified | Yes | `tests/api/audio.km` |
+| `LoadMusicStreamFromMemory` | `loadMusicStreamFromMemory` | Verified | Yes | Handwritten. The data, which is read during playback, is copied and kept until the `Music` is closed. `tests/api/audio.km` |
+| `IsMusicValid` | `isMusicValid` | Verified | Yes | `tests/api/audio.km` |
+| `UnloadMusicStream` | `unloadMusicStream` | Verified | Yes | `tests/api/audio.km` |
+| `PlayMusicStream` | `playMusicStream` | Verified | Yes | `tests/api/audio.km` |
+| `IsMusicStreamPlaying` | `isMusicStreamPlaying` | Verified | Yes | `tests/api/audio.km` |
+| `UpdateMusicStream` | `updateMusicStream` | Verified | Yes | `tests/api/audio.km` |
+| `StopMusicStream` | `stopMusicStream` | Verified | Yes | `tests/api/audio.km` |
+| `PauseMusicStream` | `pauseMusicStream` | Verified | Yes | `tests/api/audio.km` |
+| `ResumeMusicStream` | `resumeMusicStream` | Verified | Yes | `tests/api/audio.km` |
+| `SeekMusicStream` | `seekMusicStream` | Verified | Yes | `tests/api/audio.km` |
+| `SetMusicVolume` | `setMusicVolume` | Verified | Yes | `tests/api/effects.km` |
+| `SetMusicPitch` | `setMusicPitch` | Verified | Yes | `tests/api/effects.km` |
+| `SetMusicPan` | `setMusicPan` | Verified | Yes | `tests/api/effects.km` |
+| `GetMusicTimeLength` | `getMusicTimeLength` | Verified | Yes | `tests/api/audio.km` |
+| `GetMusicTimePlayed` | `getMusicTimePlayed` | Verified | Yes | `tests/api/audio.km` |
+| `LoadAudioStream` | `loadAudioStream` | Verified | Yes | `tests/api/streams.km` |
+| `IsAudioStreamValid` | `isAudioStreamValid` | Verified | Yes | `tests/api/streams.km` |
+| `UnloadAudioStream` | `unloadAudioStream` | Verified | Yes | `tests/api/streams.km` |
+| `UpdateAudioStream` | `updateAudioStream` | Verified | Yes | Handwritten. Takes samples through a function per sample type (`updateAudioStream` takes `float32[]`, `updateAudioStreamInt16` takes `int16[]`, `updateAudioStreamUint8` takes `byte[]`) and checks that they match the stream's sample size and channel count. `tests/api/streams.km` |
+| `IsAudioStreamProcessed` | `isAudioStreamProcessed` | Verified | Yes | `tests/api/streams.km` |
+| `PlayAudioStream` | `playAudioStream` | Verified | Yes | `tests/api/streams.km` |
+| `PauseAudioStream` | `pauseAudioStream` | Verified | Yes | `tests/api/streams.km` |
+| `ResumeAudioStream` | `resumeAudioStream` | Verified | Yes | `tests/api/streams.km` |
+| `IsAudioStreamPlaying` | `isAudioStreamPlaying` | Verified | Yes | `tests/api/streams.km` |
+| `StopAudioStream` | `stopAudioStream` | Verified | Yes | `tests/api/streams.km` |
+| `SetAudioStreamVolume` | `setAudioStreamVolume` | Verified | Yes | `tests/api/effects.km` |
+| `SetAudioStreamPitch` | `setAudioStreamPitch` | Verified | Yes | `tests/api/effects.km` |
+| `SetAudioStreamPan` | `setAudioStreamPan` | Verified | Yes | `tests/api/effects.km` |
 | `SetAudioStreamBufferSizeDefault` | `setAudioStreamBufferSizeDefault` | Verified | Yes | `tests/api/streams.km` |
 | `SetAudioStreamCallback` | `setAudioStreamCallback` | Verified |  | Handwritten. Returns the registration as an `AudioCallback`; close() detaches it. One function per sample type (`setAudioStreamCallback` for 32-bit float, `setAudioStreamCallbackInt16`, `setAudioStreamCallbackUint8`), rejected when it does not match the stream's format. The callback runs on the audio thread; calling the binding from inside it blocks. `tests/api/effects.km` |
 | `AttachAudioStreamProcessor` | `attachAudioStreamProcessor` | Verified |  | Handwritten. Returns the registration as an `AudioCallback`. Use `attachMusicStreamProcessor` and `attachSoundStreamProcessor` for the streams of `Music` and `Sound`. Samples are 32-bit float stereo. Up to 16 at a time. The callback runs on the audio thread; calling the binding from inside it blocks. `tests/api/effects.km` |
@@ -665,170 +665,170 @@ None.
 
 The functions of `rlgl.h`, in the module [`raylib-km/rlgl`](api/rlgl.md):
 157 are bound: 155 are verified and 2 verified in a real window. The
-module is not available in browser builds yet.
+Browser column marks those available in browser builds.
 
 | rlgl | Kinmokusei | Status | Browser | Notes |
 |---|---|---|---|---|
-| `rlMatrixMode` | `rlMatrixMode` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlPushMatrix` | `rlPushMatrix` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlPopMatrix` | `rlPopMatrix` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadIdentity` | `rlLoadIdentity` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlTranslatef` | `rlTranslatef` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlRotatef` | `rlRotatef` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlScalef` | `rlScalef` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlMultMatrixf` | `rlMultMatrixf` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlFrustum` | `rlFrustum` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlOrtho` | `rlOrtho` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlViewport` | `rlViewport` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetClipPlanes` | `rlSetClipPlanes` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetCullDistanceNear` | `rlGetCullDistanceNear` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetCullDistanceFar` | `rlGetCullDistanceFar` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlBegin` | `rlBegin` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnd` | `rlEnd` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlVertex2i` | `rlVertex2i` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlVertex2f` | `rlVertex2f` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlVertex3f` | `rlVertex3f` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlTexCoord2f` | `rlTexCoord2f` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlNormal3f` | `rlNormal3f` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlColor4ub` | `rlColor4ub` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlColor3f` | `rlColor3f` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlColor4f` | `rlColor4f` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableVertexArray` | `rlEnableVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableVertexArray` | `rlDisableVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableVertexBuffer` | `rlEnableVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableVertexBuffer` | `rlDisableVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableVertexBufferElement` | `rlEnableVertexBufferElement` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableVertexBufferElement` | `rlDisableVertexBufferElement` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableVertexAttribute` | `rlEnableVertexAttribute` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableVertexAttribute` | `rlDisableVertexAttribute` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlMatrixMode` | `rlMatrixMode` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlPushMatrix` | `rlPushMatrix` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlPopMatrix` | `rlPopMatrix` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadIdentity` | `rlLoadIdentity` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlTranslatef` | `rlTranslatef` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlRotatef` | `rlRotatef` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlScalef` | `rlScalef` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlMultMatrixf` | `rlMultMatrixf` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlFrustum` | `rlFrustum` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlOrtho` | `rlOrtho` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlViewport` | `rlViewport` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetClipPlanes` | `rlSetClipPlanes` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetCullDistanceNear` | `rlGetCullDistanceNear` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetCullDistanceFar` | `rlGetCullDistanceFar` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlBegin` | `rlBegin` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnd` | `rlEnd` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlVertex2i` | `rlVertex2i` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlVertex2f` | `rlVertex2f` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlVertex3f` | `rlVertex3f` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlTexCoord2f` | `rlTexCoord2f` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlNormal3f` | `rlNormal3f` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlColor4ub` | `rlColor4ub` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlColor3f` | `rlColor3f` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlColor4f` | `rlColor4f` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableVertexArray` | `rlEnableVertexArray` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableVertexArray` | `rlDisableVertexArray` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableVertexBuffer` | `rlEnableVertexBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableVertexBuffer` | `rlDisableVertexBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableVertexBufferElement` | `rlEnableVertexBufferElement` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableVertexBufferElement` | `rlDisableVertexBufferElement` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableVertexAttribute` | `rlEnableVertexAttribute` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableVertexAttribute` | `rlDisableVertexAttribute` | Verified | Yes | `tests/spy/rlgl_cases.km` |
 | `rlEnableStatePointer` | | Unneeded | | Only for OpenGL 1.1, which raylib-km does not build for |
 | `rlDisableStatePointer` | | Unneeded | | Only for OpenGL 1.1, which raylib-km does not build for |
-| `rlActiveTextureSlot` | `rlActiveTextureSlot` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableTexture` | `rlEnableTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableTexture` | `rlDisableTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableTextureCubemap` | `rlEnableTextureCubemap` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableTextureCubemap` | `rlDisableTextureCubemap` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlTextureParameters` | `rlTextureParameters` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlCubemapParameters` | `rlCubemapParameters` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableShader` | `rlEnableShader` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableShader` | `rlDisableShader` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableFramebuffer` | `rlEnableFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableFramebuffer` | `rlDisableFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetActiveFramebuffer` | `rlGetActiveFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlActiveDrawBuffers` | `rlActiveDrawBuffers` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlBlitFramebuffer` | `rlBlitFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlBindFramebuffer` | `rlBindFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableColorBlend` | `rlEnableColorBlend` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableColorBlend` | `rlDisableColorBlend` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableDepthTest` | `rlEnableDepthTest` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableDepthTest` | `rlDisableDepthTest` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableDepthMask` | `rlEnableDepthMask` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableDepthMask` | `rlDisableDepthMask` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableBackfaceCulling` | `rlEnableBackfaceCulling` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableBackfaceCulling` | `rlDisableBackfaceCulling` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlColorMask` | `rlColorMask` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetCullFace` | `rlSetCullFace` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableScissorTest` | `rlEnableScissorTest` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableScissorTest` | `rlDisableScissorTest` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlScissor` | `rlScissor` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnablePointMode` | `rlEnablePointMode` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisablePointMode` | `rlDisablePointMode` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetPointSize` | `rlSetPointSize` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetPointSize` | `rlGetPointSize` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableWireMode` | `rlEnableWireMode` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableWireMode` | `rlDisableWireMode` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetLineWidth` | `rlSetLineWidth` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetLineWidth` | `rlGetLineWidth` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableSmoothLines` | `rlEnableSmoothLines` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableSmoothLines` | `rlDisableSmoothLines` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlEnableStereoRender` | `rlEnableStereoRender` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDisableStereoRender` | `rlDisableStereoRender` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlIsStereoRenderEnabled` | `rlIsStereoRenderEnabled` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlClearColor` | `rlClearColor` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlClearScreenBuffers` | `rlClearScreenBuffers` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlCheckErrors` | `rlCheckErrors` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetBlendMode` | `rlSetBlendMode` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetBlendFactors` | `rlSetBlendFactors` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetBlendFactorsSeparate` | `rlSetBlendFactorsSeparate` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlActiveTextureSlot` | `rlActiveTextureSlot` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableTexture` | `rlEnableTexture` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableTexture` | `rlDisableTexture` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableTextureCubemap` | `rlEnableTextureCubemap` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableTextureCubemap` | `rlDisableTextureCubemap` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlTextureParameters` | `rlTextureParameters` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlCubemapParameters` | `rlCubemapParameters` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableShader` | `rlEnableShader` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableShader` | `rlDisableShader` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableFramebuffer` | `rlEnableFramebuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableFramebuffer` | `rlDisableFramebuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetActiveFramebuffer` | `rlGetActiveFramebuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlActiveDrawBuffers` | `rlActiveDrawBuffers` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlBlitFramebuffer` | `rlBlitFramebuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlBindFramebuffer` | `rlBindFramebuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableColorBlend` | `rlEnableColorBlend` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableColorBlend` | `rlDisableColorBlend` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableDepthTest` | `rlEnableDepthTest` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableDepthTest` | `rlDisableDepthTest` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableDepthMask` | `rlEnableDepthMask` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableDepthMask` | `rlDisableDepthMask` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableBackfaceCulling` | `rlEnableBackfaceCulling` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableBackfaceCulling` | `rlDisableBackfaceCulling` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlColorMask` | `rlColorMask` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetCullFace` | `rlSetCullFace` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableScissorTest` | `rlEnableScissorTest` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableScissorTest` | `rlDisableScissorTest` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlScissor` | `rlScissor` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnablePointMode` | `rlEnablePointMode` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisablePointMode` | `rlDisablePointMode` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetPointSize` | `rlSetPointSize` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetPointSize` | `rlGetPointSize` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableWireMode` | `rlEnableWireMode` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableWireMode` | `rlDisableWireMode` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetLineWidth` | `rlSetLineWidth` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetLineWidth` | `rlGetLineWidth` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableSmoothLines` | `rlEnableSmoothLines` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableSmoothLines` | `rlDisableSmoothLines` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlEnableStereoRender` | `rlEnableStereoRender` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDisableStereoRender` | `rlDisableStereoRender` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlIsStereoRenderEnabled` | `rlIsStereoRenderEnabled` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlClearColor` | `rlClearColor` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlClearScreenBuffers` | `rlClearScreenBuffers` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlCheckErrors` | `rlCheckErrors` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetBlendMode` | `rlSetBlendMode` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetBlendFactors` | `rlSetBlendFactors` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetBlendFactorsSeparate` | `rlSetBlendFactorsSeparate` | Verified | Yes | `tests/spy/rlgl_cases.km` |
 | `rlglInit` | | Unneeded | | initWindow initializes rlgl |
 | `rlglClose` | | Unneeded | | closeWindow closes rlgl |
 | `rlLoadExtensions` | | Unneeded | | initWindow loads the OpenGL functions |
 | `rlGetProcAddress` | | Unneeded | | Returns a C function pointer, which Kinmokusei programs cannot call |
-| `rlGetVersion` | `rlGetVersion` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetFramebufferWidth` | `rlSetFramebufferWidth` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetFramebufferWidth` | `rlGetFramebufferWidth` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetFramebufferHeight` | `rlSetFramebufferHeight` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetFramebufferHeight` | `rlGetFramebufferHeight` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetTextureIdDefault` | `rlGetTextureIdDefault` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetShaderIdDefault` | `rlGetShaderIdDefault` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetShaderLocsDefault` | `rlGetShaderLocsDefault` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlLoadRenderBatch` | `rlLoadRenderBatch` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlUnloadRenderBatch` | `rlUnloadRenderBatch` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlDrawRenderBatch` | `rlDrawRenderBatch` | Verified in a real window |  | Handwritten. `tests/api/rlgl.km` |
-| `rlSetRenderBatchActive` | `rlSetRenderBatchActive` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlDrawRenderBatchActive` | `rlDrawRenderBatchActive` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlCheckRenderBatchLimit` | `rlCheckRenderBatchLimit` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetTexture` | `rlSetTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadVertexArray` | `rlLoadVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadVertexBuffer` | `rlLoadVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadVertexBufferElement` | `rlLoadVertexBufferElement` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUpdateVertexBuffer` | `rlUpdateVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUpdateVertexBufferElements` | `rlUpdateVertexBufferElements` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUnloadVertexArray` | `rlUnloadVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUnloadVertexBuffer` | `rlUnloadVertexBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetVertexAttribute` | `rlSetVertexAttribute` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetVertexAttributeDivisor` | `rlSetVertexAttributeDivisor` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetVertexAttributeDefault` | `rlSetVertexAttributeDefault` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlDrawVertexArray` | `rlDrawVertexArray` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDrawVertexArrayElements` | `rlDrawVertexArrayElements` | Verified in a real window |  | Handwritten. `tests/api/rlgl.km` |
-| `rlDrawVertexArrayInstanced` | `rlDrawVertexArrayInstanced` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlDrawVertexArrayElementsInstanced` | `rlDrawVertexArrayElementsInstanced` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlLoadTexture` | `rlLoadTexture` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlLoadTextureDepth` | `rlLoadTextureDepth` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadTextureCubemap` | `rlLoadTextureCubemap` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlUpdateTexture` | `rlUpdateTexture` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlGetGlTextureFormats` | `rlGetGlTextureFormats` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlGetPixelFormatName` | `rlGetPixelFormatName` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUnloadTexture` | `rlUnloadTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGenTextureMipmaps` | `rlGenTextureMipmaps` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlReadTexturePixels` | `rlReadTexturePixels` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlReadScreenPixels` | `rlReadScreenPixels` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlLoadFramebuffer` | `rlLoadFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlFramebufferAttach` | `rlFramebufferAttach` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlFramebufferComplete` | `rlFramebufferComplete` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUnloadFramebuffer` | `rlUnloadFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlCopyFramebuffer` | `rlCopyFramebuffer` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlResizeFramebuffer` | `rlResizeFramebuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadShader` | `rlLoadShader` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadShaderProgram` | `rlLoadShaderProgram` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadShaderProgramEx` | `rlLoadShaderProgramEx` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadShaderProgramCompute` | `rlLoadShaderProgramCompute` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUnloadShader` | `rlUnloadShader` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUnloadShaderProgram` | `rlUnloadShaderProgram` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetLocationUniform` | `rlGetLocationUniform` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetLocationAttrib` | `rlGetLocationAttrib` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetUniform` | `rlSetUniform` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlSetUniformMatrix` | `rlSetUniformMatrix` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetUniformMatrices` | `rlSetUniformMatrices` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetUniformSampler` | `rlSetUniformSampler` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetShader` | `rlSetShader` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlComputeShaderDispatch` | `rlComputeShaderDispatch` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadShaderBuffer` | `rlLoadShaderBuffer` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlUnloadShaderBuffer` | `rlUnloadShaderBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlUpdateShaderBuffer` | `rlUpdateShaderBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlBindShaderBuffer` | `rlBindShaderBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlReadShaderBuffer` | `rlReadShaderBuffer` | Verified |  | Handwritten. `tests/spy/rlgl.km` |
-| `rlCopyShaderBuffer` | `rlCopyShaderBuffer` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetShaderBufferSize` | `rlGetShaderBufferSize` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlBindImageTexture` | `rlBindImageTexture` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetMatrixModelview` | `rlGetMatrixModelview` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetMatrixProjection` | `rlGetMatrixProjection` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetMatrixTransform` | `rlGetMatrixTransform` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetMatrixProjectionStereo` | `rlGetMatrixProjectionStereo` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlGetMatrixViewOffsetStereo` | `rlGetMatrixViewOffsetStereo` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetMatrixProjection` | `rlSetMatrixProjection` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetMatrixModelview` | `rlSetMatrixModelview` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetMatrixProjectionStereo` | `rlSetMatrixProjectionStereo` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlSetMatrixViewOffsetStereo` | `rlSetMatrixViewOffsetStereo` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadDrawCube` | `rlLoadDrawCube` | Verified |  | `tests/spy/rlgl_cases.km` |
-| `rlLoadDrawQuad` | `rlLoadDrawQuad` | Verified |  | `tests/spy/rlgl_cases.km` |
+| `rlGetVersion` | `rlGetVersion` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetFramebufferWidth` | `rlSetFramebufferWidth` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetFramebufferWidth` | `rlGetFramebufferWidth` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetFramebufferHeight` | `rlSetFramebufferHeight` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetFramebufferHeight` | `rlGetFramebufferHeight` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetTextureIdDefault` | `rlGetTextureIdDefault` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetShaderIdDefault` | `rlGetShaderIdDefault` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetShaderLocsDefault` | `rlGetShaderLocsDefault` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlLoadRenderBatch` | `rlLoadRenderBatch` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlUnloadRenderBatch` | `rlUnloadRenderBatch` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlDrawRenderBatch` | `rlDrawRenderBatch` | Verified in a real window | Yes | Handwritten. `tests/api/rlgl.km` |
+| `rlSetRenderBatchActive` | `rlSetRenderBatchActive` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlDrawRenderBatchActive` | `rlDrawRenderBatchActive` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlCheckRenderBatchLimit` | `rlCheckRenderBatchLimit` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetTexture` | `rlSetTexture` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadVertexArray` | `rlLoadVertexArray` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadVertexBuffer` | `rlLoadVertexBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadVertexBufferElement` | `rlLoadVertexBufferElement` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUpdateVertexBuffer` | `rlUpdateVertexBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUpdateVertexBufferElements` | `rlUpdateVertexBufferElements` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUnloadVertexArray` | `rlUnloadVertexArray` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUnloadVertexBuffer` | `rlUnloadVertexBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetVertexAttribute` | `rlSetVertexAttribute` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetVertexAttributeDivisor` | `rlSetVertexAttributeDivisor` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetVertexAttributeDefault` | `rlSetVertexAttributeDefault` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlDrawVertexArray` | `rlDrawVertexArray` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDrawVertexArrayElements` | `rlDrawVertexArrayElements` | Verified in a real window | Yes | Handwritten. `tests/api/rlgl.km` |
+| `rlDrawVertexArrayInstanced` | `rlDrawVertexArrayInstanced` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlDrawVertexArrayElementsInstanced` | `rlDrawVertexArrayElementsInstanced` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlLoadTexture` | `rlLoadTexture` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlLoadTextureDepth` | `rlLoadTextureDepth` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadTextureCubemap` | `rlLoadTextureCubemap` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlUpdateTexture` | `rlUpdateTexture` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlGetGlTextureFormats` | `rlGetGlTextureFormats` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlGetPixelFormatName` | `rlGetPixelFormatName` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUnloadTexture` | `rlUnloadTexture` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGenTextureMipmaps` | `rlGenTextureMipmaps` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlReadTexturePixels` | `rlReadTexturePixels` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlReadScreenPixels` | `rlReadScreenPixels` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlLoadFramebuffer` | `rlLoadFramebuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlFramebufferAttach` | `rlFramebufferAttach` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlFramebufferComplete` | `rlFramebufferComplete` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUnloadFramebuffer` | `rlUnloadFramebuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlCopyFramebuffer` | `rlCopyFramebuffer` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlResizeFramebuffer` | `rlResizeFramebuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadShader` | `rlLoadShader` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadShaderProgram` | `rlLoadShaderProgram` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadShaderProgramEx` | `rlLoadShaderProgramEx` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadShaderProgramCompute` | `rlLoadShaderProgramCompute` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUnloadShader` | `rlUnloadShader` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUnloadShaderProgram` | `rlUnloadShaderProgram` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetLocationUniform` | `rlGetLocationUniform` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetLocationAttrib` | `rlGetLocationAttrib` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetUniform` | `rlSetUniform` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlSetUniformMatrix` | `rlSetUniformMatrix` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetUniformMatrices` | `rlSetUniformMatrices` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetUniformSampler` | `rlSetUniformSampler` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetShader` | `rlSetShader` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlComputeShaderDispatch` | `rlComputeShaderDispatch` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadShaderBuffer` | `rlLoadShaderBuffer` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlUnloadShaderBuffer` | `rlUnloadShaderBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlUpdateShaderBuffer` | `rlUpdateShaderBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlBindShaderBuffer` | `rlBindShaderBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlReadShaderBuffer` | `rlReadShaderBuffer` | Verified | Yes | Handwritten. `tests/spy/rlgl.km` |
+| `rlCopyShaderBuffer` | `rlCopyShaderBuffer` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetShaderBufferSize` | `rlGetShaderBufferSize` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlBindImageTexture` | `rlBindImageTexture` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixModelview` | `rlGetMatrixModelview` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixProjection` | `rlGetMatrixProjection` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixTransform` | `rlGetMatrixTransform` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixProjectionStereo` | `rlGetMatrixProjectionStereo` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlGetMatrixViewOffsetStereo` | `rlGetMatrixViewOffsetStereo` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetMatrixProjection` | `rlSetMatrixProjection` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetMatrixModelview` | `rlSetMatrixModelview` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetMatrixProjectionStereo` | `rlSetMatrixProjectionStereo` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlSetMatrixViewOffsetStereo` | `rlSetMatrixViewOffsetStereo` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadDrawCube` | `rlLoadDrawCube` | Verified | Yes | `tests/spy/rlgl_cases.km` |
+| `rlLoadDrawQuad` | `rlLoadDrawQuad` | Verified | Yes | `tests/spy/rlgl_cases.km` |

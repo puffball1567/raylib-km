@@ -51,7 +51,7 @@ function findChrome() {
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "raylib-km-chrome-"));
 const chrome = spawn(findChrome(), [
   "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
-  "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio",
+  "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio", "--autoplay-policy=no-user-gesture-required",
   "--no-first-run", "--no-default-browser-check", "--window-size=820,520", "about:blank",
 ], { stdio: "ignore" });
 
@@ -91,7 +91,10 @@ try {
     } else if (message.method === "Runtime.consoleAPICalled") {
       const text = message.params.args.map((arg) => arg.value ?? arg.description ?? "").join(" ");
       console.log(text);
-      if (text === stopLine) {
+      if (/^exit code: [1-9]/.test(text)) {
+        // wasm_exec.js prints the exit status of a program that fails.
+        finished();
+      } else if (text === stopLine) {
         status = 0;
         if (screenshot) {
           await sleep(500);
@@ -102,7 +105,13 @@ try {
       }
     } else if (message.method === "Runtime.exceptionThrown") {
       const details = message.params.exceptionDetails;
-      console.error("exception:", details.exception?.description ?? details.text);
+      const description = details.exception?.description ?? details.text;
+      // miniaudio closes its AudioContext without waiting for the promise of
+      // suspend(), which the browser then rejects; see docs/known-issues.md.
+      if (description.includes("AudioContext is closed")) {
+        return;
+      }
+      console.error("exception:", description);
       status = 1;
       finished();
     }

@@ -25,6 +25,7 @@ import {
   RL_ATTACHMENT_TEXTURE2D,
   RL_FLOAT,
   RL_OPENGL_33,
+  RL_OPENGL_ES_20,
   RL_OPENGL_SOFTWARE,
   RL_QUADS,
   RL_TRIANGLES,
@@ -84,7 +85,7 @@ import {
   uint16Bytes,
 } from "../../rlgl";
 import go bytes from "bytes";
-import { expect, expectInt, failureCount, keepFailedFrame, throwsRaylibError } from "./check";
+import { browser, expect, expectInt, failureCount, keepFailedFrame, throwsRaylibError } from "./check";
 
 const RGBA = PixelFormat.UncompressedR8g8b8a8;
 
@@ -114,7 +115,9 @@ function square(x: float32, y: float32): void {
 
 export function checkRlgl(realWindow: boolean): void {
   const before = failureCount();
-  if (realWindow) {
+  if (browser()) {
+    expectInt(int64(rlGetVersion()), int64(RL_OPENGL_ES_20), "rlGetVersion reports OpenGL ES 2.0");
+  } else if (realWindow) {
     expectInt(int64(rlGetVersion()), int64(RL_OPENGL_33), "rlGetVersion reports OpenGL 3.3");
   } else {
     expectInt(int64(rlGetVersion()), int64(RL_OPENGL_SOFTWARE), "rlGetVersion reports the software renderer");
@@ -188,6 +191,16 @@ export function checkRlgl(realWindow: boolean): void {
   expect(len(rlReadScreenPixels(4, 3)) == 48, "rlReadScreenPixels returns 4 bytes for each pixel");
 }
 
+//km:if js && wasm
+const VERTEX = "#version 100\n" +
+  "attribute vec3 vertexPosition;\n" +
+  "void main() { gl_Position = vec4(vertexPosition, 1.0); }\n";
+
+const FRAGMENT = "#version 100\n" +
+  "precision mediump float;\n" +
+  "uniform vec4 color;\n" +
+  "void main() { gl_FragColor = color; }\n";
+//km:else
 const VERTEX = "#version 330\n" +
   "in vec3 vertexPosition;\n" +
   "void main() { gl_Position = vec4(vertexPosition, 1.0); }\n";
@@ -196,6 +209,7 @@ const FRAGMENT = "#version 330\n" +
   "uniform vec4 color;\n" +
   "out vec4 finalColor;\n" +
   "void main() { finalColor = color; }\n";
+//km:endif
 
 // Draws two triangles that cover the window with the vertex array, through
 // an element buffer or not, and returns the frame.
