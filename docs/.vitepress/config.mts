@@ -11,15 +11,28 @@ const sidebar = [
       { text: "Installation", link: "/installation" },
       { text: "Getting started", link: "/getting-started" },
       { text: "Tutorial: Coin catcher", link: "/tutorial" },
-      { text: "Demos", link: "/demos" },
+    ],
+  },
+  {
+    text: "Demos",
+    items: [
+      { text: "All demos", link: "/demos/" },
+      { text: "Pong", link: "/demos/pong" },
+      { text: "Coin catcher", link: "/tutorial" },
+    ],
+  },
+  {
+    text: "Platforms",
+    items: [
+      { text: "Linux", link: "/platforms/linux" },
+      { text: "macOS", link: "/platforms/macos" },
+      { text: "Windows", link: "/platforms/windows" },
+      { text: "Web", link: "/web" },
     ],
   },
   {
     text: "Guide",
-    items: [
-      { text: "Using raylib from Kinmokusei", link: "/guide" },
-      { text: "Web", link: "/web" },
-    ],
+    items: [{ text: "Using raylib from Kinmokusei", link: "/guide" }],
   },
   {
     text: "Reference",
@@ -63,7 +76,7 @@ export default defineConfig({
     nav: [
       { text: "Getting started", link: "/getting-started" },
       { text: "Tutorial", link: "/tutorial" },
-      { text: "Demos", link: "/demos" },
+      { text: "Demos", link: "/demos/" },
       { text: "Guide", link: "/guide" },
       { text: "API", link: "/api/" },
       {

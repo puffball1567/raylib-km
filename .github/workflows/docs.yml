@@ -6,7 +6,7 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/docs.yml"
-      # The Demos page's games are built from these.
+      # The site's browser games are built from these.
       - "*.km"
       - "kinmokusei.*"
       - "examples/**"
@@ -19,7 +19,7 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/docs.yml"
-      # The Demos page's games are built from these.
+      # The site's browser games are built from these.
       - "*.km"
       - "kinmokusei.*"
       - "examples/**"
@@ -71,7 +71,7 @@ jobs:
           git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install "$EMSCRIPTEN_VERSION"
           "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSCRIPTEN_VERSION"
-      # The games of the Demos page, written to docs/public/play/.
+      # The site's browser games, written to docs/public/play/.
       - name: Build the demos
         run: |
           keika deps fetch --offline

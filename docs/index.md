@@ -16,7 +16,7 @@ hero:
       link: /getting-started
     - theme: alt
       text: Play the demos
-      link: /demos
+      link: /demos/
     - theme: alt
       text: Guide
       link: /guide

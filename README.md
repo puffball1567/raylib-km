@@ -7,7 +7,7 @@
 
 The Pong example (`examples/pong`), rendered by raylib-km with raylib's
 software renderer. It and the tutorial's game can also be
-[played in the browser](https://puffball1567.github.io/raylib-km/demos).
+[played in the browser](https://puffball1567.github.io/raylib-km/demos/).
 
 ```ts
 import { RAYWHITE, LIGHTGRAY, beginDrawing, clearBackground, closeWindow,
@@ -103,8 +103,9 @@ later.
 (`docs/public/images/pong.gif`), and `scripts/coin_catcher_gif.sh` the
 tutorial's animation (`docs/public/images/coin-catcher.gif`); both need
 ffmpeg. `scripts/web_demos.sh docs/public/play` builds the browser games of
-the documentation's Demos page, as the documentation workflow does before it
-builds the site. `scripts/test.sh` also checks the programs in
+the documentation's demos, as the documentation workflow does before it
+builds the site, and `scripts/web_pong_gif.sh` records the Web page's
+animation of the Pong demo (`docs/public/images/web-pong.gif`). `scripts/test.sh` also checks the programs in
 `docs/snippets/`, which the documentation includes.
 
 Examples are in `examples/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the

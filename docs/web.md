@@ -2,8 +2,11 @@
 
 A raylib-km program can run in a web browser. The program's source does not
 change: the [tutorial's](tutorial.md) game, for example, builds for the
-browser as it is; [Demos](demos.md) runs it. In a browser build, raylib draws
+browser as it is; it runs at the top of the tutorial, and the
+[Demos](demos/index.md) run the same way. In a browser build, raylib draws
 with WebGL into a canvas on the page.
+
+![The Pong demo started and played on this site](/images/web-pong.gif)
 
 Nearly every function is available, including images, fonts, sound, shaders,
 3D models and rlgl; see [Available functions](#available-functions).

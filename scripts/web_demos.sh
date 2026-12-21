@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the browser demos of the documentation site: the Pong example
 # (examples/pong) and the tutorial's game (docs/snippets/coin-catcher/step-7.km),
-# from this working tree. The site's Demos page shows them.
+# from this working tree. The site's demo pages and the tutorial show them.
 #
 # Usage: scripts/web_demos.sh <output-directory>
 #
@@ -46,7 +46,11 @@ done
 if [ -n "$failed" ]; then
   exit 1
 fi
+# The toolchain's copy is read-only, so an earlier copy is replaced, not
+# overwritten.
+rm -f "$out/wasm_exec.js"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"
+chmod u+w "$out/wasm_exec.js"
 
 # page <name> <title>
 page() {
