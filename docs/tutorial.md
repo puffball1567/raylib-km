@@ -6,6 +6,9 @@ Three missed coins end the game.
 
 ![Coin catcher, played by a computer player](/images/coin-catcher.gif)
 
+You can [play the finished game](demos.md#coin-catcher) in your browser
+before you start.
+
 Each step lists the whole `main.km`, with the lines added or changed since the
 previous step highlighted. Every step runs as it is, so you can stop at any
 step and play what you have.
@@ -127,6 +130,9 @@ raylib is compiled into the program, so it runs on another computer with the
 same operating system and architecture without installing raylib. On Linux,
 that computer needs the OpenGL and X11 libraries, which desktop systems
 include.
+
+The game also builds for the browser, as [Web](web.md) describes; that is how
+the [Demos](demos.md) page runs it.
 
 ## Ideas to try
 
