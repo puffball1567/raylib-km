@@ -1,0 +1,184 @@
+// Game state and rules of the Breakout example.
+
+import { Rectangle, Vector2, checkCollisionCircleRec } from "../../raylib";
+import { vector2Add, vector2Normalize, vector2Scale } from "../../raymath";
+
+// #region settings
+export const SCREEN_WIDTH: int32 = 800;
+export const SCREEN_HEIGHT: int32 = 450;
+export const BRICK_ROWS = 5;
+export const BRICK_COLUMNS = 10;
+export const BRICK_WIDTH: float32 = 75;
+export const BRICK_HEIGHT: float32 = 20;
+const BRICK_GAP: float32 = 4;
+const BRICKS_LEFT: float32 = 7;
+const BRICKS_TOP: float32 = 50;
+const PADDLE_WIDTH: float32 = 100;
+const PADDLE_HEIGHT: float32 = 14;
+const PADDLE_SPEED: float32 = 480;
+export const BALL_RADIUS: float32 = 7;
+const BALL_SPEED: float32 = 340;
+const START_LIVES = 3;
+// #endregion settings
+
+// #region state
+export struct Game {
+  public paddle: Rectangle;
+  public ball: Vector2;
+  public velocity: Vector2;
+  // Whether each brick is still standing, by row and column.
+  public bricks: boolean[][];
+  // The ball rests on the paddle until it is launched.
+  public launched: boolean;
+  public score: int;
+  public lives: int;
+  // #endregion state
+
+  // #region update
+  // Advances the game by dt seconds. left and right move the paddle, and
+  // launch sends the ball off the paddle.
+  public pointer function update(dt: float32, left: boolean, right: boolean, launch: boolean): void {
+    if (this.over() || this.won()) {
+      return;
+    }
+    if (left) {
+      this.paddle.x -= PADDLE_SPEED * dt;
+    }
+    if (right) {
+      this.paddle.x += PADDLE_SPEED * dt;
+    }
+    this.paddle.x = min(max(this.paddle.x, 0), float32(SCREEN_WIDTH) - PADDLE_WIDTH);
+
+    if (!this.launched) {
+      this.ball = Vector2 { x: this.paddle.x + PADDLE_WIDTH / 2, y: this.paddle.y - BALL_RADIUS };
+      if (launch) {
+        this.launched = true;
+        this.velocity = vector2Scale(vector2Normalize(Vector2 { x: 0.5, y: -1 }), BALL_SPEED);
+      }
+      return;
+    }
+
+    const previous = this.ball;
+    this.ball = vector2Add(this.ball, vector2Scale(this.velocity, dt));
+    this.bounceOffWalls();
+    this.bounceOffPaddle();
+    this.hitBrick(previous);
+  }
+  // #endregion update
+
+  // #region walls
+  pointer function bounceOffWalls(): void {
+    if (this.ball.x < BALL_RADIUS || this.ball.x > float32(SCREEN_WIDTH) - BALL_RADIUS) {
+      this.ball.x = min(max(this.ball.x, BALL_RADIUS), float32(SCREEN_WIDTH) - BALL_RADIUS);
+      this.velocity.x = -this.velocity.x;
+    }
+    if (this.ball.y < BALL_RADIUS) {
+      this.ball.y = BALL_RADIUS;
+      this.velocity.y = -this.velocity.y;
+    }
+    // A ball that falls past the paddle costs a life.
+    if (this.ball.y - BALL_RADIUS > float32(SCREEN_HEIGHT)) {
+      this.lives -= 1;
+      this.launched = false;
+    }
+  }
+  // #endregion walls
+
+  // #region paddle
+  // The ball leaves the paddle at an angle that depends on where it hit:
+  // straight up in the middle, and more to the side toward the ends.
+  pointer function bounceOffPaddle(): void {
+    if (this.velocity.y < 0 || !checkCollisionCircleRec(this.ball, BALL_RADIUS, this.paddle)) {
+      return;
+    }
+    const offset = (this.ball.x - (this.paddle.x + PADDLE_WIDTH / 2)) / (PADDLE_WIDTH / 2);
+    const direction = Vector2 { x: offset * 0.8, y: -1 };
+    this.velocity = vector2Scale(vector2Normalize(direction), BALL_SPEED);
+    this.ball.y = this.paddle.y - BALL_RADIUS;
+  }
+  // #endregion paddle
+
+  // #region bricks
+  // Removes the first brick the ball touches, and bounces the ball off it:
+  // sideways if the ball came from the side, otherwise up or down.
+  pointer function hitBrick(previous: Vector2): void {
+    for (let row = 0; row < BRICK_ROWS; row++) {
+      for (let column = 0; column < BRICK_COLUMNS; column++) {
+        if (!this.bricks[row][column]) {
+          continue;
+        }
+        const brick = brickRectangle(row, column);
+        if (!checkCollisionCircleRec(this.ball, BALL_RADIUS, brick)) {
+          continue;
+        }
+        this.bricks[row][column] = false;
+        // Higher rows are worth more.
+        this.score += (BRICK_ROWS - row) * 10;
+        if (previous.x < brick.x || previous.x > brick.x + brick.width) {
+          this.velocity.x = -this.velocity.x;
+        } else {
+          this.velocity.y = -this.velocity.y;
+        }
+        this.ball = previous;
+        return;
+      }
+    }
+  }
+  // #endregion bricks
+
+  public function over(): boolean {
+    return this.lives <= 0;
+  }
+
+  public function won(): boolean {
+    for (const row of this.bricks) {
+      for (const standing of row) {
+        if (standing) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+}
+
+// #region layout
+export function brickRectangle(row: int, column: int): Rectangle {
+  return Rectangle {
+    x: BRICKS_LEFT + float32(column) * (BRICK_WIDTH + BRICK_GAP),
+    y: BRICKS_TOP + float32(row) * (BRICK_HEIGHT + BRICK_GAP),
+    width: BRICK_WIDTH,
+    height: BRICK_HEIGHT,
+  };
+}
+
+// A wall with every brick standing.
+function fullWall(): boolean[][] {
+  let wall: boolean[][] = [];
+  for (let row = 0; row < BRICK_ROWS; row++) {
+    let bricks: boolean[] = [];
+    for (let column = 0; column < BRICK_COLUMNS; column++) {
+      bricks = append(bricks, true);
+    }
+    wall = append(wall, bricks);
+  }
+  return wall;
+}
+
+export function newGame(): Game {
+  return Game {
+    paddle: Rectangle {
+      x: (float32(SCREEN_WIDTH) - PADDLE_WIDTH) / 2,
+      y: float32(SCREEN_HEIGHT) - 40,
+      width: PADDLE_WIDTH,
+      height: PADDLE_HEIGHT,
+    },
+    ball: Vector2 { x: 0, y: 0 },
+    velocity: Vector2 { x: 0, y: 0 },
+    bricks: fullWall(),
+    launched: false,
+    score: 0,
+    lives: START_LIVES,
+  };
+}
+// #endregion layout

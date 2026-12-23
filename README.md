@@ -67,8 +67,13 @@ functions of `raylib.h` and `rlgl.h`, and all of raymath and rcamera; see
 - [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
 - [Tutorial: Coin catcher](docs/tutorial.md)
+- [Demos](docs/demos/index.md): Pong, Snake, Breakout, a platformer,
+  Asteroids, Minesweeper and a 3D maze, each playable in the browser with an
+  explanation of its code
 - [Guide](docs/guide.md)
-- [Web](docs/web.md)
+- Platforms: [Linux](docs/platforms/linux.md), [macOS](docs/platforms/macos.md),
+  [Windows](docs/platforms/windows.md), [Web](docs/web.md)
+- [Publishing a game](docs/publishing.md)
 - [API reference](docs/api/index.md)
 - [Known raylib 6.2 issues](docs/known-issues.md)
 - [Coverage](docs/coverage.md)
@@ -105,8 +110,11 @@ tutorial's animation (`docs/public/images/coin-catcher.gif`); both need
 ffmpeg. `scripts/web_demos.sh docs/public/play` builds the browser games of
 the documentation's demos, as the documentation workflow does before it
 builds the site, and `scripts/web_pong_gif.sh` records the Web page's
-animation of the Pong demo (`docs/public/images/web-pong.gif`). `scripts/test.sh` also checks the programs in
-`docs/snippets/`, which the documentation includes.
+animation of the Pong demo (`docs/public/images/web-pong.gif`).
+`scripts/demo_gifs.sh` records the other demos' animations
+(`docs/public/images/<demo>.gif`) in headless Chrome, playing the inputs in
+each example's `demo.json`. `scripts/test.sh` also checks the programs in
+`docs/snippets/` and `examples/`, which the documentation includes.
 
 Examples are in `examples/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
 branch and release workflow.

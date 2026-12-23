@@ -1,0 +1,113 @@
+// Breakout: move the paddle with the arrow keys or A and D, and launch the
+// ball with Space. Clear every brick to win. Press Enter to play again.
+
+import {
+  Color,
+  DARKBLUE,
+  DARKGRAY,
+  GOLD,
+  GREEN,
+  KeyboardKey,
+  ORANGE,
+  RAYWHITE,
+  RED,
+  SKYBLUE,
+  beginDrawing,
+  clearBackground,
+  closeWindow,
+  drawCircleV,
+  drawRectangleRec,
+  drawText,
+  endDrawing,
+  getFrameTime,
+  initWindow,
+  isKeyDown,
+  isKeyPressed,
+  measureText,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import {
+  BALL_RADIUS,
+  BRICK_COLUMNS,
+  BRICK_ROWS,
+  Game,
+  SCREEN_HEIGHT,
+  SCREEN_WIDTH,
+  brickRectangle,
+  newGame,
+} from "./game";
+import go fmt from "fmt";
+import go os from "os";
+import go strconv from "strconv";
+
+// #region draw
+// One color for each row of bricks, from the top.
+const ROW_COLORS: [BRICK_ROWS]Color = [RED, ORANGE, GOLD, GREEN, SKYBLUE];
+
+function drawGame(game: Game): void {
+  clearBackground(RAYWHITE);
+  for (let row = 0; row < BRICK_ROWS; row++) {
+    for (let column = 0; column < BRICK_COLUMNS; column++) {
+      if (game.bricks[row][column]) {
+        drawRectangleRec(brickRectangle(row, column), ROW_COLORS[row]);
+      }
+    }
+  }
+  drawRectangleRec(game.paddle, DARKBLUE);
+  drawCircleV(game.ball, BALL_RADIUS, DARKGRAY);
+  drawText("Score: " + strconv.Itoa(game.score), 10, 12, 20, DARKGRAY);
+  const lives = "Lives: " + strconv.Itoa(game.lives);
+  drawText(lives, SCREEN_WIDTH - measureText(lives, 20) - 10, 12, 20, DARKGRAY);
+
+  if (game.won()) {
+    drawCentered("YOU WIN", 40);
+    drawCentered("Press Enter to play again", 20);
+  } else if (game.over()) {
+    drawCentered("GAME OVER", 40);
+    drawCentered("Press Enter to play again", 20);
+  } else if (!game.launched) {
+    drawCentered("Press Space to launch the ball", 20);
+  }
+}
+
+// Draws text in the middle of the window: large text above the center, small
+// text below it.
+function drawCentered(text: string, fontSize: int32): void {
+  let y = SCREEN_HEIGHT / 2 + 30;
+  if (fontSize > 20) {
+    y = SCREEN_HEIGHT / 2 - 20;
+  }
+  drawText(text, (SCREEN_WIDTH - measureText(text, fontSize)) / 2, y, fontSize, DARKGRAY);
+}
+// #endregion draw
+
+// #region loop
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Breakout")?;
+  setTargetFPS(60);
+  let game = newGame();
+  while (!windowShouldClose()) {
+    if ((game.over() || game.won()) && isKeyPressed(KeyboardKey.Enter)) {
+      game = newGame();
+    }
+    const left = isKeyDown(KeyboardKey.Left) || isKeyDown(KeyboardKey.A);
+    const right = isKeyDown(KeyboardKey.Right) || isKeyDown(KeyboardKey.D);
+    game.update(getFrameTime(), left, right, isKeyPressed(KeyboardKey.Space));
+
+    beginDrawing();
+    drawGame(game);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

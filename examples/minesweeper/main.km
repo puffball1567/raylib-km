@@ -1,0 +1,163 @@
+// Minesweeper: left-click a cell to open it, right-click to flag a mine.
+// A number tells how many of the eight cells around it hide mines. Open every
+// safe cell to win. Click after the game ends to play again.
+
+import {
+  BLACK,
+  BLUE,
+  Color,
+  DARKBLUE,
+  DARKGRAY,
+  DARKGREEN,
+  GRAY,
+  LIGHTGRAY,
+  MAROON,
+  MouseButton,
+  RAYWHITE,
+  RED,
+  Rectangle,
+  Vector2,
+  beginDrawing,
+  clearBackground,
+  closeWindow,
+  drawCircle,
+  drawRectangleLinesEx,
+  drawRectangleRec,
+  drawText,
+  drawTriangle,
+  endDrawing,
+  getFrameTime,
+  getMousePosition,
+  initWindow,
+  isMouseButtonPressed,
+  measureText,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import { Board, COLUMNS, Cell, MINES, ROWS, State, inside, newBoard } from "./game";
+import go fmt from "fmt";
+import go os from "os";
+import go strconv from "strconv";
+
+// #region layout
+const CELL_SIZE: int32 = 40;
+// The height of the bar above the board.
+const TOP: int32 = 50;
+const SCREEN_WIDTH: int32 = int32(COLUMNS) * CELL_SIZE;
+const SCREEN_HEIGHT: int32 = TOP + int32(ROWS) * CELL_SIZE;
+
+function cellRectangle(column: int, row: int): Rectangle {
+  return Rectangle {
+    x: float32(int32(column) * CELL_SIZE),
+    y: float32(TOP + int32(row) * CELL_SIZE),
+    width: float32(CELL_SIZE),
+    height: float32(CELL_SIZE),
+  };
+}
+
+struct Spot {
+  column: int;
+  row: int;
+}
+
+// The column and row under a point of the window. They are outside the board
+// when the point is.
+function cellAt(point: Vector2): Spot {
+  if (point.y < float32(TOP)) {
+    return Spot { column: -1, row: -1 };
+  }
+  return Spot {
+    column: int(point.x) / int(CELL_SIZE),
+    row: (int(point.y) - int(TOP)) / int(CELL_SIZE),
+  };
+}
+// #endregion layout
+
+// #region draw
+// A color for each count of nearby mines, from 1 to 8.
+const NUMBER_COLORS: [8]Color = [BLUE, DARKGREEN, RED, DARKBLUE, MAROON, GRAY, BLACK, DARKGRAY];
+
+function drawCell(cell: Cell, area: Rectangle, lost: boolean): void {
+  const x = int32(area.x);
+  const y = int32(area.y);
+  const half = CELL_SIZE / 2;
+  if (!cell.open) {
+    drawRectangleRec(area, LIGHTGRAY);
+    if (cell.flagged) {
+      drawTriangle(
+        Vector2 { x: area.x + 14, y: area.y + 9 },
+        Vector2 { x: area.x + 14, y: area.y + 25 },
+        Vector2 { x: area.x + 29, y: area.y + 17 },
+        RED,
+      );
+    } else if (lost && cell.mine) {
+      drawCircle(x + half, y + half, 9, DARKGRAY);
+    }
+  } else if (cell.mine) {
+    drawRectangleRec(area, RED);
+    drawCircle(x + half, y + half, 9, BLACK);
+  } else {
+    drawRectangleRec(area, RAYWHITE);
+    if (cell.nearby > 0) {
+      const text = strconv.Itoa(cell.nearby);
+      drawText(text, x + half - measureText(text, 20) / 2, y + 10, 20, NUMBER_COLORS[cell.nearby - 1]);
+    }
+  }
+  drawRectangleLinesEx(area, 1, GRAY);
+}
+
+function drawBoard(board: Board): void {
+  clearBackground(RAYWHITE);
+  for (let row = 0; row < ROWS; row++) {
+    for (let column = 0; column < COLUMNS; column++) {
+      drawCell(board.cells[row][column], cellRectangle(column, row), board.state == State.Lost);
+    }
+  }
+  drawText("Mines: " + strconv.Itoa(MINES - board.flags), 10, 15, 20, DARKGRAY);
+  const time = fmt.Sprintf("Time: %d", int(board.time));
+  drawText(time, SCREEN_WIDTH - measureText(time, 20) - 10, 15, 20, DARKGRAY);
+  let message = "Left-click: open   Right-click: flag";
+  if (board.state == State.Won) {
+    message = "CLEARED! Click to play again";
+  } else if (board.state == State.Lost) {
+    message = "BOOM! Click to play again";
+  }
+  drawText(message, (SCREEN_WIDTH - measureText(message, 20)) / 2, 15, 20, DARKGRAY);
+}
+// #endregion draw
+
+// #region loop
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Minesweeper")?;
+  setTargetFPS(60);
+  let board = newBoard();
+  while (!windowShouldClose()) {
+    const ended = board.state == State.Won || board.state == State.Lost;
+    const spot = cellAt(getMousePosition());
+    if (ended && isMouseButtonPressed(MouseButton.Left)) {
+      board = newBoard();
+    } else if (inside(spot.column, spot.row)) {
+      if (isMouseButtonPressed(MouseButton.Left)) {
+        board.open(spot.column, spot.row);
+      } else if (isMouseButtonPressed(MouseButton.Right)) {
+        board.toggleFlag(spot.column, spot.row);
+      }
+    }
+    board.tick(getFrameTime());
+
+    beginDrawing();
+    drawBoard(board);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

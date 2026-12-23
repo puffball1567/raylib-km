@@ -1,0 +1,153 @@
+// The board and rules of the Minesweeper example.
+
+import { getRandomValue } from "../../raylib";
+
+// #region settings
+export const COLUMNS = 20;
+export const ROWS = 10;
+export const MINES = 30;
+// #endregion settings
+
+// #region types
+export struct Cell {
+  public mine: boolean;
+  public open: boolean;
+  public flagged: boolean;
+  // The number of mines in the eight cells around this one.
+  public nearby: int;
+}
+
+export enum State { Ready, Playing, Won, Lost }
+
+export struct Board {
+  // The cells by row and column.
+  public cells: Cell[][];
+  public state: State;
+  public flags: int;
+  public time: float32;
+  opened: int;
+  // #endregion types
+
+  // #region open
+  // Opens the cell at column and row. The mines are placed at the first
+  // click, away from it, so the first click never loses.
+  public pointer function open(column: int, row: int): void {
+    if (this.state == State.Won || this.state == State.Lost) {
+      return;
+    }
+    if (this.state == State.Ready) {
+      this.placeMines(column, row);
+      this.state = State.Playing;
+    }
+    if (this.cells[row][column].mine && !this.cells[row][column].flagged) {
+      this.cells[row][column].open = true;
+      this.state = State.Lost;
+      return;
+    }
+    this.flood(column, row);
+    if (this.opened == COLUMNS * ROWS - MINES) {
+      this.state = State.Won;
+    }
+  }
+
+  // Opens a cell, and when no mine is next to it, every cell around it, and
+  // so on: one click can open a whole empty area.
+  pointer function flood(column: int, row: int): void {
+    if (!inside(column, row)) {
+      return;
+    }
+    const cell = this.cells[row][column];
+    if (cell.open || cell.flagged || cell.mine) {
+      return;
+    }
+    this.cells[row][column].open = true;
+    this.opened += 1;
+    if (cell.nearby > 0) {
+      return;
+    }
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        this.flood(column + dx, row + dy);
+      }
+    }
+  }
+  // #endregion open
+
+  // #region flag
+  // Marks or unmarks a closed cell as a mine.
+  public pointer function toggleFlag(column: int, row: int): void {
+    if (this.state != State.Playing || this.cells[row][column].open) {
+      return;
+    }
+    const flagged = !this.cells[row][column].flagged;
+    this.cells[row][column].flagged = flagged;
+    if (flagged) {
+      this.flags += 1;
+    } else {
+      this.flags -= 1;
+    }
+  }
+  // #endregion flag
+
+  public pointer function tick(dt: float32): void {
+    if (this.state == State.Playing) {
+      this.time += dt;
+    }
+  }
+
+  // #region mines
+  pointer function placeMines(safeColumn: int, safeRow: int): void {
+    let placed = 0;
+    while (placed < MINES) {
+      const column = int(getRandomValue(0, COLUMNS - 1));
+      const row = int(getRandomValue(0, ROWS - 1));
+      const nearSafe = abs(column - safeColumn) <= 1 && abs(row - safeRow) <= 1;
+      if (nearSafe || this.cells[row][column].mine) {
+        continue;
+      }
+      this.cells[row][column].mine = true;
+      placed += 1;
+    }
+    for (let row = 0; row < ROWS; row++) {
+      for (let column = 0; column < COLUMNS; column++) {
+        this.cells[row][column].nearby = this.countMines(column, row);
+      }
+    }
+  }
+
+  function countMines(column: int, row: int): int {
+    let count = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (inside(column + dx, row + dy) && this.cells[row + dy][column + dx].mine) {
+          count += 1;
+        }
+      }
+    }
+    return count;
+  }
+  // #endregion mines
+}
+
+export function inside(column: int, row: int): boolean {
+  return column >= 0 && column < COLUMNS && row >= 0 && row < ROWS;
+}
+
+function abs(value: int): int {
+  if (value < 0) {
+    return -value;
+  }
+  return value;
+}
+
+export function newBoard(): Board {
+  let cells: Cell[][] = [];
+  for (let row = 0; row < ROWS; row++) {
+    let line: Cell[] = [];
+    for (let column = 0; column < COLUMNS; column++) {
+      line = append(line, Cell { mine: false, open: false, flagged: false, nearby: 0 });
+    }
+    cells = append(cells, line);
+  }
+  return Board { cells: cells, state: State.Ready, flags: 0, time: 0, opened: 0 };
+}

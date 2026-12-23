@@ -132,8 +132,9 @@ that computer needs the OpenGL and X11 libraries, which desktop systems
 include.
 
 The game also builds for the browser, as [Web](web.md) describes; that is how
-this page runs it. [Demos](demos/index.md) has more games, each with how it
-is made.
+this page runs it. [Publishing a game](publishing.md) lists places to share
+it, such as itch.io and Steam. [Demos](demos/index.md) has more games, each
+with how it is made.
 
 ## Ideas to try
 

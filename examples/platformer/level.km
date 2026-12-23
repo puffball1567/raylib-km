@@ -1,0 +1,99 @@
+// The level of the Platformer example, drawn as text: each character is one
+// tile of the grid.
+
+import { Rectangle, Vector2 } from "../../raylib";
+
+export const TILE_SIZE: float32 = 32;
+
+// #region map
+// # ground, o coin, P the player's start, F the goal flag, . empty.
+const MAP: string[] = [
+  "................................................................",
+  "................................................................",
+  "................................................................",
+  "................................................................",
+  "................................................................",
+  "................................................................",
+  "..............................oo................................",
+  ".............................####......................oo.......",
+  "........oo...............oo...........................####......",
+  ".......####.............####....................................",
+  ".............................................#..................",
+  "..P............#.................o.o........##............o..F..",
+  "####################..################..##########..############",
+  "####################..################..##########..############",
+];
+// #endregion map
+
+// #region level
+export struct Level {
+  public columns: int;
+  public rows: int;
+  // Whether each tile is ground, by row and column.
+  public solid: boolean[][];
+  // The centers of the coins.
+  public coins: Vector2[];
+  public start: Vector2;
+  public goal: Rectangle;
+
+  public function width(): float32 {
+    return float32(this.columns) * TILE_SIZE;
+  }
+
+  public function height(): float32 {
+    return float32(this.rows) * TILE_SIZE;
+  }
+
+  // Whether the tile at column and row is ground. The left and right edges
+  // of the level are walls; above and below it is open.
+  public function solidAt(column: int, row: int): boolean {
+    if (column < 0 || column >= this.columns) {
+      return true;
+    }
+    if (row < 0 || row >= this.rows) {
+      return false;
+    }
+    return this.solid[row][column];
+  }
+}
+
+export function tileRectangle(column: int, row: int): Rectangle {
+  return Rectangle {
+    x: float32(column) * TILE_SIZE,
+    y: float32(row) * TILE_SIZE,
+    width: TILE_SIZE,
+    height: TILE_SIZE,
+  };
+}
+// #endregion level
+
+// #region load
+export function loadLevel(): Level {
+  let level = Level {
+    columns: len(MAP[0]),
+    rows: len(MAP),
+    solid: [],
+    coins: [],
+    start: Vector2 { x: 0, y: 0 },
+    goal: Rectangle { x: 0, y: 0, width: 0, height: 0 },
+  };
+  for (const [row, line] of MAP) {
+    let solid: boolean[] = [];
+    for (let column = 0; column < len(line); column++) {
+      const tile = line[column:column + 1];
+      const corner = tileRectangle(column, row);
+      solid = append(solid, tile == "#");
+      if (tile == "o") {
+        level.coins = append(level.coins, Vector2 { x: corner.x + TILE_SIZE / 2, y: corner.y + TILE_SIZE / 2 });
+      } else if (tile == "P") {
+        level.start = Vector2 { x: corner.x, y: corner.y };
+      } else if (tile == "F") {
+        // The flag is two tiles tall, standing on the ground.
+        level.goal = Rectangle { x: corner.x, y: corner.y - TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE * 2 };
+      }
+    }
+    level.solid = append(level.solid, solid);
+  }
+  return level;
+}
+// #endregion load

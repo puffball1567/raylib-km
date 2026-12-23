@@ -1,0 +1,148 @@
+// Game state and rules of the Snake example. The snake moves one cell at a
+// time on a grid, at a fixed interval, whatever the frame rate.
+
+import { getRandomValue } from "../../raylib";
+
+// #region settings
+export const COLUMNS: int32 = 32;
+export const ROWS: int32 = 18;
+export const CELL_SIZE: int32 = 25;
+// Seconds between two moves of the snake.
+export const STEP_TIME: float32 = 0.11;
+// #endregion settings
+
+// #region types
+export enum Direction { Up, Down, Left, Right }
+
+export struct Cell {
+  public x: int32;
+  public y: int32;
+}
+
+export struct Game {
+  // The snake's cells, head first.
+  public body: Cell[];
+  public direction: Direction;
+  // The direction of the next move, set by the player's last key.
+  public next: Direction;
+  public food: Cell;
+  public score: int;
+  public over: boolean;
+  // Seconds since the last move.
+  timer: float32;
+  // #endregion types
+
+  // #region turn
+  // Turns the snake at its next move. It cannot reverse into itself.
+  public pointer function turn(direction: Direction): void {
+    if (direction != opposite(this.direction)) {
+      this.next = direction;
+    }
+  }
+  // #endregion turn
+
+  // #region update
+  // Advances the game by dt seconds: the snake moves once for every
+  // STEP_TIME that has passed.
+  public pointer function update(dt: float32): void {
+    this.timer += dt;
+    while (!this.over && this.timer >= STEP_TIME) {
+      this.timer -= STEP_TIME;
+      this.step();
+    }
+  }
+  // #endregion update
+
+  // #region step
+  pointer function step(): void {
+    this.direction = this.next;
+    const head = neighbor(this.body[0], this.direction);
+    const eats = head == this.food;
+    // Unless the snake grows, its tail leaves its cell in this move.
+    let keep = len(this.body);
+    if (!eats) {
+      keep -= 1;
+    }
+    if (!inside(head) || occupies(this.body[:keep], head)) {
+      this.over = true;
+      return;
+    }
+    let body: Cell[] = [head];
+    for (const cell of this.body[:keep]) {
+      body = append(body, cell);
+    }
+    this.body = body;
+    if (eats) {
+      this.score += 1;
+      this.food = freeCell(this.body);
+    }
+  }
+  // #endregion step
+}
+
+// #region new-game
+export function newGame(): Game {
+  const y = ROWS / 2;
+  return Game {
+    body: [Cell { x: 6, y: y }, Cell { x: 5, y: y }, Cell { x: 4, y: y }],
+    direction: Direction.Right,
+    next: Direction.Right,
+    // The first food is straight ahead.
+    food: Cell { x: 16, y: y },
+    score: 0,
+    over: false,
+    timer: 0,
+  };
+}
+// #endregion new-game
+
+// #region cells
+function opposite(direction: Direction): Direction {
+  switch (direction) {
+    case Direction.Up:
+      return Direction.Down;
+    case Direction.Down:
+      return Direction.Up;
+    case Direction.Left:
+      return Direction.Right;
+    default:
+      return Direction.Left;
+  }
+}
+
+function neighbor(cell: Cell, direction: Direction): Cell {
+  switch (direction) {
+    case Direction.Up:
+      return Cell { x: cell.x, y: cell.y - 1 };
+    case Direction.Down:
+      return Cell { x: cell.x, y: cell.y + 1 };
+    case Direction.Left:
+      return Cell { x: cell.x - 1, y: cell.y };
+    default:
+      return Cell { x: cell.x + 1, y: cell.y };
+  }
+}
+
+function inside(cell: Cell): boolean {
+  return cell.x >= 0 && cell.x < COLUMNS && cell.y >= 0 && cell.y < ROWS;
+}
+
+function occupies(cells: Cell[], cell: Cell): boolean {
+  for (const other of cells) {
+    if (other == cell) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// A random cell that the snake does not occupy.
+function freeCell(body: Cell[]): Cell {
+  for (;;) {
+    const cell = Cell { x: getRandomValue(0, COLUMNS - 1), y: getRandomValue(0, ROWS - 1) };
+    if (!occupies(body, cell)) {
+      return cell;
+    }
+  }
+}
+// #endregion cells

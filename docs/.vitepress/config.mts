@@ -19,6 +19,12 @@ const sidebar = [
       { text: "All demos", link: "/demos/" },
       { text: "Pong", link: "/demos/pong" },
       { text: "Coin catcher", link: "/tutorial" },
+      { text: "Snake", link: "/demos/snake" },
+      { text: "Breakout", link: "/demos/breakout" },
+      { text: "Platformer", link: "/demos/platformer" },
+      { text: "Asteroids", link: "/demos/asteroids" },
+      { text: "Minesweeper", link: "/demos/minesweeper" },
+      { text: "3D maze", link: "/demos/maze3d" },
     ],
   },
   {
@@ -28,6 +34,7 @@ const sidebar = [
       { text: "macOS", link: "/platforms/macos" },
       { text: "Windows", link: "/platforms/windows" },
       { text: "Web", link: "/web" },
+      { text: "Publishing a game", link: "/publishing" },
     ],
   },
   {

@@ -1,0 +1,185 @@
+// 3D maze: find the golden exit. Turn with the Left and Right arrow keys or
+// A and D, and walk with Up and Down or W and S. The map in the corner shows
+// where you are. Press Enter to play again.
+
+import {
+  BLACK,
+  Camera3D,
+  CameraProjection,
+  Color,
+  DARKGRAY,
+  GOLD,
+  KeyboardKey,
+  RAYWHITE,
+  RED,
+  Vector2,
+  Vector3,
+  beginDrawing,
+  beginMode3D,
+  clearBackground,
+  closeWindow,
+  drawCircleV,
+  drawCube,
+  drawCubeWires,
+  drawLineV,
+  drawPlane,
+  drawRectangle,
+  drawSphere,
+  drawText,
+  endDrawing,
+  endMode3D,
+  getFrameTime,
+  initWindow,
+  isKeyDown,
+  isKeyPressed,
+  measureText,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import { vector2Add, vector2Scale } from "../../raymath";
+import { Game, Maze, forward, newGame } from "./game";
+import go fmt from "fmt";
+import go math from "math";
+import go os from "os";
+
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 450;
+// The height of the player's eyes; walls are one unit tall.
+const EYE_HEIGHT: float32 = 0.5;
+// raylib's cubes have no lighting, so neighboring walls alternate between
+// two colors, and dark edges outline each block.
+const WALL_COLORS: [2]Color = [
+  Color { r: 112, g: 136, b: 170, a: 255 },
+  Color { r: 92, g: 116, b: 152, a: 255 },
+];
+const WALL_EDGE_COLOR = Color { r: 30, g: 38, b: 56, a: 255 };
+const FLOOR_COLOR = Color { r: 200, g: 190, b: 170, a: 255 };
+const SKY_COLOR = Color { r: 36, g: 40, b: 56, a: 255 };
+// The size of a cell on the map in the corner, in pixels.
+const MAP_CELL: float32 = 8;
+
+// #region camera
+// The camera is at the player's eyes and looks the way the player faces.
+function playerCamera(game: Game): Camera3D {
+  const ahead = vector2Add(game.position, forward(game.angle));
+  return Camera3D {
+    position: Vector3 { x: game.position.x, y: EYE_HEIGHT, z: game.position.y },
+    target: Vector3 { x: ahead.x, y: EYE_HEIGHT, z: ahead.y },
+    up: Vector3 { x: 0, y: 1, z: 0 },
+    fovy: 70,
+    projection: CameraProjection.Perspective,
+  };
+}
+// #endregion camera
+
+// #region world
+function drawMaze(maze: Maze, time: float32): void {
+  const width = float32(maze.columns);
+  const depth = float32(maze.rows);
+  drawPlane(Vector3 { x: width / 2, y: 0, z: depth / 2 }, Vector2 { x: width, y: depth }, FLOOR_COLOR);
+  for (let row = 0; row < maze.rows; row++) {
+    for (let column = 0; column < maze.columns; column++) {
+      if (maze.wallAt(column, row)) {
+        const center = Vector3 { x: float32(column) + 0.5, y: 0.5, z: float32(row) + 0.5 };
+        drawCube(center, 1, 1, 1, WALL_COLORS[(column + row) % 2]);
+        drawCubeWires(center, 1, 1, 1, WALL_EDGE_COLOR);
+      }
+    }
+  }
+  // The exit floats and bobs.
+  const bob = float32(0.08) * sin(time * 3);
+  drawSphere(Vector3 { x: maze.exit.x, y: 0.45 + bob, z: maze.exit.y }, 0.2, GOLD);
+}
+// #endregion world
+
+// #region minimap
+// A map of the maze in the corner, drawn in 2D after the 3D scene.
+function drawMinimap(game: Game): void {
+  const maze = game.maze;
+  const origin = Vector2 { x: 10, y: 40 };
+  for (let row = 0; row < maze.rows; row++) {
+    for (let column = 0; column < maze.columns; column++) {
+      let color = Color { r: 230, g: 230, b: 230, a: 200 };
+      if (maze.wallAt(column, row)) {
+        color = Color { r: 40, g: 40, b: 40, a: 200 };
+      }
+      drawRectangle(
+        int32(origin.x + float32(column) * MAP_CELL),
+        int32(origin.y + float32(row) * MAP_CELL),
+        int32(MAP_CELL),
+        int32(MAP_CELL),
+        color,
+      );
+    }
+  }
+  const exit = vector2Add(origin, vector2Scale(maze.exit, MAP_CELL));
+  drawCircleV(exit, 3, GOLD);
+  const player = vector2Add(origin, vector2Scale(game.position, MAP_CELL));
+  drawLineV(player, vector2Add(player, vector2Scale(forward(game.angle), 7)), RED);
+  drawCircleV(player, 3, RED);
+}
+// #endregion minimap
+
+function drawGame(game: Game): void {
+  clearBackground(SKY_COLOR);
+  beginMode3D(playerCamera(game));
+  drawMaze(game.maze, game.time);
+  endMode3D();
+  drawMinimap(game);
+  drawText(fmt.Sprintf("Time: %.1f", game.time), 10, 10, 20, RAYWHITE);
+  if (game.escaped) {
+    drawRectangle(0, 170, SCREEN_WIDTH, 100, Color { r: 0, g: 0, b: 0, a: 160 });
+    drawCentered("YOU ESCAPED!", 185, 40);
+    drawCentered("Press Enter to play again", 235, 20);
+  }
+}
+
+function drawCentered(text: string, y: int32, fontSize: int32): void {
+  drawText(text, (SCREEN_WIDTH - measureText(text, fontSize)) / 2, y, fontSize, RAYWHITE);
+}
+
+function sin(value: float32): float32 {
+  return float32(math.Sin(float64(value)));
+}
+
+// #region loop
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: 3D maze")?;
+  setTargetFPS(60);
+  let game = newGame();
+  while (!windowShouldClose()) {
+    if (game.escaped && isKeyPressed(KeyboardKey.Enter)) {
+      game = newGame();
+    }
+    let turn: float32 = 0;
+    if (isKeyDown(KeyboardKey.Left) || isKeyDown(KeyboardKey.A)) {
+      turn -= 1;
+    }
+    if (isKeyDown(KeyboardKey.Right) || isKeyDown(KeyboardKey.D)) {
+      turn += 1;
+    }
+    let move: float32 = 0;
+    if (isKeyDown(KeyboardKey.Up) || isKeyDown(KeyboardKey.W)) {
+      move += 1;
+    }
+    if (isKeyDown(KeyboardKey.Down) || isKeyDown(KeyboardKey.S)) {
+      move -= 1;
+    }
+    game.update(getFrameTime(), turn, move);
+
+    beginDrawing();
+    drawGame(game);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

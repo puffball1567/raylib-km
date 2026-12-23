@@ -1,14 +1,16 @@
 #!/bin/sh
-# Builds the browser demos of the documentation site: the Pong example
-# (examples/pong) and the tutorial's game (docs/snippets/coin-catcher/step-7.km),
-# from this working tree. The site's demo pages and the tutorial show them.
+# Builds the browser demos of the documentation site from this working tree:
+# every example with a demo.json (examples/*/demo.json) and the tutorial's
+# game (docs/snippets/coin-catcher/step-7.km). The site's demo pages and the
+# tutorial show them.
 #
 # Usage: scripts/web_demos.sh <output-directory>
 #
-# The directory receives raylib, compiled once for both demos, and a
-# subdirectory for each demo with its page, its app.wasm and the license
-# notices of app.wasm. Needs keika, Go 1.24 or later as the go command, and
-# Emscripten's emcc; see docs/web.md.
+# demo.json gives the demo's title, and the inputs that scripts/demo_gifs.sh
+# plays to record its animation. The directory receives raylib, compiled once
+# for all demos, and a subdirectory for each demo with its page, its app.wasm
+# and the license notices of app.wasm. Needs keika, Go 1.24 or later as the go
+# command, and Emscripten's emcc; see docs/web.md.
 set -eu
 
 if [ "$#" -ne 1 ]; then
@@ -28,20 +30,34 @@ cd "$project_dir"
 # tutorial's last step is copied alone.
 mkdir "$work_dir/coin-catcher-source"
 cp docs/snippets/coin-catcher/step-7.km "$work_dir/coin-catcher-source/main.km"
+printf 'coin-catcher\t%s\tCoin catcher\n' "$work_dir/coin-catcher-source/main.km" > "$work_dir/demos.tsv"
+for config in examples/*/demo.json; do
+  dir=$(dirname "$config")
+  title=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).title)' "$config")
+  printf '%s\t%s\t%s\n' "$(basename "$dir")" "$dir/main.km" "$title" >> "$work_dir/demos.tsv"
+done
 
-# raylib and the two programs are built in parallel.
+# raylib is compiled while the programs are built, three at a time; each Go
+# build uses several cores itself.
 scripts/build_web.sh "$out" > "$work_dir/raylib.log" 2>&1 &
 raylib_pid=$!
-scripts/web_app.sh "$work_dir/pong" examples/pong/main.km > "$work_dir/pong.log" 2>&1 &
-pong_pid=$!
-scripts/web_app.sh "$work_dir/coin-catcher" "$work_dir/coin-catcher-source/main.km" > "$work_dir/coin-catcher.log" 2>&1 &
-coin_pid=$!
 failed=
-for job in raylib:$raylib_pid pong:$pong_pid coin-catcher:$coin_pid; do
-  if ! wait "${job#*:}"; then
-    cat "$work_dir/${job%%:*}.log" >&2
-    failed=1
+running=0
+pids=
+while IFS="$(printf '\t')" read -r name source title; do
+  scripts/web_app.sh "$work_dir/$name" "$source" > "$work_dir/$name.log" 2>&1 &
+  pids="$pids $name:$!"
+  running=$((running + 1))
+  if [ "$running" -eq 3 ]; then
+    for job in $pids; do
+      wait "${job#*:}" || { cat "$work_dir/${job%%:*}.log" >&2; failed=1; }
+    done
+    running=0
+    pids=
   fi
+done < "$work_dir/demos.tsv"
+for job in $pids raylib:$raylib_pid; do
+  wait "${job#*:}" || { cat "$work_dir/${job%%:*}.log" >&2; failed=1; }
 done
 if [ -n "$failed" ]; then
   exit 1
@@ -66,7 +82,10 @@ page() {
 <title>$2 · raylib-km</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
-  canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; outline: none; }
+  body { display: flex; align-items: center; justify-content: center; }
+  /* The canvas element itself is scaled down to fit, keeping the game's
+     shape, so that raylib maps mouse positions onto the game correctly. */
+  canvas { display: block; width: auto !important; height: auto !important; max-width: 100vw; max-height: 100vh; outline: none; }
 </style>
 <canvas id="canvas" tabindex="0"></canvas>
 <script src="../wasm_exec.js"></script>
@@ -74,13 +93,14 @@ page() {
 import createRaylib from "../raylib-km.mjs";
 import { run } from "../loader.js";
 
-// The games use the arrow keys; keep them from scrolling the page that shows
-// the demo.
+// The games use the arrow keys, Space and the right mouse button; keep them
+// from scrolling the page that shows the demo or opening its menu.
 addEventListener("keydown", (event) => {
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) {
     event.preventDefault();
   }
 });
+addEventListener("contextmenu", (event) => event.preventDefault());
 const canvas = document.querySelector("#canvas");
 canvas.focus();
 await run({ program: "./app.wasm", canvas, createRaylib });
@@ -88,5 +108,6 @@ await run({ program: "./app.wasm", canvas, createRaylib });
 </html>
 EOF
 }
-page pong Pong
-page coin-catcher "Coin catcher"
+while IFS="$(printf '\t')" read -r name source title; do
+  page "$name" "$title"
+done < "$work_dir/demos.tsv"

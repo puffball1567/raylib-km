@@ -113,8 +113,9 @@ echo "== Kinmokusei sources"
 "$keika_command" check raymath.km
 "$keika_command" check rcamera.km
 "$keika_command" check rlgl.km
-"$keika_command" check examples/pong/main.km
-"$keika_command" check examples/basic_window/main.km
+for example in examples/*/main.km; do
+  "$keika_command" check "$example"
+done
 "$keika_command" check tools/pong_gif/main.km
 "$keika_command" check tests/pong/main.km
 "$keika_command" check tests/api/main.km

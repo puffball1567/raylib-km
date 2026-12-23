@@ -1,0 +1,117 @@
+// Asteroids: turn with the Left and Right arrow keys or A and D, thrust with
+// Up or W, and shoot with Space. Break every rock to start the next wave.
+// Press Enter to play again.
+
+import {
+  BLACK,
+  GRAY,
+  KeyboardKey,
+  ORANGE,
+  RAYWHITE,
+  Vector2,
+  beginDrawing,
+  clearBackground,
+  closeWindow,
+  drawCircleV,
+  drawPolyLines,
+  drawText,
+  drawTriangle,
+  drawTriangleLines,
+  endDrawing,
+  getFrameTime,
+  initWindow,
+  isKeyDown,
+  isKeyPressed,
+  measureText,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import { vector2Add, vector2Rotate, vector2Scale } from "../../raymath";
+import { Game, SCREEN_HEIGHT, SCREEN_WIDTH, SHIP_RADIUS, Ship, facing, newGame, rockRadius } from "./game";
+import go fmt from "fmt";
+import go math from "math";
+import go os from "os";
+
+// #region ship
+// The ship is a triangle around its position, turned to its angle. While it
+// is safe after appearing, it blinks.
+function drawShip(ship: Ship, thrust: boolean, time: float64): void {
+  if (ship.safe > 0 && math.Mod(time, 0.3) < 0.15) {
+    return;
+  }
+  const forward = facing(ship.angle);
+  const side = vector2Rotate(forward, 1.5708);
+  const nose = vector2Add(ship.position, vector2Scale(forward, SHIP_RADIUS * 1.4));
+  const back = vector2Add(ship.position, vector2Scale(forward, -SHIP_RADIUS));
+  const leftWing = vector2Add(back, vector2Scale(side, -SHIP_RADIUS));
+  const rightWing = vector2Add(back, vector2Scale(side, SHIP_RADIUS));
+  drawTriangleLines(nose, leftWing, rightWing, RAYWHITE);
+  if (thrust) {
+    const flame = vector2Add(back, vector2Scale(forward, -SHIP_RADIUS));
+    // drawTriangle fills a triangle whose corners are in counterclockwise
+    // order on the screen.
+    drawTriangle(vector2Add(back, vector2Scale(side, -5)), flame, vector2Add(back, vector2Scale(side, 5)), ORANGE);
+  }
+}
+// #endregion ship
+
+// #region draw
+function drawGame(game: Game, thrust: boolean, time: float64): void {
+  clearBackground(BLACK);
+  for (const rock of game.rocks) {
+    drawPolyLines(rock.position, 7, rockRadius(rock.size), rock.rotation, GRAY);
+  }
+  for (const bullet of game.bullets) {
+    drawCircleV(bullet.position, 2, RAYWHITE);
+  }
+  if (!game.over()) {
+    drawShip(game.ship, thrust, time);
+  }
+  drawText(fmt.Sprintf("Score: %d", game.score), 10, 10, 20, RAYWHITE);
+  const status = fmt.Sprintf("Wave %d   Lives: %d", game.wave, game.lives);
+  drawText(status, SCREEN_WIDTH - measureText(status, 20) - 10, 10, 20, RAYWHITE);
+  if (game.over()) {
+    drawCentered("GAME OVER", 180, 40);
+    drawCentered("Press Enter to play again", 230, 20);
+  }
+}
+
+function drawCentered(text: string, y: int32, fontSize: int32): void {
+  drawText(text, (SCREEN_WIDTH - measureText(text, fontSize)) / 2, y, fontSize, RAYWHITE);
+}
+// #endregion draw
+
+// #region loop
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Asteroids")?;
+  setTargetFPS(60);
+  let game = newGame();
+  let time: float64 = 0;
+  while (!windowShouldClose()) {
+    if (game.over() && isKeyPressed(KeyboardKey.Enter)) {
+      game = newGame();
+    }
+    const left = isKeyDown(KeyboardKey.Left) || isKeyDown(KeyboardKey.A);
+    const right = isKeyDown(KeyboardKey.Right) || isKeyDown(KeyboardKey.D);
+    const thrust = isKeyDown(KeyboardKey.Up) || isKeyDown(KeyboardKey.W);
+    const fire = isKeyDown(KeyboardKey.Space);
+    const dt = getFrameTime();
+    time += float64(dt);
+    game.update(dt, left, right, thrust, fire);
+
+    beginDrawing();
+    drawGame(game, thrust, time);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}
