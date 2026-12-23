@@ -1,5 +1,5 @@
 {
-  "title": "Minesweeper",
+  "title": "Mine finder",
   "inputs": [
     ["wait", 700], ["move", 300, 200], ["wait", 300], ["click", 420, 270], ["wait", 1300],
     ["click", 300, 110, "right"], ["wait", 800], ["click", 540, 390, "right"], ["wait", 800],

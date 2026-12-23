@@ -1,4 +1,4 @@
-// Game state and rules of the Breakout example.
+// Game state and rules of the Brick breaker example.
 
 import { Rectangle, Vector2, checkCollisionCircleRec } from "../../raylib";
 import { vector2Add, vector2Normalize, vector2Scale } from "../../raymath";

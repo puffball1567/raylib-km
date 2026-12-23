@@ -1,4 +1,4 @@
-// Minesweeper: left-click a cell to open it, right-click to flag a mine.
+// Mine finder: left-click a cell to open it, right-click to flag a mine.
 // A number tells how many of the eight cells around it hide mines. Open every
 // safe cell to win. Click after the game ends to play again.
 
@@ -128,7 +128,7 @@ function drawBoard(board: Board): void {
 
 // #region loop
 function run(): Result<void> {
-  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Minesweeper")?;
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Mine finder")?;
   setTargetFPS(60);
   let board = newBoard();
   while (!windowShouldClose()) {

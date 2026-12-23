@@ -1,4 +1,4 @@
-// Game state and rules of the Asteroids example: a ship that turns and
+// Game state and rules of the Space rocks example: a ship that turns and
 // drifts, bullets, and rocks that break into smaller rocks.
 
 import { DEG2RAD, Vector2, getRandomValue } from "../../raylib";

@@ -67,8 +67,8 @@ functions of `raylib.h` and `rlgl.h`, and all of raymath and rcamera; see
 - [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
 - [Tutorial: Coin catcher](docs/tutorial.md)
-- [Demos](docs/demos/index.md): Pong, Snake, Breakout, a platformer,
-  Asteroids, Minesweeper and a 3D maze, each playable in the browser with an
+- [Demos](docs/demos/index.md): Pong, Snake, Brick breaker, a platformer,
+  Space rocks, Mine finder and a 3D maze, each playable in the browser with an
   explanation of its code
 - [Guide](docs/guide.md)
 - Platforms: [Linux](docs/platforms/linux.md), [macOS](docs/platforms/macos.md),

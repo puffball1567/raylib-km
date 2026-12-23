@@ -1,4 +1,4 @@
-// The board and rules of the Minesweeper example.
+// The board and rules of the Mine finder example.
 
 import { getRandomValue } from "../../raylib";
 

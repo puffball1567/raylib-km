@@ -1,4 +1,4 @@
-// Asteroids: turn with the Left and Right arrow keys or A and D, thrust with
+// Space rocks: turn with the Left and Right arrow keys or A and D, thrust with
 // Up or W, and shoot with Space. Break every rock to start the next wave.
 // Press Enter to play again.
 
@@ -83,7 +83,7 @@ function drawCentered(text: string, y: int32, fontSize: int32): void {
 
 // #region loop
 function run(): Result<void> {
-  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Asteroids")?;
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Space rocks")?;
   setTargetFPS(60);
   let game = newGame();
   let time: float64 = 0;

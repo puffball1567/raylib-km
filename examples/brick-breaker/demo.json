@@ -1,5 +1,5 @@
 {
-  "title": "Breakout",
+  "title": "Brick breaker",
   "inputs": [
     ["wait", 800], ["tap", " "], ["wait", 450],
     ["down", "ArrowRight"], ["wait", 470], ["up", "ArrowRight"], ["wait", 4500]

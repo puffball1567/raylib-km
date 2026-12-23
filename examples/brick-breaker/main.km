@@ -1,4 +1,4 @@
-// Breakout: move the paddle with the arrow keys or A and D, and launch the
+// Brick breaker: move the paddle with the arrow keys or A and D, and launch the
 // ball with Space. Clear every brick to win. Press Enter to play again.
 
 import {
@@ -84,7 +84,7 @@ function drawCentered(text: string, fontSize: int32): void {
 
 // #region loop
 function run(): Result<void> {
-  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Breakout")?;
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Brick breaker")?;
   setTargetFPS(60);
   let game = newGame();
   while (!windowShouldClose()) {
