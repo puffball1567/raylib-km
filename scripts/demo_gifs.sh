@@ -26,10 +26,13 @@ scripts/web_demos.sh docs/public/play
 for demo in "$@"; do
   node -e 'const demo = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.stdout.write(JSON.stringify(demo.inputs))' \
     "examples/$demo/demo.json" > "$work_dir/$demo.json"
+  # demo.json's gifFps sets the animation's frame rate, 20 by default; a
+  # lower rate keeps a long animation small.
+  fps=$(node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).gifFps ?? 20))' "examples/$demo/demo.json")
   node scripts/demo_record.mjs docs/public/play "$demo" "$work_dir/$demo.json" "$work_dir/$demo.webm"
   # Half size keeps the file small; the palette is built from the frames.
   ffmpeg -loglevel error -y -i "$work_dir/$demo.webm" \
-    -vf "fps=20,scale=400:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse=dither=none" \
+    -vf "fps=$fps,scale=400:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse=dither=none" \
     -loop 0 "docs/public/images/$demo.gif"
   echo "wrote docs/public/images/$demo.gif"
 done

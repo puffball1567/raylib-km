@@ -68,6 +68,13 @@ const demos: Demo[] = [
     link: "/demos/maze3d",
     image: "/images/maze3d.gif",
   },
+  {
+    title: "Farm",
+    kind: "RPG",
+    summary: "A tile sheet, an inventory, saving, a minimap, two players on a split screen",
+    link: "/demos/farm",
+    image: "/images/farm.gif",
+  },
 ];
 </script>
 

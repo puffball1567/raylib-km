@@ -1,0 +1,176 @@
+// The items of the Farm example, and the inventory that holds them.
+
+// #region crops
+export struct Crop {
+  public name: string;
+  public seedPrice: int;
+  public sellPrice: int;
+  // Seconds a watered crop takes to reach its next stage.
+  public growTime: float32;
+  // The crop's row in the tile sheet: its sprout, growing and ripe sprites,
+  // its harvested crop and its seed bag are at fixed places in the row.
+  public sheetRow: int;
+}
+
+export const CROPS: Crop[] = [
+  Crop { name: "Carrot", seedPrice: 2, sellPrice: 6, growTime: 3, sheetRow: 0 },
+  Crop { name: "Turnip", seedPrice: 3, sellPrice: 9, growTime: 4, sheetRow: 1 },
+  Crop { name: "Corn", seedPrice: 6, sellPrice: 16, growTime: 5, sheetRow: 2 },
+  Crop { name: "Tomato", seedPrice: 8, sellPrice: 22, growTime: 6, sheetRow: 3 },
+  Crop { name: "Cabbage", seedPrice: 12, sellPrice: 32, growTime: 7, sheetRow: 4 },
+  Crop { name: "Wheat", seedPrice: 1, sellPrice: 3, growTime: 2, sheetRow: 5 },
+];
+
+// A crop grows from stage 0, a sprout, to this stage.
+export const RIPE_STAGE: int = 2;
+const SHEET_COLUMNS: int = 12;
+
+export function cropSprite(crop: int, stage: int): int {
+  return CROPS[crop].sheetRow * SHEET_COLUMNS + 4 + stage;
+}
+// #endregion crops
+
+// #region items
+// An item is a number: 0 for none, a tool, or a crop's seeds or harvest.
+export const NO_ITEM: int = 0;
+export const HOE: int = 1;
+export const WATERING_CAN: int = 2;
+const FIRST_SEEDS: int = 10;
+const FIRST_HARVEST: int = 20;
+
+export function seedsOf(crop: int): int {
+  return FIRST_SEEDS + crop;
+}
+
+export function harvestOf(crop: int): int {
+  return FIRST_HARVEST + crop;
+}
+
+// The crop of a seed or harvest item, or -1 for another item.
+export function cropOf(item: int): int {
+  if (item >= FIRST_HARVEST && item < FIRST_HARVEST + len(CROPS)) {
+    return item - FIRST_HARVEST;
+  }
+  if (item >= FIRST_SEEDS && item < FIRST_SEEDS + len(CROPS)) {
+    return item - FIRST_SEEDS;
+  }
+  return -1;
+}
+
+export function isSeeds(item: int): boolean {
+  return item >= FIRST_SEEDS && item < FIRST_SEEDS + len(CROPS);
+}
+
+export function isHarvest(item: int): boolean {
+  return item >= FIRST_HARVEST && item < FIRST_HARVEST + len(CROPS);
+}
+
+export function itemName(item: int): string {
+  if (item == HOE) {
+    return "Hoe";
+  }
+  if (item == WATERING_CAN) {
+    return "Watering can";
+  }
+  if (isSeeds(item)) {
+    return CROPS[cropOf(item)].name + " seeds";
+  }
+  if (isHarvest(item)) {
+    return CROPS[cropOf(item)].name;
+  }
+  return "";
+}
+
+// The item's sprite in the tile sheet.
+export function itemSprite(item: int): int {
+  if (item == HOE) {
+    return 86;
+  }
+  if (item == WATERING_CAN) {
+    return 84;
+  }
+  if (isSeeds(item)) {
+    return CROPS[cropOf(item)].sheetRow * SHEET_COLUMNS + 9;
+  }
+  return CROPS[cropOf(item)].sheetRow * SHEET_COLUMNS + 8;
+}
+// #endregion items
+
+// #region inventory
+export const SLOTS: int = 16;
+// The first slots are the hotbar, shown at the bottom of the screen, whose
+// selected item is the one the player uses.
+export const HOTBAR_SLOTS: int = 8;
+// The most items of one kind that one slot holds.
+const STACK_SIZE: int = 99;
+
+export struct Slot {
+  public item: int;
+  public count: int;
+}
+
+export struct Inventory {
+  public slots: Slot[];
+  // The selected hotbar slot.
+  public selected: int;
+  // #endregion inventory
+
+  // #region add
+  // Adds items, first to the slots that hold the same item, then to empty
+  // slots. Tools are not stacked. Returns how many did not fit.
+  public pointer function add(item: int, count: int): int {
+    let left = count;
+    if (item != HOE && item != WATERING_CAN) {
+      for (let i = 0; i < len(this.slots) && left > 0; i++) {
+        if (this.slots[i].item == item) {
+          const moved = min(left, STACK_SIZE - this.slots[i].count);
+          this.slots[i].count += moved;
+          left -= moved;
+        }
+      }
+    }
+    for (let i = 0; i < len(this.slots) && left > 0; i++) {
+      if (this.slots[i].item == NO_ITEM) {
+        let moved = min(left, STACK_SIZE);
+        if (item == HOE || item == WATERING_CAN) {
+          moved = 1;
+        }
+        this.slots[i] = Slot { item: item, count: moved };
+        left -= moved;
+      }
+    }
+    return left;
+  }
+  // #endregion add
+
+  public function selectedItem(): int {
+    return this.slots[this.selected].item;
+  }
+
+  // Removes one of the selected item, as when a seed is planted.
+  public pointer function useSelected(): void {
+    this.slots[this.selected].count -= 1;
+    if (this.slots[this.selected].count <= 0) {
+      this.slots[this.selected] = Slot { item: NO_ITEM, count: 0 };
+    }
+  }
+
+  // Selects the next or previous hotbar slot, going around at the ends.
+  public pointer function cycle(step: int): void {
+    this.selected = (this.selected + step + HOTBAR_SLOTS) % HOTBAR_SLOTS;
+  }
+
+  public pointer function swap(a: int, b: int): void {
+    const slot = this.slots[a];
+    this.slots[a] = this.slots[b];
+    this.slots[b] = slot;
+  }
+}
+
+export function newInventory(): Inventory {
+  let slots: Slot[] = [];
+  for (let i = 0; i < SLOTS; i++) {
+    slots = append(slots, Slot { item: NO_ITEM, count: 0 });
+  }
+  return Inventory { slots: slots, selected: 0 };
+}

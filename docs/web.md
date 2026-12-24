@@ -122,9 +122,37 @@ To download a file from another address, pass an object of paths and URLs:
 `files: { "assets/player.png": "https://example.com/player.png" }`.
 
 The files are in memory. raylib's functions also write files there, such as
-`saveFileData`, but the page loses them when it is closed or reloaded.
-Kinmokusei and Go functions such as `os.ReadFile` do not see these files; use
-raylib's `loadFileData` and `loadFileText`.
+`saveFileData`, but the page loses them when it is closed or reloaded,
+unless they are listed in `saves`. Kinmokusei and Go functions such as
+`os.ReadFile` do not see these files; use raylib's `loadFileData` and
+`loadFileText`.
+
+### Saved files
+
+List the files that the program writes and reads again on its next start,
+such as a saved game or its settings, in `saves`:
+
+```js
+await run({
+  program: "./app.wasm",
+  canvas: document.querySelector("#canvas"),
+  createRaylib,
+  saves: ["save.txt"],
+});
+```
+
+The loader keeps them in the browser's local storage for the page. It puts
+each one back before the program starts, so `fileExists("save.txt")` and
+`loadFileText("save.txt")` find it as on the desktop, and it stores them
+again after each call to a raylib function that writes files, such as
+`saveFileText`. A file that the program renames away is removed from the
+storage.
+
+Local storage belongs to the page's site and holds a few megabytes. Pages of
+the same site share it, so the stored files are kept separately for each
+page path. A browser may clear the storage, as when its user clears the
+site's data, and in a private window it lasts until the window is closed.
+[Farm](demos/farm.md) saves its game this way.
 
 ### Serving the page
 

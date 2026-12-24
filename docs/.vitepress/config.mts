@@ -25,6 +25,7 @@ const sidebar = [
       { text: "Space rocks", link: "/demos/space-rocks" },
       { text: "Mine finder", link: "/demos/mine-finder" },
       { text: "3D maze", link: "/demos/maze3d" },
+      { text: "Farm", link: "/demos/farm" },
     ],
   },
   {

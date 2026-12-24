@@ -1,0 +1,153 @@
+// The map of the Farm example and the state of its soil: which tiles are
+// tilled and watered, and the crops growing on them.
+
+import { CROPS, RIPE_STAGE } from "./items";
+
+// #region map
+// The size of a tile, in the tile sheet and in the world, in pixels.
+export const TILE: int32 = 16;
+export const COLUMNS: int32 = 40;
+export const ROWS: int32 = 28;
+
+// One character for each tile:
+//   .  grass, where the player walks and can dig the soil
+//   ,  meadow: darker grass, the same as grass otherwise
+//   p  a dirt path, where nothing is planted
+//   w  water
+//   T  pine tree       t  small pine     o  bush       r  rock
+//   d  dead tree       f  sunflower      h  hay bale   H  hay bale, tied
+//   k  barrel          b  bucket of water
+//   q Q  a water trough, left and right   g G  a feeding trough
+//   B  barn            D  the barn's door, where the game is saved
+//   C  shipping crate, which buys crops
+//   1 to 6  seed bags, which sell the seeds of the crops in CROPS
+const MAP: string[] = [
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTtTTTTTTtTTTTTTTTTTTtTTTTTTTTTTtTTTTTTT",
+  "TT...BBB.............,,,,,,..wwww....tTT",
+  "TTt..BBB..f.f.f....,,,,,,,,.wwwwww....TT",
+  "TT...BBB............,,,,,,,.wwwwwwr...TT",
+  "T....BBB....123456..........wwwwww.....T",
+  "T..h.BBB...pppppppp........owwwwww.....T",
+  "T..HkBDBb......p.............www.......T",
+  "T.....p..C.....p.......................T",
+  "T..ppppppppppppppppppppppppppppppppp...T",
+  "T....................p.......,,......r.T",
+  "T....................p......,,,,,......T",
+  "T............,,,,,...p..qQ..gG..Hh.....T",
+  "T............,,,,,...p.................T",
+  "T...r.........,,,,...p.............o...T",
+  "T.........o..........p.b............o..T",
+  "T.................f..p.........d.......T",
+  "T.....,,..,,,,,......p.................T",
+  "T.,,,,,,,.,,,,,......p..........,,.....T",
+  "T.,,,,,,,,.......r...p.t.TT....,,,,,,..T",
+  "T.,,,,,,,,...........p...TTT.,,,,,,,d,,T",
+  "T,,,,,,,,,...........p..T.T.t,,,,,,,,,.T",
+  "T.,,,,,,,...ooo......p...T.T..,f,,,,,,.T",
+  "T..,,,,,,............p..t........,.....T",
+  "TT....,,........f....p...............tTT",
+  "TTt.....d............p...........r....TT",
+  "TTTtTTTTTTTTtTTTTTTTTTTTTTTtTTTTTTTTTTTT",
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+];
+
+// The character of a tile. Outside the map, every tile is a tree.
+export function tileAt(column: int32, row: int32): string {
+  if (column < 0 || row < 0 || column >= COLUMNS || row >= ROWS) {
+    return "T";
+  }
+  return MAP[row][column:column + 1];
+}
+
+// Grass, meadow and paths can be walked on; everything else blocks the way.
+export function solidAt(column: int32, row: int32): boolean {
+  const tile = tileAt(column, row);
+  return tile != "." && tile != "," && tile != "p";
+}
+
+// The soil can be dug on grass and meadow.
+export function tillableAt(column: int32, row: int32): boolean {
+  const tile = tileAt(column, row);
+  return tile == "." || tile == ",";
+}
+// #endregion map
+
+// #region plots
+// The soil of one grass tile.
+export struct Plot {
+  public tilled: boolean;
+  public watered: boolean;
+  // The index of the crop in CROPS, or -1 when nothing grows here.
+  public crop: int;
+  // 0 for a sprout, up to RIPE_STAGE, when the crop can be harvested.
+  public stage: int;
+  // Seconds the crop has grown at its stage.
+  public growth: float32;
+}
+
+export struct World {
+  // One plot for each tile, row by row.
+  public plots: Plot[];
+  // Counts the changes to the plots, so that the minimap is redrawn only
+  // after one.
+  public version: int;
+  // #endregion plots
+
+  public function plotIndex(column: int32, row: int32): int {
+    return int(row * COLUMNS + column);
+  }
+
+  public function plotAt(column: int32, row: int32): Plot {
+    return this.plots[this.plotIndex(column, row)];
+  }
+
+  public pointer function setPlot(column: int32, row: int32, plot: Plot): void {
+    this.plots[this.plotIndex(column, row)] = plot;
+    this.version += 1;
+  }
+
+  // #region growth
+  // Watered crops grow by one stage in each growing time of the crop, until
+  // they are ripe. The soil stays wet until the crop is harvested.
+  public pointer function update(dt: float32): void {
+    for (let i = 0; i < len(this.plots); i++) {
+      const plot = this.plots[i];
+      if (plot.crop < 0 || !plot.watered || plot.stage >= RIPE_STAGE) {
+        continue;
+      }
+      this.plots[i].growth += dt;
+      if (this.plots[i].growth >= CROPS[plot.crop].growTime) {
+        this.plots[i].stage += 1;
+        this.plots[i].growth = 0;
+        this.version += 1;
+      }
+    }
+  }
+  // #endregion growth
+}
+
+export function newWorld(): World {
+  let plots: Plot[] = [];
+  for (let i: int32 = 0; i < COLUMNS * ROWS; i++) {
+    plots = append(plots, Plot { tilled: false, watered: false, crop: -1, stage: 0, growth: 0 });
+  }
+  return World { plots: plots, version: 0 };
+}
+
+export struct Cell {
+  public column: int32;
+  public row: int32;
+}
+
+// The barn's top left tile.
+export function barnOrigin(): Cell {
+  for (let row: int32 = 0; row < ROWS; row++) {
+    for (let column: int32 = 0; column < COLUMNS; column++) {
+      if (tileAt(column, row) == "B") {
+        return Cell { column: column, row: row };
+      }
+    }
+  }
+  return Cell { column: 0, row: 0 };
+}

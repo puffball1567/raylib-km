@@ -6,8 +6,10 @@
 #
 # Usage: scripts/web_demos.sh <output-directory>
 #
-# demo.json gives the demo's title, and the inputs that scripts/demo_gifs.sh
-# plays to record its animation. The directory receives raylib, compiled once
+# demo.json gives the demo's title; the files it loads, such as images, which
+# are copied from the example's directory; the files it saves, which the page
+# keeps in the browser's local storage; and the inputs that
+# scripts/demo_gifs.sh plays to record its animation. The directory receives raylib, compiled once
 # for all demos, and a subdirectory for each demo with its page, its app.wasm
 # and the license notices of app.wasm. Needs keika, Go 1.24 or later as the go
 # command, and Emscripten's emcc; see docs/web.md.
@@ -30,11 +32,15 @@ cd "$project_dir"
 # tutorial's last step is copied alone.
 mkdir "$work_dir/coin-catcher-source"
 cp docs/snippets/coin-catcher/step-7.km "$work_dir/coin-catcher-source/main.km"
-printf 'coin-catcher\t%s\tCoin catcher\n' "$work_dir/coin-catcher-source/main.km" > "$work_dir/demos.tsv"
+printf 'coin-catcher\t%s\tCoin catcher\t[]\t[]\n' "$work_dir/coin-catcher-source/main.km" > "$work_dir/demos.tsv"
 for config in examples/*/demo.json; do
   dir=$(dirname "$config")
-  title=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).title)' "$config")
-  printf '%s\t%s\t%s\n' "$(basename "$dir")" "$dir/main.km" "$title" >> "$work_dir/demos.tsv"
+  # The title, and the files and saves options of the loader as JSON.
+  fields=$(node -e '
+    const demo = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    process.stdout.write([demo.title, JSON.stringify(demo.files ?? []), JSON.stringify(demo.saves ?? [])].join("\t"));
+  ' "$config")
+  printf '%s\t%s\t%s\n' "$(basename "$dir")" "$dir/main.km" "$fields" >> "$work_dir/demos.tsv"
 done
 
 # raylib is compiled while the programs are built, three at a time; each Go
@@ -44,7 +50,7 @@ raylib_pid=$!
 failed=
 running=0
 pids=
-while IFS="$(printf '\t')" read -r name source title; do
+while IFS="$(printf '\t')" read -r name source title files saves; do
   scripts/web_app.sh "$work_dir/$name" "$source" > "$work_dir/$name.log" 2>&1 &
   pids="$pids $name:$!"
   running=$((running + 1))
@@ -68,18 +74,26 @@ rm -f "$out/wasm_exec.js"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"
 chmod u+w "$out/wasm_exec.js"
 
-# page <name> <title>
+# page <name> <source> <title> <files> <saves>
 page() {
   rm -rf "${out:?}/$1"
   mkdir "$out/$1"
   cp "$work_dir/$1/app.wasm" "$out/$1/"
   cp -R "$work_dir/$1/app.wasm-licenses" "$out/$1/"
+  node -e '
+    for (const file of JSON.parse(process.argv[1])) {
+      process.stdout.write(file + "\n");
+    }
+  ' "$4" | while IFS= read -r file; do
+    mkdir -p "$out/$1/$(dirname "$file")"
+    cp "$(dirname "$2")/$file" "$out/$1/$file"
+  done
   cat > "$out/$1/index.html" <<EOF
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>$2 · raylib-km</title>
+<title>$3 · raylib-km</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   body { display: flex; align-items: center; justify-content: center; }
@@ -93,21 +107,22 @@ page() {
 import createRaylib from "../raylib-km.mjs";
 import { run } from "../loader.js";
 
-// The games use the arrow keys, Space and the right mouse button; keep them
-// from scrolling the page that shows the demo or opening its menu.
+// The games use the arrow keys, Space, Tab and the right mouse button; keep
+// them from scrolling the page that shows the demo, moving the focus or
+// opening the menu.
 addEventListener("keydown", (event) => {
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Tab"].includes(event.key)) {
     event.preventDefault();
   }
 });
 addEventListener("contextmenu", (event) => event.preventDefault());
 const canvas = document.querySelector("#canvas");
 canvas.focus();
-await run({ program: "./app.wasm", canvas, createRaylib });
+await run({ program: "./app.wasm", canvas, createRaylib, files: $4, saves: $5 });
 </script>
 </html>
 EOF
 }
-while IFS="$(printf '\t')" read -r name source title; do
-  page "$name" "$title"
+while IFS="$(printf '\t')" read -r name source title files saves; do
+  page "$name" "$source" "$title" "$files" "$saves"
 done < "$work_dir/demos.tsv"
