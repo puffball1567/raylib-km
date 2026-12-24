@@ -1,0 +1,245 @@
+// The menu between battles in the RPG example: items, spells, the status
+// of the heroes, resting at the inn, and saving.
+
+import { ITEMS, ONE_ALLY, Party, SPELLS, healing, spellHealing, useItem } from "./party";
+import { SLOTS, saveParty, slotUsed } from "./save";
+import go fmt from "fmt";
+
+// #region screens
+export const CAMP_MAIN: int = 0;
+export const CAMP_ITEMS: int = 1;
+export const CAMP_MAGIC: int = 2;
+export const CAMP_STATUS: int = 3;
+export const CAMP_SAVE: int = 4;
+
+export const CAMP_OPTIONS: string[] = ["Fight", "Items", "Magic", "Status", "Inn", "Save"];
+const FIGHT: int = 0;
+const INN: int = 4;
+export const INN_PRICE: int = 10;
+
+// The keys pressed in a frame.
+export struct Keys {
+  public up: boolean;
+  public down: boolean;
+  public left: boolean;
+  public right: boolean;
+  public confirm: boolean;
+  public cancel: boolean;
+}
+
+// The state of the menu. Each screen goes through steps, such as choosing
+// an item and then the hero to use it on; cancel goes back a step.
+export struct Camp {
+  public screen: int;
+  public step: int;
+  // The cursor of the main menu, of the list on a screen (items, spells,
+  // slots), and of the heroes.
+  public main: int;
+  public list: int;
+  public hero: int;
+  public target: int;
+  // A line shown at the bottom, such as what an item did.
+  public message: bstring;
+  // #endregion screens
+
+  // #region update
+  // Handles the keys, and returns true when the party sets out to fight.
+  public pointer function update(party: *Party, keys: Keys): boolean {
+    let step = 0;
+    if (keys.down || keys.right) {
+      step = 1;
+    } else if (keys.up || keys.left) {
+      step = -1;
+    }
+    if (step != 0 || keys.confirm) {
+      this.message = "";
+    }
+    switch (this.screen) {
+      case CAMP_MAIN:
+        this.main = wrap(this.main + step, len(CAMP_OPTIONS));
+        if (keys.confirm) {
+          return this.open(party);
+        }
+        break;
+      case CAMP_ITEMS:
+        this.updateItems(party, step, keys);
+        break;
+      case CAMP_MAGIC:
+        this.updateMagic(party, step, keys);
+        break;
+      case CAMP_STATUS:
+        this.hero = wrap(this.hero + step, len(party.heroes));
+        if (keys.cancel || keys.confirm) {
+          this.screen = CAMP_MAIN;
+        }
+        break;
+      case CAMP_SAVE:
+        this.updateSave(party, step, keys);
+        break;
+    }
+    return false;
+  }
+
+  pointer function open(party: *Party): boolean {
+    if (this.main == FIGHT) {
+      return true;
+    }
+    if (this.main == INN) {
+      if (party.gold < INN_PRICE) {
+        this.message = "Not enough gold for the inn.";
+        return false;
+      }
+      party.gold -= INN_PRICE;
+      for (let i = 0; i < len(party.heroes); i++) {
+        party.heroes[i].hp = party.heroes[i].maxHp;
+        party.heroes[i].mp = party.heroes[i].maxMp;
+      }
+      this.message = "The party rests at the inn. HP and MP are restored.";
+      return false;
+    }
+    this.screen = [CAMP_MAIN, CAMP_ITEMS, CAMP_MAGIC, CAMP_STATUS, CAMP_MAIN, CAMP_SAVE][this.main];
+    this.step = 0;
+    this.list = 0;
+    this.hero = 0;
+    this.target = 0;
+    return false;
+  }
+  // #endregion update
+
+  // #region items
+  // Items: choose an item, then the hero to use it on.
+  pointer function updateItems(party: *Party, step: int, keys: Keys): void {
+    if (this.step == 0) {
+      this.list = wrap(this.list + step, len(ITEMS));
+      if (keys.cancel) {
+        this.screen = CAMP_MAIN;
+      } else if (keys.confirm) {
+        if (party.items[this.list] > 0) {
+          this.step = 1;
+          this.target = 0;
+        } else {
+          this.message = "There are none left.";
+        }
+      }
+      return;
+    }
+    this.target = wrap(this.target + step, len(party.heroes));
+    if (keys.cancel) {
+      this.step = 0;
+    } else if (keys.confirm) {
+      this.message = useItem(party, this.list, this.target);
+      this.step = 0;
+    }
+  }
+  // #endregion items
+
+  // #region magic
+  // Magic: choose the caster, a spell, and the hero it heals. Only healing
+  // spells can be cast outside a battle.
+  pointer function updateMagic(party: *Party, step: int, keys: Keys): void {
+    if (this.step == 0) {
+      this.hero = wrap(this.hero + step, len(party.heroes));
+      if (keys.cancel) {
+        this.screen = CAMP_MAIN;
+      } else if (keys.confirm) {
+        if (len(party.heroes[this.hero].spells) == 0) {
+          this.message = fmt.Sprintf("%s knows no spells.", party.heroes[this.hero].name);
+        } else {
+          this.step = 1;
+          this.list = 0;
+        }
+      }
+      return;
+    }
+    const caster = party.heroes[this.hero];
+    const spell = caster.spells[wrap(this.list, len(caster.spells))];
+    if (this.step == 1) {
+      this.list = wrap(this.list + step, len(caster.spells));
+      if (keys.cancel) {
+        this.step = 0;
+      } else if (keys.confirm) {
+        if (!healing(spell)) {
+          this.message = SPELLS[spell].name + " can only be cast in a battle.";
+        } else if (caster.mp < SPELLS[spell].mp) {
+          this.message = "Not enough MP.";
+        } else if (SPELLS[spell].target == ONE_ALLY) {
+          this.step = 2;
+          this.target = 0;
+        } else {
+          this.cast(party, spell, -1);
+        }
+      }
+      return;
+    }
+    this.target = wrap(this.target + step, len(party.heroes));
+    if (keys.cancel) {
+      this.step = 1;
+    } else if (keys.confirm) {
+      this.cast(party, spell, this.target);
+    }
+  }
+
+  // Casts a healing spell on one hero, or on all for target -1.
+  pointer function cast(party: *Party, spell: int, target: int): void {
+    const amount = spellHealing(party.heroes[this.hero], spell);
+    party.heroes[this.hero].mp -= SPELLS[spell].mp;
+    let healed = 0;
+    for (let i = 0; i < len(party.heroes); i++) {
+      if ((target < 0 || i == target) && party.heroes[i].alive()) {
+        const gain = min(amount, party.heroes[i].maxHp - party.heroes[i].hp);
+        party.heroes[i].hp += gain;
+        healed += gain;
+      }
+    }
+    this.message = fmt.Sprintf("%s casts %s: %d HP restored.", party.heroes[this.hero].name, SPELLS[spell].name, healed);
+    this.step = 1;
+  }
+  // #endregion magic
+
+  // #region save
+  // Save: choose a slot; a used slot asks before it is overwritten.
+  pointer function updateSave(party: *Party, step: int, keys: Keys): void {
+    if (this.step == 0) {
+      this.list = wrap(this.list + step, SLOTS);
+      if (keys.cancel) {
+        this.screen = CAMP_MAIN;
+      } else if (keys.confirm) {
+        if (slotUsed(this.list)) {
+          this.step = 1;
+          this.target = 1;
+        } else {
+          this.save(party);
+        }
+      }
+      return;
+    }
+    // Asking: 0 is Yes, 1 is No.
+    this.target = wrap(this.target + step, 2);
+    if (keys.cancel || (keys.confirm && this.target == 1)) {
+      this.step = 0;
+    } else if (keys.confirm) {
+      this.save(party);
+      this.step = 0;
+    }
+  }
+
+  pointer function save(party: *Party): void {
+    if (saveParty(*party, this.list)) {
+      this.message = fmt.Sprintf("Saved in slot %d.", this.list + 1);
+    } else {
+      this.message = "The game could not be saved.";
+    }
+  }
+  // #endregion save
+}
+
+export function wrap(value: int, count: int): int {
+  if (count == 0) {
+    return 0;
+  }
+  return (value % count + count) % count;
+}
+
+export function newCamp(): Camp {
+  return Camp { screen: CAMP_MAIN, step: 0, main: 0, list: 0, hero: 0, target: 0, message: "" };
+}

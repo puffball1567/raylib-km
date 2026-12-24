@@ -75,6 +75,13 @@ const demos: Demo[] = [
     link: "/demos/farm",
     image: "/images/farm.gif",
   },
+  {
+    title: "RPG",
+    kind: "RPG",
+    summary: "Turn-based battles, menus in steps, messages, levels, saving in slots",
+    link: "/demos/rpg",
+    image: "/images/rpg.gif",
+  },
 ];
 </script>
 

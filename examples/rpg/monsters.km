@@ -1,0 +1,148 @@
+// The monsters of the RPG example, and their pictures, drawn as text.
+
+import { Color, Rectangle, drawRectangleRec, fade } from "../../raylib";
+import go strings from "strings";
+
+// #region art
+// Each picture is 16 rows of 16 characters, one character for each pixel:
+// "." is transparent, and the other characters are colors of PALETTE.
+const PALETTE_KEYS: string = "kgGdwpPyrRsebaA";
+const PALETTE: Color[] = [
+  Color { r: 40, g: 24, b: 32, a: 255 },
+  Color { r: 92, g: 190, b: 72, a: 255 },
+  Color { r: 170, g: 230, b: 120, a: 255 },
+  Color { r: 54, g: 130, b: 60, a: 255 },
+  Color { r: 250, g: 250, b: 250, a: 255 },
+  Color { r: 130, g: 70, b: 170, a: 255 },
+  Color { r: 190, g: 140, b: 220, a: 255 },
+  Color { r: 255, g: 220, b: 60, a: 255 },
+  Color { r: 210, g: 50, b: 50, a: 255 },
+  Color { r: 240, g: 120, b: 110, a: 255 },
+  Color { r: 240, g: 210, b: 170, a: 255 },
+  Color { r: 30, g: 20, b: 20, a: 255 },
+  Color { r: 140, g: 90, b: 50, a: 255 },
+  Color { r: 130, g: 130, b: 140, a: 255 },
+  Color { r: 190, g: 190, b: 200, a: 255 },
+];
+
+const SLIME: string[] = [
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  "................",
+  ".....kkkkkk.....",
+  "...kkGGGgggkk...",
+  "..kGGgggggggdk..",
+  ".kGgggggggggggk.",
+  ".kggwkgggggwkgk.",
+  ".kggkkgggggkkgk.",
+  ".kgggggggggggdk.",
+  ".kggggkkkkgggdk.",
+  "..kddgggggggddk.",
+  "...kkkkkkkkkkk..",
+];
+
+const BAT: string[] = [
+  "................",
+  "................",
+  "................",
+  "kk............kk",
+  "kPk....kk....kPk",
+  "kpPk..kppk..kPpk",
+  "kppPkkpppPkkPppk",
+  "kpppPpyppypPpppk",
+  ".kpppppppppppppk",
+  ".kppk.kprrpk.kpk",
+  "..kk..kppppk..kk",
+  ".......kwkwk....",
+  "........k.k.....",
+  "................",
+  "................",
+  "................",
+];
+
+const MUSHROOM: string[] = [
+  "................",
+  ".....kkkkkk.....",
+  "...kkRRrrrrkk...",
+  "..kRRwwrrrwwrk..",
+  ".kRRrwwrrrwwrrk.",
+  ".kRrrrrrrrrrrrk.",
+  "kRrrwwrrrrrrwwrk",
+  "krrrwwrrrrrrwwrk",
+  "kkkkkkkkkkkkkkkk",
+  "....ksssssssk...",
+  "....ksekssekk...",
+  "....kssssssk....",
+  "....ksskkssk....",
+  "....kssssssk....",
+  "...kbbbbbbbbk...",
+  "....kkkkkkkk....",
+];
+
+const GOLEM: string[] = [
+  "....kkkkkkkk....",
+  "...kAAAAAAAak...",
+  "..kAAaaaaaaaak..",
+  "..kAayyaaayyak..",
+  "..kAaaaaaaaaak..",
+  "..kaakkkkkkaak..",
+  "kkkaaaaaaaaaakkk",
+  "kAAkaaaaaaaaakak",
+  "kAakAAaaaaaakaak",
+  "kaakAaaaaaaakaak",
+  "kaakaaaakaaakaak",
+  ".kkkaaaakaaakkk.",
+  "...kaaakkaaak...",
+  "...kaaak.kaaak..",
+  "..kAaaak.kAaaak.",
+  "..kkkkk...kkkkk.",
+];
+
+// Draws a picture with its top left corner at x, y, each pixel a square of
+// scale screen pixels. alpha fades the picture, as when a monster is
+// defeated; flash draws it all white, as when it is hit.
+export function drawArt(art: string[], x: float32, y: float32, scale: float32, alpha: float32, flash: boolean): void {
+  for (const [row, line] of art) {
+    for (let column = 0; column < len(line); column++) {
+      const key = line[column:column + 1];
+      if (key == ".") {
+        continue;
+      }
+      let color = PALETTE[strings.Index(PALETTE_KEYS, key)];
+      if (flash) {
+        color = Color { r: 255, g: 255, b: 255, a: 255 };
+      }
+      const pixel = Rectangle { x: x + float32(column) * scale, y: y + float32(row) * scale, width: scale, height: scale };
+      drawRectangleRec(pixel, fade(color, alpha));
+    }
+  }
+}
+// #endregion art
+
+// #region monsters
+export struct Monster {
+  public name: string;
+  public hp: int;
+  public attack: int;
+  public defense: int;
+  public speed: int;
+  public exp: int;
+  public gold: int;
+  public art: string[];
+  // The size of a pixel of the picture on the screen.
+  public scale: float32;
+  // A boss cannot be run from.
+  public boss: boolean;
+}
+
+export const MONSTERS: Monster[] = [
+  Monster { name: "Slime", hp: 14, attack: 9, defense: 3, speed: 4, exp: 4, gold: 3, art: SLIME, scale: 6, boss: false },
+  Monster { name: "Bat", hp: 11, attack: 11, defense: 2, speed: 14, exp: 5, gold: 4, art: BAT, scale: 6, boss: false },
+  Monster { name: "Mushroom", hp: 22, attack: 13, defense: 6, speed: 6, exp: 8, gold: 7, art: MUSHROOM, scale: 6, boss: false },
+  Monster { name: "Stone golem", hp: 120, attack: 22, defense: 12, speed: 5, exp: 60, gold: 50, art: GOLEM, scale: 10, boss: true },
+];
+export const BOSS: int = 3;
+// #endregion monsters
