@@ -82,6 +82,13 @@ const demos: Demo[] = [
     link: "/demos/rpg",
     image: "/images/rpg.gif",
   },
+  {
+    title: "Quiz",
+    kind: "Quiz",
+    summary: "Questions from a text file, shuffling, a time limit, mouse and keys, a saved best score",
+    link: "/demos/quiz",
+    image: "/images/quiz.gif",
+  },
 ];
 </script>
 

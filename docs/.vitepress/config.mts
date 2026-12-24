@@ -27,6 +27,7 @@ const sidebar = [
       { text: "3D maze", link: "/demos/maze3d" },
       { text: "Farm", link: "/demos/farm" },
       { text: "RPG", link: "/demos/rpg" },
+      { text: "Quiz", link: "/demos/quiz" },
     ],
   },
   {
