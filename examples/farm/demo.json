@@ -4,15 +4,19 @@
   "saves": ["farm-save.txt"],
   "gifFps": 12,
   "inputs": [
-    ["wait", 800], ["tap", " "], ["wait", 500], ["down", "ArrowDown"], ["wait", 500], ["up", "ArrowDown"],
-    ["wait", 200], ["tap", "1"], ["tap", " "], ["tap", "3"], ["tap", " "], ["tap", "2"],
-    ["tap", " "], ["down", "ArrowRight"], ["wait", 350], ["up", "ArrowRight"], ["tap", "ArrowDown"], ["tap", "1"],
-    ["tap", " "], ["tap", "3"], ["tap", " "], ["tap", "2"], ["tap", " "], ["down", "ArrowRight"],
-    ["wait", 350], ["up", "ArrowRight"], ["tap", "ArrowDown"], ["tap", "1"], ["tap", " "], ["tap", "3"],
-    ["tap", " "], ["tap", "2"], ["tap", " "], ["wait", 6000], ["tap", " "], ["down", "ArrowLeft"],
-    ["wait", 350], ["up", "ArrowLeft"], ["tap", "ArrowDown"], ["tap", " "], ["down", "ArrowLeft"], ["wait", 350],
-    ["up", "ArrowLeft"], ["tap", "ArrowDown"], ["tap", " "], ["wait", 300], ["down", "ArrowUp"], ["wait", 400],
-    ["up", "ArrowUp"], ["down", "ArrowRight"], ["wait", 850], ["up", "ArrowRight"], ["tap", "ArrowUp"], ["tap", "4"],
-    ["wait", 200], ["tap", " "], ["wait", 1500]
+    ["wait", 800], ["tap", " "], ["wait", 200], ["wait", 500], ["down", "ArrowDown"], ["wait", 400],
+    ["up", "ArrowDown"], ["wait", 200], ["wait", 200], ["tap", "1"], ["tap", " "], ["wait", 200],
+    ["tap", "3"], ["tap", " "], ["wait", 200], ["tap", "2"], ["tap", " "], ["wait", 200],
+    ["down", "ArrowRight"], ["wait", 350], ["up", "ArrowRight"], ["wait", 200], ["tap", "ArrowDown"], ["wait", 200],
+    ["tap", "1"], ["tap", " "], ["wait", 200], ["tap", "3"], ["tap", " "], ["wait", 200],
+    ["tap", "2"], ["tap", " "], ["wait", 200], ["down", "ArrowRight"], ["wait", 350], ["up", "ArrowRight"],
+    ["wait", 200], ["tap", "ArrowDown"], ["wait", 200], ["tap", "1"], ["tap", " "], ["wait", 200],
+    ["tap", "3"], ["tap", " "], ["wait", 200], ["tap", "2"], ["tap", " "], ["wait", 200],
+    ["wait", 6000], ["tap", " "], ["wait", 200], ["down", "ArrowLeft"], ["wait", 350], ["up", "ArrowLeft"],
+    ["wait", 200], ["tap", "ArrowDown"], ["wait", 200], ["tap", " "], ["wait", 200], ["down", "ArrowLeft"],
+    ["wait", 350], ["up", "ArrowLeft"], ["wait", 200], ["tap", "ArrowDown"], ["wait", 200], ["tap", " "],
+    ["wait", 200], ["wait", 300], ["down", "ArrowUp"], ["wait", 400], ["up", "ArrowUp"], ["wait", 200],
+    ["down", "ArrowRight"], ["wait", 850], ["up", "ArrowRight"], ["wait", 200], ["tap", "ArrowUp"], ["wait", 200],
+    ["tap", "4"], ["wait", 200], ["tap", " "], ["wait", 200], ["wait", 1500]
   ]
 }

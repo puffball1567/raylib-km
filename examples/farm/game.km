@@ -67,25 +67,25 @@ export struct Player {
   }
 
   // #region target
-  // The tile in front of the player, which the player works on.
+  // The tile next to the player's, in the direction the player faces,
+  // which the player works on.
   public function target(): Cell {
-    let x = this.position.x;
-    let y = this.position.y - FEET_HEIGHT / 2;
+    let cell = cellAt(this.position.x, this.position.y - FEET_HEIGHT / 2);
     switch (this.facing) {
       case Facing.Up:
-        y -= float32(TILE) * 0.75;
+        cell.row -= 1;
         break;
       case Facing.Down:
-        y += float32(TILE) * 0.75;
+        cell.row += 1;
         break;
       case Facing.Left:
-        x -= float32(TILE) * 0.75;
+        cell.column -= 1;
         break;
       case Facing.Right:
-        x += float32(TILE) * 0.75;
+        cell.column += 1;
         break;
     }
-    return cellAt(x, y);
+    return cell;
   }
   // #endregion target
 }
