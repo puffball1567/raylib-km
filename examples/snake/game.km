@@ -138,11 +138,14 @@ function occupies(cells: Cell[], cell: Cell): boolean {
 
 // A random cell that the snake does not occupy.
 function freeCell(body: Cell[]): Cell {
-  for (;;) {
-    const cell = Cell { x: getRandomValue(0, COLUMNS - 1), y: getRandomValue(0, ROWS - 1) };
-    if (!occupies(body, cell)) {
-      return cell;
-    }
+  let cell = randomCell();
+  while (occupies(body, cell)) {
+    cell = randomCell();
   }
+  return cell;
+}
+
+function randomCell(): Cell {
+  return Cell { x: getRandomValue(0, COLUMNS - 1), y: getRandomValue(0, ROWS - 1) };
 }
 // #endregion cells
