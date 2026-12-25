@@ -1,0 +1,250 @@
+// The questions and rules of the Quiz example: reading the questions from a
+// text file, shuffling them, timing each question, and scoring.
+
+import { fileExists, getRandomValue, loadFileText, saveFileText } from "../../raylib";
+import go errors from "errors";
+import go strconv from "strconv";
+import go strings from "strings";
+
+// #region questions
+export struct Question {
+  public text: bstring;
+  // The answers in the order shown; answer is the index of the right one.
+  public answers: bstring[];
+  public answer: int;
+}
+
+// Reads the questions: each is a line of text and four answers, the right
+// answer first, and a blank line ends it. Lines starting with # are
+// comments.
+export function loadQuestions(path: bstring): Result<Question[]> {
+  const text = loadFileText(path)?;
+  let questions: Question[] = [];
+  let lines: bstring[] = [];
+  for (const raw of strings.Split(text + "\n\n", "\n")) {
+    const line = strings.TrimSpace(raw);
+    if (strings.HasPrefix(line, "#")) {
+      continue;
+    }
+    if (line != "") {
+      lines = append(lines, line);
+      continue;
+    }
+    if (len(lines) == 0) {
+      continue;
+    }
+    if (len(lines) != 5) {
+      return fail(errors.New("a question needs its text and four answers: " + lines[0]));
+    }
+    questions = append(questions, Question { text: lines[0], answers: lines[1:], answer: 0 });
+    lines = [];
+  }
+  if (len(questions) < ROUND_LENGTH) {
+    return fail(errors.New(path + " has fewer questions than a round"));
+  }
+  return ok(questions);
+}
+// #endregion questions
+
+// #region shuffle
+// The Fisher-Yates shuffle: each place in turn gets a random one of the
+// items not yet placed, so every order is as likely.
+function shuffle(count: int): int[] {
+  let order: int[] = [];
+  for (let i = 0; i < count; i++) {
+    order = append(order, i);
+  }
+  for (let i = count - 1; i > 0; i--) {
+    const j = int(getRandomValue(0, int32(i)));
+    const swap = order[i];
+    order[i] = order[j];
+    order[j] = swap;
+  }
+  return order;
+}
+
+// A round: some of the questions in a random order, each with its answers
+// in a random order.
+function newRound(all: Question[]): Question[] {
+  let round: Question[] = [];
+  for (const index of shuffle(len(all))[:ROUND_LENGTH]) {
+    const question = all[index];
+    let answers: bstring[] = [];
+    let answer = 0;
+    for (const [place, source] of shuffle(len(question.answers))) {
+      answers = append(answers, question.answers[source]);
+      // The right answer was first in the file.
+      if (source == 0) {
+        answer = place;
+      }
+    }
+    round = append(round, Question { text: question.text, answers: answers, answer: answer });
+  }
+  return round;
+}
+// #endregion shuffle
+
+// #region rules
+export const ROUND_LENGTH: int = 10;
+// Seconds to answer each question.
+export const TIME_LIMIT: float32 = 10;
+// Seconds the right answer is shown before the next question.
+export const REVEAL_TIME: float32 = 1.6;
+
+export const STATE_TITLE: int = 0;
+export const STATE_ASKING: int = 1;
+export const STATE_REVEAL: int = 2;
+export const STATE_RESULTS: int = 3;
+
+export struct Quiz {
+  all: Question[];
+  public round: Question[];
+  public state: int;
+  // The question being asked, from 0.
+  public number: int;
+  // Seconds left to answer, or of showing the answer.
+  public timeLeft: float32;
+  // The answer chosen, or -1 when the time ran out.
+  public chosen: int;
+  public score: int;
+  // The points of the last answer.
+  public points: int;
+  public correct: int;
+  public streak: int;
+  public bestStreak: int;
+  public best: int;
+  public newBest: boolean;
+  // #endregion rules
+
+  public function question(): Question {
+    return this.round[this.number];
+  }
+
+  // #region update
+  // Advances the quiz by dt seconds. choice is an answer chosen in this
+  // frame, or -1; next is the key or click that starts the quiz and goes
+  // on after an answer is shown.
+  public pointer function update(dt: float32, choice: int, next: boolean): void {
+    switch (this.state) {
+      case STATE_TITLE:
+      case STATE_RESULTS:
+        if (next) {
+          this.start();
+        }
+        break;
+      case STATE_ASKING:
+        this.timeLeft -= dt;
+        if (choice >= 0) {
+          this.answer(choice);
+        } else if (this.timeLeft <= 0) {
+          this.answer(-1);
+        }
+        break;
+      case STATE_REVEAL:
+        this.timeLeft -= dt;
+        if (this.timeLeft <= 0 || next) {
+          this.nextQuestion();
+        }
+        break;
+    }
+  }
+  // #endregion update
+
+  pointer function start(): void {
+    this.round = newRound(this.all);
+    this.number = 0;
+    this.score = 0;
+    this.correct = 0;
+    this.streak = 0;
+    this.bestStreak = 0;
+    this.newBest = false;
+    this.ask();
+  }
+
+  pointer function ask(): void {
+    this.state = STATE_ASKING;
+    this.timeLeft = TIME_LIMIT;
+    this.chosen = -1;
+    this.points = 0;
+  }
+
+  // #region score
+  // A right answer scores 100 points, up to 100 more for answering fast,
+  // and 20 more for each right answer before it in a row.
+  pointer function answer(choice: int): void {
+    this.chosen = choice;
+    if (choice == this.question().answer) {
+      this.points = 100 + int(this.timeLeft / TIME_LIMIT * 100) + 20 * this.streak;
+      this.score += this.points;
+      this.correct += 1;
+      this.streak += 1;
+      this.bestStreak = max(this.bestStreak, this.streak);
+    } else {
+      this.streak = 0;
+    }
+    this.state = STATE_REVEAL;
+    this.timeLeft = REVEAL_TIME;
+  }
+  // #endregion score
+
+  pointer function nextQuestion(): void {
+    this.number += 1;
+    if (this.number < len(this.round)) {
+      this.ask();
+      return;
+    }
+    this.state = STATE_RESULTS;
+    if (this.score > this.best) {
+      this.best = this.score;
+      this.newBest = true;
+      saveBest(this.best);
+    }
+  }
+
+  // #region rank
+  public function rank(): bstring {
+    if (this.correct >= 9) {
+      return "S";
+    }
+    if (this.correct >= 7) {
+      return "A";
+    }
+    if (this.correct >= 5) {
+      return "B";
+    }
+    return "C";
+  }
+  // #endregion rank
+}
+
+// #region best
+// The best score is kept in a file; in a browser, the page keeps it in its
+// local storage.
+const BEST_FILE: bstring = "quiz-best.txt";
+
+function loadBest(): int {
+  if (!fileExists(BEST_FILE)) {
+    return 0;
+  }
+  const [text, err] = loadFileText(BEST_FILE);
+  if (err != nil) {
+    return 0;
+  }
+  const [best, parseErr] = strconv.Atoi(strings.TrimSpace(text));
+  if (parseErr != nil) {
+    return 0;
+  }
+  return best;
+}
+
+function saveBest(best: int): void {
+  saveFileText(BEST_FILE, strconv.Itoa(best) + "\n");
+}
+// #endregion best
+
+export function newQuiz(questions: Question[]): Quiz {
+  return Quiz {
+    all: questions, round: [], state: STATE_TITLE, number: 0, timeLeft: 0, chosen: -1,
+    score: 0, points: 0, correct: 0, streak: 0, bestStreak: 0, best: loadBest(), newBest: false,
+  };
+}

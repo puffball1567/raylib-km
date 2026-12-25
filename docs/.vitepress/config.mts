@@ -14,11 +14,35 @@ const sidebar = [
     ],
   },
   {
-    text: "Guide",
+    text: "Demos",
     items: [
-      { text: "Using raylib from Kinmokusei", link: "/guide" },
-      { text: "Web", link: "/web" },
+      { text: "All demos", link: "/demos/" },
+      { text: "Pong", link: "/demos/pong" },
+      { text: "Coin catcher", link: "/tutorial" },
+      { text: "Snake", link: "/demos/snake" },
+      { text: "Brick breaker", link: "/demos/brick-breaker" },
+      { text: "Platformer", link: "/demos/platformer" },
+      { text: "Space rocks", link: "/demos/space-rocks" },
+      { text: "Mine finder", link: "/demos/mine-finder" },
+      { text: "3D maze", link: "/demos/maze3d" },
+      { text: "Farm", link: "/demos/farm" },
+      { text: "RPG", link: "/demos/rpg" },
+      { text: "Quiz", link: "/demos/quiz" },
     ],
+  },
+  {
+    text: "Platforms",
+    items: [
+      { text: "Linux", link: "/platforms/linux" },
+      { text: "macOS", link: "/platforms/macos" },
+      { text: "Windows", link: "/platforms/windows" },
+      { text: "Web", link: "/web" },
+      { text: "Publishing a game", link: "/publishing" },
+    ],
+  },
+  {
+    text: "Guide",
+    items: [{ text: "Using raylib from Kinmokusei", link: "/guide" }],
   },
   {
     text: "Reference",
@@ -62,10 +86,11 @@ export default defineConfig({
     nav: [
       { text: "Getting started", link: "/getting-started" },
       { text: "Tutorial", link: "/tutorial" },
+      { text: "Demos", link: "/demos/" },
       { text: "Guide", link: "/guide" },
       { text: "API", link: "/api/" },
       {
-        text: "v0.4.0",
+        text: "v0.4.1",
         items: [
           { text: "Release notes", link: `${repository}/releases` },
           { text: "Kinmokusei", link: "https://puffball1567.github.io/kinmokusei/" },

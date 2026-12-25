@@ -1,0 +1,262 @@
+// Game state and rules of the Space rocks example: a ship that turns and
+// drifts, bullets, and rocks that break into smaller rocks.
+
+import { DEG2RAD, Vector2, getRandomValue } from "../../raylib";
+import { vector2Add, vector2Distance, vector2Rotate, vector2Scale, wrap } from "../../raymath";
+import go math from "math";
+
+// #region settings
+export const SCREEN_WIDTH: int32 = 800;
+export const SCREEN_HEIGHT: int32 = 450;
+export const SHIP_RADIUS: float32 = 12;
+// Degrees per second.
+const TURN_SPEED: float32 = 220;
+// Pixels per second, per second.
+const THRUST: float32 = 320;
+// The share of its speed the ship keeps after one second without thrust.
+const DRAG: float32 = 0.45;
+const BULLET_SPEED: float32 = 520;
+const BULLET_LIFETIME: float32 = 0.9;
+const FIRE_INTERVAL: float32 = 0.18;
+// Seconds without collisions after the ship appears.
+const SAFE_TIME: float32 = 2;
+const START_LIVES = 3;
+// #endregion settings
+
+// #region types
+export struct Ship {
+  public position: Vector2;
+  public velocity: Vector2;
+  // The direction the ship faces, in degrees; 0 is up.
+  public angle: float32;
+  // Seconds left without collisions.
+  public safe: float32;
+}
+
+export struct Bullet {
+  public position: Vector2;
+  public velocity: Vector2;
+  public age: float32;
+}
+
+export struct Rock {
+  public position: Vector2;
+  public velocity: Vector2;
+  // 3 for the largest rocks, then 2 and 1.
+  public size: int;
+  // Each rock turns as it drifts.
+  public rotation: float32;
+}
+
+export function rockRadius(size: int): float32 {
+  return float32(size) * 14;
+}
+// #endregion types
+
+export struct Game {
+  public ship: Ship;
+  public bullets: Bullet[];
+  public rocks: Rock[];
+  public score: int;
+  public lives: int;
+  public wave: int;
+  fireTimer: float32;
+
+  // #region update
+  // Advances the game by dt seconds. left and right turn the ship, thrust
+  // pushes it forward, and fire shoots.
+  public pointer function update(dt: float32, left: boolean, right: boolean, thrust: boolean, fire: boolean): void {
+    if (this.over()) {
+      return;
+    }
+    this.steer(dt, left, right, thrust);
+    this.fireTimer -= dt;
+    if (fire && this.fireTimer <= 0) {
+      this.shoot();
+      this.fireTimer = FIRE_INTERVAL;
+    }
+    this.moveBullets(dt);
+    for (let i = 0; i < len(this.rocks); i++) {
+      this.rocks[i].position = wrapAround(vector2Add(this.rocks[i].position, vector2Scale(this.rocks[i].velocity, dt)));
+      this.rocks[i].rotation += float32(40 / this.rocks[i].size) * dt;
+    }
+    this.hitRocks();
+    this.crash();
+    if (len(this.rocks) == 0) {
+      this.wave += 1;
+      this.rocks = newWave(this.wave, this.ship.position);
+    }
+  }
+  // #endregion update
+
+  // #region ship
+  pointer function steer(dt: float32, left: boolean, right: boolean, thrust: boolean): void {
+    if (left) {
+      this.ship.angle -= TURN_SPEED * dt;
+    }
+    if (right) {
+      this.ship.angle += TURN_SPEED * dt;
+    }
+    if (thrust) {
+      const push = vector2Scale(facing(this.ship.angle), THRUST * dt);
+      this.ship.velocity = vector2Add(this.ship.velocity, push);
+    }
+    // Without thrust the ship slows down gradually.
+    this.ship.velocity = vector2Scale(this.ship.velocity, pow(DRAG, dt));
+    this.ship.position = wrapAround(vector2Add(this.ship.position, vector2Scale(this.ship.velocity, dt)));
+    this.ship.safe = max(this.ship.safe - dt, 0);
+  }
+  // #endregion ship
+
+  // #region bullets
+  pointer function shoot(): void {
+    const direction = facing(this.ship.angle);
+    this.bullets = append(this.bullets, Bullet {
+      position: vector2Add(this.ship.position, vector2Scale(direction, SHIP_RADIUS)),
+      velocity: vector2Add(this.ship.velocity, vector2Scale(direction, BULLET_SPEED)),
+      age: 0,
+    });
+  }
+
+  pointer function moveBullets(dt: float32): void {
+    let flying: Bullet[] = [];
+    for (const bullet of this.bullets) {
+      let moved = bullet;
+      moved.position = wrapAround(vector2Add(moved.position, vector2Scale(moved.velocity, dt)));
+      moved.age += dt;
+      if (moved.age < BULLET_LIFETIME) {
+        flying = append(flying, moved);
+      }
+    }
+    this.bullets = flying;
+  }
+  // #endregion bullets
+
+  // #region rocks
+  // A rock hit by a bullet breaks into two smaller rocks that fly apart; the
+  // smallest rocks disappear.
+  pointer function hitRocks(): void {
+    let rocks: Rock[] = [];
+    let bullets = this.bullets;
+    for (const rock of this.rocks) {
+      const hit = firstHit(bullets, rock);
+      if (hit < 0) {
+        rocks = append(rocks, rock);
+        continue;
+      }
+      bullets = append(bullets[:hit], bullets[hit + 1:]...);
+      this.score += (4 - rock.size) * 20;
+      if (rock.size > 1) {
+        for (const turn of [-40, 40]) {
+          rocks = append(rocks, Rock {
+            position: rock.position,
+            velocity: vector2Scale(vector2Rotate(rock.velocity, float32(turn) * DEG2RAD), 1.4),
+            size: rock.size - 1,
+            rotation: rock.rotation,
+          });
+        }
+      }
+    }
+    this.rocks = rocks;
+    this.bullets = bullets;
+  }
+  // #endregion rocks
+
+  // #region crash
+  // A rock that touches the ship costs a life. The ship comes back in the
+  // center and cannot be hit for a moment.
+  pointer function crash(): void {
+    if (this.ship.safe > 0) {
+      return;
+    }
+    for (const rock of this.rocks) {
+      if (vector2Distance(rock.position, this.ship.position) < rockRadius(rock.size) + SHIP_RADIUS * 0.7) {
+        this.lives -= 1;
+        this.ship = newShip();
+        return;
+      }
+    }
+  }
+  // #endregion crash
+
+  public function over(): boolean {
+    return this.lives <= 0;
+  }
+}
+
+// #region helpers
+// The unit vector pointing the way the ship faces.
+export function facing(angle: float32): Vector2 {
+  return vector2Rotate(Vector2 { x: 0, y: -1 }, angle * DEG2RAD);
+}
+
+// Objects that leave the screen on one side come back on the other.
+function wrapAround(position: Vector2): Vector2 {
+  return Vector2 {
+    x: wrap(position.x, 0, float32(SCREEN_WIDTH)),
+    y: wrap(position.y, 0, float32(SCREEN_HEIGHT)),
+  };
+}
+
+// The index of the first bullet inside rock, or -1.
+function firstHit(bullets: Bullet[], rock: Rock): int {
+  for (const [index, bullet] of bullets) {
+    if (vector2Distance(bullet.position, rock.position) < rockRadius(rock.size)) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function pow(base: float32, exponent: float32): float32 {
+  return float32(math.Pow(float64(base), float64(exponent)));
+}
+// #endregion helpers
+
+// #region waves
+function newShip(): Ship {
+  return Ship {
+    position: Vector2 { x: float32(SCREEN_WIDTH) / 2, y: float32(SCREEN_HEIGHT) / 2 },
+    velocity: Vector2 { x: 0, y: 0 },
+    angle: 0,
+    safe: SAFE_TIME,
+  };
+}
+
+// Large rocks for a wave: one more in each wave, starting away from the ship
+// and drifting in random directions.
+function newWave(wave: int, ship: Vector2): Rock[] {
+  let rocks: Rock[] = [];
+  for (let i = 0; i < wave + 2; i++) {
+    let position = ship;
+    while (vector2Distance(position, ship) < 200) {
+      position = Vector2 {
+        x: float32(getRandomValue(0, SCREEN_WIDTH)),
+        y: float32(getRandomValue(0, SCREEN_HEIGHT)),
+      };
+    }
+    const speed = float32(getRandomValue(40, 90));
+    const angle = float32(getRandomValue(0, 359));
+    rocks = append(rocks, Rock {
+      position: position,
+      velocity: vector2Scale(facing(angle), speed),
+      size: 3,
+      rotation: angle,
+    });
+  }
+  return rocks;
+}
+
+export function newGame(): Game {
+  const ship = newShip();
+  return Game {
+    ship: ship,
+    bullets: [],
+    rocks: newWave(1, ship.position),
+    score: 0,
+    lives: START_LIVES,
+    wave: 1,
+    fireTimer: 0,
+  };
+}
+// #endregion waves

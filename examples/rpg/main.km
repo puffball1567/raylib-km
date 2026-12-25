@@ -1,0 +1,654 @@
+// RPG: a party of three fights monsters in turn-based battles, and rests,
+// uses items and spells, and saves between them. Arrow keys or WASD move the
+// cursor, Space, Enter or Z confirms, and X or Backspace goes back.
+//
+// The pictures are drawn by the program; see monsters.km.
+
+import {
+  BLACK,
+  Color,
+  GRAY,
+  KeyboardKey,
+  LIGHTGRAY,
+  Rectangle,
+  Vector2,
+  WHITE,
+  YELLOW,
+  beginDrawing,
+  clearBackground,
+  closeWindow,
+  colorLerp,
+  drawCircleV,
+  drawLineEx,
+  drawRectangle,
+  drawRectangleRec,
+  drawRectangleRounded,
+  drawRectangleRoundedLinesEx,
+  drawText,
+  drawTriangle,
+  endDrawing,
+  fade,
+  getFrameTime,
+  getTime,
+  initWindow,
+  isKeyPressed,
+  measureText,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import {
+  ANIMATION_FLAME,
+  ANIMATION_MEND,
+  ANIMATION_THUNDER,
+  Battle,
+  COMMANDS,
+  ITEM,
+  MAGIC,
+  PHASE_COMMAND,
+  PHASE_LOST,
+  Who,
+  newBattle,
+} from "./battle";
+import { CAMP_ITEMS, CAMP_MAGIC, CAMP_MAIN, CAMP_OPTIONS, CAMP_SAVE, CAMP_STATUS, Camp, INN_PRICE, Keys, newCamp, wrap } from "./camp";
+import { MONSTERS, drawArt } from "./monsters";
+import { Hero, ITEMS, ONE_ALLY, Party, SPELLS, expForLevel, healing, newParty } from "./party";
+import { SLOTS, loadParty, slotSummary, slotUsed } from "./save";
+import go fmt from "fmt";
+import go math from "math";
+import go os from "os";
+
+// #region settings
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 450;
+const TEXT_SIZE: int32 = 20;
+const LINE_HEIGHT: float32 = 26;
+const RED = Color { r: 240, g: 80, b: 80, a: 255 };
+const GREEN = Color { r: 120, g: 230, b: 120, a: 255 };
+// #endregion settings
+
+// #region windows
+// A window: black, with a white rounded border.
+function drawWindow(box: Rectangle, border: Color): void {
+  drawRectangleRounded(box, 0.12, 8, fade(BLACK, 0.92));
+  drawRectangleRoundedLinesEx(box, 0.12, 8, 3, border);
+}
+
+// The cursor, a triangle pointing right, blinking while its menu is the
+// one the keys move.
+function drawCursor(x: float32, y: float32, active: boolean): void {
+  if (active && math.Mod(getTime(), 0.6) > 0.4) {
+    return;
+  }
+  drawTriangle(Vector2 { x: x, y: y + 2 }, Vector2 { x: x, y: y + 16 }, Vector2 { x: x + 10, y: y + 9 }, WHITE);
+}
+
+// A list of lines in a window, with the cursor at one of them. A line can
+// be grayed out, as for a spell without enough MP.
+function drawList(box: Rectangle, lines: bstring[], grayed: boolean[], cursor: int, active: boolean): void {
+  drawWindow(box, WHITE);
+  for (const [i, line] of lines) {
+    const y = box.y + 16 + float32(i) * LINE_HEIGHT;
+    let color = WHITE;
+    if (i < len(grayed) && grayed[i]) {
+      color = GRAY;
+    }
+    drawText(line, int32(box.x) + 36, int32(y), TEXT_SIZE, color);
+    if (i == cursor) {
+      drawCursor(box.x + 16, y, active);
+    }
+  }
+}
+
+function listHeight(lines: int): float32 {
+  return float32(lines) * LINE_HEIGHT + 24;
+}
+
+function textIn(box: Rectangle, text: bstring, line: int, color: Color): void {
+  drawText(text, int32(box.x) + 18, int32(box.y + 16 + float32(line) * LINE_HEIGHT), TEXT_SIZE, color);
+}
+// #endregion windows
+
+// #region backdrop
+// The backdrop: bands of color that wave up and down over time, between
+// two colors of a palette.
+const PALETTES: Color[] = [
+  Color { r: 20, g: 10, b: 60, a: 255 }, Color { r: 110, g: 40, b: 140, a: 255 },
+  Color { r: 6, g: 40, b: 60, a: 255 }, Color { r: 30, g: 130, b: 140, a: 255 },
+  Color { r: 50, g: 8, b: 16, a: 255 }, Color { r: 160, g: 60, b: 40, a: 255 },
+];
+
+function drawBackdrop(palette: int): void {
+  const time = getTime();
+  const band: int32 = 6;
+  for (let y: int32 = 0; y < SCREEN_HEIGHT; y += band) {
+    const wave = math.Sin(float64(y) * 0.035 + time * 1.4) * 0.5 + math.Sin(float64(y) * 0.012 - time * 0.6) * 0.5;
+    const amount = float32(wave * 0.5 + 0.5);
+    drawRectangle(0, y, SCREEN_WIDTH, band, colorLerp(PALETTES[palette * 2], PALETTES[palette * 2 + 1], amount));
+  }
+}
+// #endregion backdrop
+
+// #region party-windows
+// The heroes' windows at the top: name, level, HP and MP. In a battle they
+// show the numbers the messages have reached, shownHp and shownMp.
+function drawHeroWindow(hero: Hero, index: int, hp: int, mp: int, border: Color, offset: Vector2): void {
+  const box = Rectangle { x: 20 + float32(index) * 260 + offset.x, y: 12 + offset.y, width: 240, height: 92 };
+  drawWindow(box, border);
+  let color = WHITE;
+  if (hp == 0) {
+    color = RED;
+  } else if (hp * 4 <= hero.maxHp) {
+    color = YELLOW;
+  }
+  textIn(box, fmt.Sprintf("%s   Lv %d", hero.name, hero.level), 0, color);
+  drawText(fmt.Sprintf("HP %d/%d", hp, hero.maxHp), int32(box.x) + 18, int32(box.y) + 40, TEXT_SIZE, color);
+  drawText(fmt.Sprintf("MP %d/%d", mp, hero.maxMp), int32(box.x) + 18, int32(box.y) + 64, TEXT_SIZE, color);
+}
+
+function heroWindowCenter(index: int): Vector2 {
+  return Vector2 { x: 140 + float32(index) * 260, y: 58 };
+}
+// #endregion party-windows
+
+// #region battle
+// Where each enemy is drawn: side by side, centered, standing on one line.
+function enemyBox(battle: Battle, index: int): Rectangle {
+  const gap: float32 = 40;
+  let total = -gap;
+  for (const enemy of battle.enemies) {
+    total += 16 * MONSTERS[enemy.monster].scale + gap;
+  }
+  let x = (float32(SCREEN_WIDTH) - total) / 2;
+  for (const [i, enemy] of battle.enemies) {
+    const size = 16 * MONSTERS[enemy.monster].scale;
+    if (i == index) {
+      return Rectangle { x: x, y: 290 - size, width: size, height: size };
+    }
+    x += size + gap;
+  }
+  return Rectangle { x: 0, y: 0, width: 0, height: 0 };
+}
+
+function drawEnemies(battle: Battle, offset: Vector2): void {
+  for (const [i, enemy] of battle.enemies) {
+    if (enemy.defeated && enemy.fade == 0) {
+      continue;
+    }
+    const box = enemyBox(battle, i);
+    const monster = MONSTERS[enemy.monster];
+    let alpha: float32 = 1;
+    if (enemy.defeated) {
+      alpha = enemy.fade / 0.6;
+    }
+    // A hit enemy blinks: it is drawn white or not at all, by turns.
+    const blink = int(enemy.hit * 20) % 2 == 1;
+    // An attacking enemy steps toward the party.
+    let y = box.y;
+    if (enemy.lunge > 0) {
+      y += float32(math.Sin(float64(enemy.lunge / 0.3) * math.Pi)) * 16;
+    }
+    if (enemy.hit > 0 && blink) {
+      continue;
+    }
+    drawArt(monster.art, box.x + offset.x, y + offset.y, monster.scale, alpha, enemy.hit > 0);
+  }
+}
+
+// The spells' animations: flames rising from the enemies, a bolt striking
+// one, and sparkles on the heroes' windows.
+function drawAnimation(battle: Battle): void {
+  if (battle.animationTime <= 0) {
+    return;
+  }
+  const progress = float32(1 - battle.animationTime / 0.6);
+  const time = getTime();
+  if (battle.animation == ANIMATION_FLAME) {
+    for (const [i, enemy] of battle.enemies) {
+      if (enemy.defeated) {
+        continue;
+      }
+      const box = enemyBox(battle, i);
+      for (let k = 0; k < 8; k++) {
+        const x = box.x + box.width * float32(k) / 7;
+        const rise = float32(math.Mod(float64(progress) + float64(k) * 0.37, 1));
+        const center = Vector2 { x: x, y: box.y + box.height - rise * box.height };
+        drawCircleV(center, 14 * (1 - rise) + 4, fade(Color { r: 255, g: 140, b: 30, a: 255 }, 0.8));
+        drawCircleV(center, 7 * (1 - rise) + 2, fade(YELLOW, 0.9));
+      }
+    }
+  } else if (battle.animation == ANIMATION_THUNDER && battle.animationTarget.enemy) {
+    const box = enemyBox(battle, battle.animationTarget.index);
+    // A white flash, then a zigzag bolt from the top of the screen.
+    drawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, fade(WHITE, 0.4 * (1 - progress)));
+    let start = Vector2 { x: box.x + box.width / 2, y: 0 };
+    for (let k = 1; k <= 6; k++) {
+      const end = Vector2 {
+        x: box.x + box.width / 2 + float32(math.Sin(float64(k) * 2.3 + time * 30)) * 24,
+        y: (box.y + box.height / 2) * float32(k) / 6,
+      };
+      drawLineEx(start, end, 5, YELLOW);
+      start = end;
+    }
+  } else if (battle.animation == ANIMATION_MEND) {
+    for (let i = 0; i < len(battle.party.heroes); i++) {
+      if (battle.animationTarget.index != -1 && battle.animationTarget.index != i) {
+        continue;
+      }
+      const center = heroWindowCenter(i);
+      for (let k = 0; k < 10; k++) {
+        const angle = float64(k) * 0.63 + time * 3;
+        const x = center.x + float32(math.Cos(angle)) * 100 * float32(math.Mod(float64(k) * 0.29, 1));
+        const y = center.y + 40 - progress * 60 + float32(math.Sin(angle * 2)) * 10;
+        drawCircleV(Vector2 { x: x, y: y }, 3, fade(GREEN, 1 - progress));
+      }
+    }
+  }
+}
+
+// Numbers rising from whoever was hit or healed.
+function drawPopups(battle: Battle): void {
+  for (const popup of battle.popups) {
+    let center = Vector2 { x: 0, y: 0 };
+    if (popup.who.enemy) {
+      const box = enemyBox(battle, popup.who.index);
+      center = Vector2 { x: box.x + box.width / 2, y: box.y + 10 };
+    } else {
+      center = heroWindowCenter(popup.who.index);
+      center.y += 30;
+    }
+    const y = center.y - (0.8 - popup.time) * 40;
+    let color = WHITE;
+    if (popup.healing) {
+      color = GREEN;
+    }
+    const width = measureText(popup.text, 30);
+    drawText(popup.text, int32(center.x) - width / 2 + 2, int32(y) + 2, 30, BLACK);
+    drawText(popup.text, int32(center.x) - width / 2, int32(y), 30, color);
+  }
+}
+
+// The message window: the last lines, the newest typed a letter at a time.
+function drawMessages(battle: Battle): void {
+  const box = Rectangle { x: 20, y: 316, width: 760, height: 120 };
+  drawWindow(box, WHITE);
+  for (const [i, line] of battle.log) {
+    let text: bstring = line;
+    if (i == len(battle.log) - 1) {
+      text = line[:min(int(battle.typed), len(line))];
+    }
+    textIn(box, text, i, WHITE);
+  }
+  if (battle.over()) {
+    drawCursor(box.x + box.width - 30, box.y + box.height - 30, true);
+  }
+}
+
+// The command menu, and the list of spells, items or targets next to it.
+function drawCommands(battle: Battle): void {
+  const menu = battle.menu;
+  const hero = battle.party.heroes[menu.hero];
+  const left = Rectangle { x: 20, y: 290, width: 180, height: listHeight(len(COMMANDS)) };
+  let commands: bstring[] = [];
+  for (const command of COMMANDS) {
+    commands = append(commands, command);
+  }
+  drawList(left, commands, [], menu.command, menu.step == 0);
+  drawText(hero.name, int32(left.x) + 16, int32(left.y) - 22, TEXT_SIZE, YELLOW);
+  const right = Rectangle { x: 210, y: 290, width: 570, height: 146 };
+  if (menu.step == 0) {
+    return;
+  }
+  const choices = battle.listChoices();
+  let lines: bstring[] = [];
+  let grayed: boolean[] = [];
+  for (const choice of choices) {
+    if (menu.command == MAGIC) {
+      lines = append(lines, fmt.Sprintf("%-10s %2d MP", SPELLS[choice].name, SPELLS[choice].mp));
+      grayed = append(grayed, hero.mp < SPELLS[choice].mp);
+    } else {
+      lines = append(lines, fmt.Sprintf("%-10s x%d", ITEMS[choice].name, battle.party.items[choice]));
+      grayed = append(grayed, false);
+    }
+  }
+  if (menu.step == 1) {
+    drawList(right, lines, grayed, menu.list, true);
+    return;
+  }
+  // Choosing the target: heroes in a list, or an arrow over the enemy.
+  const targets = battle.targetChoices();
+  if (battle.targetArea() == ONE_ALLY) {
+    let names: bstring[] = [];
+    for (const target of targets) {
+      const friend = battle.party.heroes[target.index];
+      names = append(names, fmt.Sprintf("%-6s HP %3d/%3d", friend.name, friend.hp, friend.maxHp));
+    }
+    drawList(right, names, [], menu.target, true);
+    return;
+  }
+  let names: bstring[] = [];
+  for (const target of targets) {
+    names = append(names, battle.enemies[target.index].name);
+  }
+  drawList(right, names, [], menu.target, true);
+  const box = enemyBox(battle, targets[menu.target].index);
+  const x = box.x + box.width / 2;
+  const bob = float32(math.Sin(getTime() * 8)) * 4;
+  drawTriangle(Vector2 { x: x - 10, y: box.y - 26 + bob }, Vector2 { x: x, y: box.y - 10 + bob }, Vector2 { x: x + 10, y: box.y - 26 + bob }, YELLOW);
+}
+
+function drawBattle(battle: Battle): void {
+  drawBackdrop(battle.palette);
+  // When a hero is hit, the screen shakes.
+  let offset = Vector2 { x: 0, y: 0 };
+  if (battle.shake > 0) {
+    offset = Vector2 { x: float32(math.Sin(getTime() * 90)) * 6, y: float32(math.Cos(getTime() * 70)) * 4 };
+  }
+  drawEnemies(battle, offset);
+  drawAnimation(battle);
+  for (const [i, hero] of battle.party.heroes) {
+    let border = WHITE;
+    if (battle.heroHit[i] > 0) {
+      border = RED;
+    } else if (battle.phase == PHASE_COMMAND && battle.menu.hero == i) {
+      border = YELLOW;
+    }
+    drawHeroWindow(hero, i, battle.shownHp[i], battle.shownMp[i], border, offset);
+  }
+  drawPopups(battle);
+  if (battle.phase == PHASE_COMMAND) {
+    drawCommands(battle);
+  } else {
+    drawMessages(battle);
+  }
+}
+// #endregion battle
+
+// #region camp
+function drawCamp(camp: Camp, party: Party): void {
+  drawBackdrop(1);
+  drawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, fade(BLACK, 0.4));
+  for (const [i, hero] of party.heroes) {
+    drawHeroWindow(hero, i, hero.hp, hero.mp, WHITE, Vector2 { x: 0, y: 0 });
+  }
+  let options: bstring[] = [];
+  for (const option of CAMP_OPTIONS) {
+    options = append(options, option);
+  }
+  options[4] = fmt.Sprintf("Inn (%d G)", INN_PRICE);
+  const menu = Rectangle { x: 20, y: 118, width: 180, height: listHeight(len(options)) };
+  drawList(menu, options, [], camp.main, camp.screen == CAMP_MAIN);
+  const gold = Rectangle { x: 20, y: menu.y + menu.height + 10, width: 180, height: 52 };
+  drawWindow(gold, WHITE);
+  textIn(gold, fmt.Sprintf("%d G", party.gold), 0, YELLOW);
+  const area = Rectangle { x: 210, y: 118, width: 570, height: 250 };
+  switch (camp.screen) {
+    case CAMP_MAIN:
+      drawWindow(area, WHITE);
+      textIn(area, fmt.Sprintf("Battles won: %d", party.wins), 0, WHITE);
+      textIn(area, "The boss waits after every third victory.", 1, LIGHTGRAY);
+      textIn(area, "Rest at the inn to restore HP and MP,", 3, LIGHTGRAY);
+      textIn(area, "and save your journey in a slot.", 4, LIGHTGRAY);
+      break;
+    case CAMP_ITEMS:
+      drawItemsScreen(camp, party, area);
+      break;
+    case CAMP_MAGIC:
+      drawMagicScreen(camp, party, area);
+      break;
+    case CAMP_STATUS:
+      drawStatusScreen(party.heroes[camp.hero], area);
+      break;
+    case CAMP_SAVE:
+      drawSaveScreen(camp, area);
+      break;
+  }
+  if (camp.message != "") {
+    const box = Rectangle { x: 20, y: 380, width: 760, height: 56 };
+    drawWindow(box, WHITE);
+    textIn(box, camp.message, 0, WHITE);
+  }
+}
+
+function heroLines(party: Party): bstring[] {
+  let lines: bstring[] = [];
+  for (const hero of party.heroes) {
+    lines = append(lines, fmt.Sprintf("%-6s HP %3d/%3d  MP %3d/%3d", hero.name, hero.hp, hero.maxHp, hero.mp, hero.maxMp));
+  }
+  return lines;
+}
+
+function drawItemsScreen(camp: Camp, party: Party, area: Rectangle): void {
+  let lines: bstring[] = [];
+  let grayed: boolean[] = [];
+  for (const [i, item] of ITEMS) {
+    lines = append(lines, fmt.Sprintf("%-10s x%d", item.name, party.items[i]));
+    grayed = append(grayed, party.items[i] == 0);
+  }
+  const list = Rectangle { x: area.x, y: area.y, width: area.width, height: listHeight(len(lines)) + 34 };
+  drawList(list, lines, grayed, camp.list, camp.step == 0);
+  textIn(list, ITEMS[camp.list].description, len(lines), LIGHTGRAY);
+  if (camp.step == 1) {
+    const heroes = Rectangle { x: area.x + 60, y: list.y + list.height + 8, width: area.width - 60, height: listHeight(3) };
+    drawList(heroes, heroLines(party), [], camp.target, true);
+  }
+}
+
+function drawMagicScreen(camp: Camp, party: Party, area: Rectangle): void {
+  let names: bstring[] = [];
+  for (const hero of party.heroes) {
+    names = append(names, hero.name);
+  }
+  const casters = Rectangle { x: area.x, y: area.y, width: 150, height: listHeight(3) };
+  drawList(casters, names, [], camp.hero, camp.step == 0);
+  if (camp.step == 0) {
+    return;
+  }
+  const caster = party.heroes[camp.hero];
+  let lines: bstring[] = [];
+  let grayed: boolean[] = [];
+  for (const spell of caster.spells) {
+    lines = append(lines, fmt.Sprintf("%-10s %2d MP", SPELLS[spell].name, SPELLS[spell].mp));
+    grayed = append(grayed, !healing(spell) || caster.mp < SPELLS[spell].mp);
+  }
+  const spells = Rectangle { x: area.x + 160, y: area.y, width: area.width - 160, height: listHeight(len(lines)) };
+  drawList(spells, lines, grayed, wrap(camp.list, len(lines)), camp.step == 1);
+  if (camp.step == 2) {
+    const heroes = Rectangle { x: area.x + 60, y: area.y + 130, width: area.width - 60, height: listHeight(3) };
+    drawList(heroes, heroLines(party), [], camp.target, true);
+  }
+}
+
+function drawStatusScreen(hero: Hero, area: Rectangle): void {
+  drawWindow(area, WHITE);
+  let spells: bstring = "";
+  for (const spell of hero.spells) {
+    if (spells != "") {
+      spells += ", ";
+    }
+    spells += SPELLS[spell].name;
+  }
+  if (spells == "") {
+    spells = "none";
+  }
+  textIn(area, fmt.Sprintf("%s   Level %d", hero.name, hero.level), 0, YELLOW);
+  textIn(area, fmt.Sprintf("EXP %d   next level at %d", hero.exp, expForLevel(hero.level + 1)), 1, WHITE);
+  textIn(area, fmt.Sprintf("HP %d/%d    MP %d/%d", hero.hp, hero.maxHp, hero.mp, hero.maxMp), 2, WHITE);
+  textIn(area, fmt.Sprintf("Attack  %3d    Defense %3d", hero.attack, hero.defense), 3, WHITE);
+  textIn(area, fmt.Sprintf("Speed   %3d    Magic   %3d", hero.speed, hero.magic), 4, WHITE);
+  textIn(area, "Spells: " + spells, 5, WHITE);
+  textIn(area, "Left and Right: other heroes", 7, LIGHTGRAY);
+}
+
+function drawSaveScreen(camp: Camp, area: Rectangle): void {
+  let lines: bstring[] = [];
+  for (let slot = 0; slot < SLOTS; slot++) {
+    lines = append(lines, slotSummary(slot));
+  }
+  const list = Rectangle { x: area.x, y: area.y, width: area.width, height: listHeight(SLOTS) };
+  drawList(list, lines, [], camp.list, camp.step == 0);
+  if (camp.step == 1) {
+    const ask = Rectangle { x: area.x + 120, y: list.y + list.height + 10, width: 330, height: listHeight(3) };
+    drawWindow(ask, WHITE);
+    textIn(ask, fmt.Sprintf("Overwrite slot %d?", camp.list + 1), 0, WHITE);
+    for (const [i, answer] of ["Yes", "No"]) {
+      const y = ask.y + 16 + float32(i + 1) * LINE_HEIGHT;
+      drawText(answer, int32(ask.x) + 52, int32(y), TEXT_SIZE, WHITE);
+      if (i == camp.target) {
+        drawCursor(ask.x + 32, y, true);
+      }
+    }
+  }
+}
+// #endregion camp
+
+// #region title
+function drawTitle(options: bstring[], cursor: int, loading: boolean, slot: int, notice: bstring): void {
+  drawBackdrop(0);
+  const title: bstring = "Three Travelers";
+  drawText(title, (SCREEN_WIDTH - measureText(title, 50)) / 2 + 3, 63, 50, BLACK);
+  drawText(title, (SCREEN_WIDTH - measureText(title, 50)) / 2, 60, 50, WHITE);
+  drawArt(MONSTERS[0].art, 260, 130, 5, 1, false);
+  drawArt(MONSTERS[1].art, 360, 120, 5, 1, false);
+  drawArt(MONSTERS[2].art, 460, 130, 5, 1, false);
+  const menu = Rectangle { x: 300, y: 240, width: 200, height: listHeight(len(options)) };
+  drawList(menu, options, [], cursor, !loading);
+  if (loading) {
+    let lines: bstring[] = [];
+    for (let i = 0; i < SLOTS; i++) {
+      lines = append(lines, slotSummary(i));
+    }
+    drawList(Rectangle { x: 140, y: 300, width: 520, height: listHeight(SLOTS) }, lines, [], slot, true);
+  }
+  if (notice != "") {
+    drawText(notice, (SCREEN_WIDTH - measureText(notice, TEXT_SIZE)) / 2, 416, TEXT_SIZE, YELLOW);
+  }
+}
+// #endregion title
+
+// #region loop
+function readKeys(): Keys {
+  return Keys {
+    up: isKeyPressed(KeyboardKey.Up) || isKeyPressed(KeyboardKey.W),
+    down: isKeyPressed(KeyboardKey.Down) || isKeyPressed(KeyboardKey.S),
+    left: isKeyPressed(KeyboardKey.Left) || isKeyPressed(KeyboardKey.A),
+    right: isKeyPressed(KeyboardKey.Right) || isKeyPressed(KeyboardKey.D),
+    confirm: isKeyPressed(KeyboardKey.Space) || isKeyPressed(KeyboardKey.Enter) || isKeyPressed(KeyboardKey.Z),
+    cancel: isKeyPressed(KeyboardKey.X) || isKeyPressed(KeyboardKey.Backspace),
+  };
+}
+
+const MODE_TITLE: int = 0;
+const MODE_CAMP: int = 1;
+const MODE_BATTLE: int = 2;
+
+function anySlotUsed(): boolean {
+  for (let i = 0; i < SLOTS; i++) {
+    if (slotUsed(i)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: RPG")?;
+  setTargetFPS(60);
+  let mode = MODE_TITLE;
+  let party = newParty();
+  let camp = newCamp();
+  let battle = newBattle(party);
+  let titleCursor = 0;
+  let loading = false;
+  let slot = 0;
+  let notice: bstring = "";
+  while (!windowShouldClose()) {
+    const keys = readKeys();
+    let options: bstring[] = ["New game"];
+    if (anySlotUsed()) {
+      options = append(options, "Continue");
+    }
+    if (mode == MODE_TITLE) {
+      if (loading) {
+        slot = wrap(slot + boolStep(keys), SLOTS);
+        if (keys.cancel) {
+          loading = false;
+        } else if (keys.confirm && slotUsed(slot)) {
+          const [loaded, err] = loadParty(slot);
+          if (err != nil) {
+            notice = "The game could not be loaded: " + err.Error();
+          } else {
+            party = loaded;
+            camp = newCamp();
+            mode = MODE_CAMP;
+            loading = false;
+          }
+        }
+      } else {
+        titleCursor = wrap(titleCursor + boolStep(keys), len(options));
+        if (keys.confirm && options[titleCursor] == "New game") {
+          party = newParty();
+          camp = newCamp();
+          mode = MODE_CAMP;
+        } else if (keys.confirm) {
+          loading = true;
+        }
+      }
+    } else if (mode == MODE_CAMP) {
+      if (camp.update(&party, keys)) {
+        battle = newBattle(party);
+        mode = MODE_BATTLE;
+      }
+    } else {
+      if (battle.phase == PHASE_COMMAND) {
+        battle.choose(keys.up || keys.left, keys.down || keys.right, keys.confirm, keys.cancel);
+      }
+      battle.update(getFrameTime(), keys.confirm);
+      if (battle.over() && keys.confirm) {
+        party = battle.party;
+        camp = newCamp();
+        if (battle.phase == PHASE_LOST) {
+          // The party wakes at the inn, and has lost half of its gold.
+          for (let i = 0; i < len(party.heroes); i++) {
+            party.heroes[i].hp = party.heroes[i].maxHp;
+            party.heroes[i].mp = party.heroes[i].maxMp;
+          }
+          party.gold /= 2;
+          camp.message = "The party wakes at the inn, and half of its gold is gone.";
+        }
+        mode = MODE_CAMP;
+      }
+    }
+
+    beginDrawing();
+    clearBackground(BLACK);
+    if (mode == MODE_TITLE) {
+      drawTitle(options, titleCursor, loading, slot, notice);
+    } else if (mode == MODE_CAMP) {
+      drawCamp(camp, party);
+    } else {
+      drawBattle(battle);
+    }
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+
+function boolStep(keys: Keys): int {
+  if (keys.down || keys.right) {
+    return 1;
+  }
+  if (keys.up || keys.left) {
+    return -1;
+  }
+  return 0;
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

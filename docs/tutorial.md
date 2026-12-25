@@ -4,7 +4,10 @@ This tutorial builds a small game, one step at a time. Coins fall from the top
 of the window; move the basket with the arrow keys (or A and D) to catch them.
 Three missed coins end the game.
 
-![Coin catcher, played by a computer player](/images/coin-catcher.gif)
+Play the finished game here first: click it, then use the arrow keys. When
+three coins are missed, press Enter to play again.
+
+<DemoPlayer name="coin-catcher" title="Coin catcher" poster="/images/coin-catcher.gif" />
 
 Each step lists the whole `main.km`, with the lines added or changed since the
 previous step highlighted. Every step runs as it is, so you can stop at any
@@ -127,6 +130,11 @@ raylib is compiled into the program, so it runs on another computer with the
 same operating system and architecture without installing raylib. On Linux,
 that computer needs the OpenGL and X11 libraries, which desktop systems
 include.
+
+The game also builds for the browser, as [Web](web.md) describes; that is how
+this page runs it. [Publishing a game](publishing.md) lists places to share
+it, such as itch.io and Steam. [Demos](demos/index.md) has more games, each
+with how it is made.
 
 ## Ideas to try
 

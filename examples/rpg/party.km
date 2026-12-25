@@ -1,0 +1,189 @@
+// The party of the RPG example: the heroes, their spells and growth, and
+// the items and gold they carry.
+
+import go fmt from "fmt";
+
+// #region spells
+// Whom a spell or an item works on.
+export const ONE_ENEMY: int = 0;
+export const ALL_ENEMIES: int = 1;
+export const ONE_ALLY: int = 2;
+export const ALL_ALLIES: int = 3;
+
+export struct Spell {
+  public name: string;
+  public mp: int;
+  // Damage, or healing for a spell on allies, before the caster's magic
+  // is added.
+  public power: int;
+  public target: int;
+}
+
+export const SPELLS: Spell[] = [
+  Spell { name: "Flame", mp: 4, power: 8, target: ALL_ENEMIES },
+  Spell { name: "Thunder", mp: 6, power: 20, target: ONE_ENEMY },
+  Spell { name: "Mend", mp: 3, power: 24, target: ONE_ALLY },
+  Spell { name: "Mend All", mp: 8, power: 18, target: ALL_ALLIES },
+];
+
+export function healing(spell: int): boolean {
+  return SPELLS[spell].target == ONE_ALLY || SPELLS[spell].target == ALL_ALLIES;
+}
+// #endregion spells
+
+// #region items
+export struct Item {
+  public name: string;
+  public description: string;
+  public hp: int;
+  public mp: int;
+}
+
+export const ITEMS: Item[] = [
+  Item { name: "Herb", description: "Restores 30 HP to one ally.", hp: 30, mp: 0 },
+  Item { name: "Moon drop", description: "Restores 15 MP to one ally.", hp: 0, mp: 15 },
+];
+// #endregion items
+
+// #region heroes
+export struct Hero {
+  public name: bstring;
+  public level: int;
+  public exp: int;
+  public hp: int;
+  public maxHp: int;
+  public mp: int;
+  public maxMp: int;
+  public attack: int;
+  public defense: int;
+  public speed: int;
+  public magic: int;
+  // Indexes in SPELLS.
+  public spells: int[];
+
+  public function alive(): boolean {
+    return this.hp > 0;
+  }
+}
+
+// What a hero gains at each level, and the spells learned at some levels.
+struct Growth {
+  hp: int;
+  mp: int;
+  attack: int;
+  defense: int;
+  speed: int;
+  magic: int;
+  // The spell learned at a level, as level and spell, in pairs.
+  learns: int[];
+}
+
+const GROWTH: Growth[] = [
+  Growth { hp: 9, mp: 0, attack: 3, defense: 2, speed: 1, magic: 0, learns: [] },
+  Growth { hp: 4, mp: 4, attack: 1, defense: 1, speed: 2, magic: 3, learns: [3, 1] },
+  Growth { hp: 6, mp: 3, attack: 2, defense: 1, speed: 1, magic: 2, learns: [4, 3] },
+];
+
+export struct Party {
+  public heroes: Hero[];
+  // How many of each item in ITEMS the party carries.
+  public items: int[];
+  public gold: int;
+  // Battles won, which decide when the boss appears.
+  public wins: int;
+  // #endregion heroes
+
+  public function alive(): boolean {
+    for (const hero of this.heroes) {
+      if (hero.alive()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // #region level
+  // Adds experience to the living heroes, and returns a message for each
+  // level gained.
+  public pointer function gainExp(exp: int): bstring[] {
+    let messages: bstring[] = [];
+    for (let i = 0; i < len(this.heroes); i++) {
+      if (!this.heroes[i].alive()) {
+        continue;
+      }
+      this.heroes[i].exp += exp;
+      while (this.heroes[i].exp >= expForLevel(this.heroes[i].level + 1)) {
+        messages = append(messages, levelUp(&this.heroes[i], GROWTH[i])...);
+      }
+    }
+    return messages;
+  }
+  // #endregion level
+}
+
+// The experience a hero needs to reach a level.
+export function expForLevel(level: int): int {
+  return 10 * (level - 1) * (level - 1);
+}
+
+function levelUp(hero: *Hero, growth: Growth): bstring[] {
+  hero.level += 1;
+  hero.maxHp += growth.hp;
+  hero.maxMp += growth.mp;
+  hero.attack += growth.attack;
+  hero.defense += growth.defense;
+  hero.speed += growth.speed;
+  hero.magic += growth.magic;
+  let messages: bstring[] = [fmt.Sprintf("%s reached level %d!", hero.name, hero.level)];
+  for (let i = 0; i + 1 < len(growth.learns); i += 2) {
+    if (growth.learns[i] == hero.level) {
+      hero.spells = append(hero.spells, growth.learns[i + 1]);
+      messages = append(messages, fmt.Sprintf("%s learned %s!", hero.name, SPELLS[growth.learns[i + 1]].name));
+    }
+  }
+  return messages;
+}
+
+export function newParty(): Party {
+  return Party {
+    heroes: [
+      Hero { name: "Ren", level: 1, exp: 0, hp: 36, maxHp: 36, mp: 0, maxMp: 0, attack: 14, defense: 8, speed: 8, magic: 0, spells: [] },
+      Hero { name: "Mia", level: 1, exp: 0, hp: 22, maxHp: 22, mp: 14, maxMp: 14, attack: 7, defense: 4, speed: 11, magic: 8, spells: [0] },
+      Hero { name: "Tobi", level: 1, exp: 0, hp: 28, maxHp: 28, mp: 10, maxMp: 10, attack: 9, defense: 6, speed: 6, magic: 6, spells: [2] },
+    ],
+    items: [3, 1],
+    gold: 20,
+    wins: 0,
+  };
+}
+
+// #region use
+// Uses an item on a hero outside a battle, and returns what happened.
+export function useItem(party: *Party, item: int, hero: int): bstring {
+  const target = &party.heroes[hero];
+  if (!target.alive()) {
+    return fmt.Sprintf("%s does not respond.", target.name);
+  }
+  // An item that would do nothing is kept.
+  if (ITEMS[item].hp > 0 && target.hp == target.maxHp) {
+    return fmt.Sprintf("%s's HP is already full.", target.name);
+  }
+  if (ITEMS[item].mp > 0 && target.mp == target.maxMp) {
+    return fmt.Sprintf("%s's MP is already full.", target.name);
+  }
+  party.items[item] -= 1;
+  const hp = min(ITEMS[item].hp, target.maxHp - target.hp);
+  const mp = min(ITEMS[item].mp, target.maxMp - target.mp);
+  target.hp += hp;
+  target.mp += mp;
+  if (ITEMS[item].mp > 0) {
+    return fmt.Sprintf("%s regains %d MP.", target.name, mp);
+  }
+  return fmt.Sprintf("%s regains %d HP.", target.name, hp);
+}
+
+// The healing of a spell cast by a hero.
+export function spellHealing(caster: Hero, spell: int): int {
+  return SPELLS[spell].power + caster.magic;
+}
+// #endregion use

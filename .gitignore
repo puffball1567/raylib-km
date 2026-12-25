@@ -4,4 +4,8 @@
 /docs/node_modules/
 /docs/.vitepress/cache/
 /docs/.vitepress/dist/
+/docs/public/play/
 /generator-bin-licenses/
+/examples/farm/farm-save.txt
+/rpg-save-*.txt
+/examples/quiz/quiz-best.txt

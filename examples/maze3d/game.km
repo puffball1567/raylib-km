@@ -1,0 +1,143 @@
+// The maze and movement of the 3D maze example. The maze is a grid of cells
+// of one unit; the player moves on the ground, so positions are Vector2s
+// whose x and y are the world's x and z.
+
+import { Vector2 } from "../../raylib";
+import { vector2Add, vector2Distance, vector2Scale } from "../../raymath";
+import go math from "math";
+
+// #region map
+// # wall, S start, E exit, . corridor.
+const MAP: string[] = [
+  "#################",
+  "#S..#.....#.....#",
+  "#.#.#.###.#.###.#",
+  "#.#...#...#...#.#",
+  "#.#####.#####.#.#",
+  "#.....#.....#.#.#",
+  "#####.#.###.#.#.#",
+  "#...#...#...#...#",
+  "#.#.#####.#####.#",
+  "#.#............E#",
+  "#################",
+];
+// #endregion map
+
+// #region settings
+// Units per second.
+const MOVE_SPEED: float32 = 2.6;
+// Radians per second.
+const TURN_SPEED: float32 = 2.4;
+// The player's distance from the walls.
+const RADIUS: float32 = 0.2;
+// #endregion settings
+
+// #region maze
+export struct Maze {
+  public columns: int;
+  public rows: int;
+  public walls: boolean[][];
+  // The centers of the start and exit cells.
+  public start: Vector2;
+  public exit: Vector2;
+
+  // Whether the cell at column and row is a wall. Outside the maze is wall.
+  public function wallAt(column: int, row: int): boolean {
+    if (column < 0 || column >= this.columns || row < 0 || row >= this.rows) {
+      return true;
+    }
+    return this.walls[row][column];
+  }
+}
+
+function loadMaze(): Maze {
+  let maze = Maze {
+    columns: len(MAP[0]),
+    rows: len(MAP),
+    walls: [],
+    start: Vector2 { x: 0, y: 0 },
+    exit: Vector2 { x: 0, y: 0 },
+  };
+  for (const [row, line] of MAP) {
+    let walls: boolean[] = [];
+    for (let column = 0; column < len(line); column++) {
+      const cell = line[column:column + 1];
+      walls = append(walls, cell == "#");
+      const center = Vector2 { x: float32(column) + 0.5, y: float32(row) + 0.5 };
+      if (cell == "S") {
+        maze.start = center;
+      } else if (cell == "E") {
+        maze.exit = center;
+      }
+    }
+    maze.walls = append(maze.walls, walls);
+  }
+  return maze;
+}
+// #endregion maze
+
+// #region state
+export struct Game {
+  public maze: Maze;
+  public position: Vector2;
+  // The direction the player faces, in radians: 0 faces along the x axis,
+  // and turning right increases it.
+  public angle: float32;
+  public time: float32;
+  public escaped: boolean;
+  // #endregion state
+
+  // #region update
+  // Advances the game by dt seconds. turn is -1 to turn left, 1 to turn
+  // right, and move is 1 to walk forward and -1 to walk back.
+  public pointer function update(dt: float32, turn: float32, move: float32): void {
+    if (this.escaped) {
+      return;
+    }
+    this.time += dt;
+    this.angle += turn * TURN_SPEED * dt;
+    const step = vector2Scale(forward(this.angle), move * MOVE_SPEED * dt);
+    // Moving along each axis on its own lets the player slide along a wall
+    // instead of stopping at it.
+    const alongX = Vector2 { x: this.position.x + step.x, y: this.position.y };
+    if (!this.blocked(alongX)) {
+      this.position = alongX;
+    }
+    const alongZ = Vector2 { x: this.position.x, y: this.position.y + step.y };
+    if (!this.blocked(alongZ)) {
+      this.position = alongZ;
+    }
+    if (vector2Distance(this.position, this.maze.exit) < 0.4) {
+      this.escaped = true;
+    }
+  }
+  // #endregion update
+
+  // #region collision
+  // Whether the player, a square of RADIUS around position, would overlap a
+  // wall. The square is smaller than a cell, so checking its corners is
+  // enough.
+  function blocked(position: Vector2): boolean {
+    for (const dx of [-RADIUS, RADIUS]) {
+      for (const dz of [-RADIUS, RADIUS]) {
+        const corner = vector2Add(position, Vector2 { x: dx, y: dz });
+        if (this.maze.wallAt(int(math.Floor(float64(corner.x))), int(math.Floor(float64(corner.y))))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  // #endregion collision
+}
+
+// The unit vector on the ground that the player faces at angle.
+export function forward(angle: float32): Vector2 {
+  return Vector2 { x: float32(math.Cos(float64(angle))), y: float32(math.Sin(float64(angle))) };
+}
+
+export function newGame(): Game {
+  const maze = loadMaze();
+  // The start is in the top-left corner, with the corridor to its right.
+  return Game { maze: maze, position: maze.start, angle: 0, time: 0, escaped: false };
+}

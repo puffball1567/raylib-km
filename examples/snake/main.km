@@ -1,0 +1,107 @@
+// Snake: steer with the arrow keys or WASD, eat the red food to grow, and
+// do not hit the walls or yourself. Press Enter to play again.
+
+import {
+  Color,
+  DARKGRAY,
+  KeyboardKey,
+  LIME,
+  RAYWHITE,
+  RED,
+  beginDrawing,
+  clearBackground,
+  closeWindow,
+  drawCircle,
+  drawRectangle,
+  drawText,
+  endDrawing,
+  getFrameTime,
+  initWindow,
+  isKeyPressed,
+  measureText,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import { CELL_SIZE, COLUMNS, Cell, Direction, Game, ROWS, newGame } from "./game";
+import go fmt from "fmt";
+import go os from "os";
+import go strconv from "strconv";
+
+const GRID_COLOR = Color { r: 228, g: 228, b: 228, a: 255 };
+const HEAD_COLOR = Color { r: 0, g: 117, b: 44, a: 255 };
+
+// #region draw
+function drawCell(cell: Cell, color: Color): void {
+  drawRectangle(cell.x * CELL_SIZE + 1, cell.y * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2, color);
+}
+
+function drawGame(game: Game): void {
+  clearBackground(RAYWHITE);
+  // A checkerboard makes the grid visible.
+  for (let y: int32 = 0; y < ROWS; y++) {
+    for (let x: int32 = 0; x < COLUMNS; x++) {
+      if ((x + y) % 2 == 0) {
+        drawRectangle(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE, GRID_COLOR);
+      }
+    }
+  }
+  const half = CELL_SIZE / 2;
+  drawCircle(game.food.x * CELL_SIZE + half, game.food.y * CELL_SIZE + half, float32(half - 3), RED);
+  for (const [index, cell] of game.body) {
+    if (index == 0) {
+      drawCell(cell, HEAD_COLOR);
+    } else {
+      drawCell(cell, LIME);
+    }
+  }
+  drawText("Score: " + strconv.Itoa(game.score), 10, 10, 20, DARKGRAY);
+  if (game.over) {
+    drawCentered("GAME OVER", 180, 40);
+    drawCentered("Press Enter to play again", 230, 20);
+  }
+}
+
+function drawCentered(text: string, y: int32, fontSize: int32): void {
+  drawText(text, (COLUMNS * CELL_SIZE - measureText(text, fontSize)) / 2, y, fontSize, DARKGRAY);
+}
+// #endregion draw
+
+// #region loop
+function run(): Result<void> {
+  initWindow(COLUMNS * CELL_SIZE, ROWS * CELL_SIZE, "raylib-km: Snake")?;
+  setTargetFPS(60);
+  let game = newGame();
+  while (!windowShouldClose()) {
+    if (game.over && isKeyPressed(KeyboardKey.Enter)) {
+      game = newGame();
+    }
+    if (isKeyPressed(KeyboardKey.Up) || isKeyPressed(KeyboardKey.W)) {
+      game.turn(Direction.Up);
+    }
+    if (isKeyPressed(KeyboardKey.Down) || isKeyPressed(KeyboardKey.S)) {
+      game.turn(Direction.Down);
+    }
+    if (isKeyPressed(KeyboardKey.Left) || isKeyPressed(KeyboardKey.A)) {
+      game.turn(Direction.Left);
+    }
+    if (isKeyPressed(KeyboardKey.Right) || isKeyPressed(KeyboardKey.D)) {
+      game.turn(Direction.Right);
+    }
+    game.update(getFrameTime());
+
+    beginDrawing();
+    drawGame(game);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

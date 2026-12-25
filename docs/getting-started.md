@@ -15,7 +15,7 @@ cd my-game
 ## 2. Add raylib-km
 
 ```sh
-keika deps add github.com/puffball1567/raylib-km@v0.4.0
+keika deps add github.com/puffball1567/raylib-km@v0.4.1
 ```
 
 This records the package in `kinmokusei.toml` and `kinmokusei.lock`, and
@@ -23,7 +23,7 @@ registers the short import name `raylib-km`:
 
 ```toml
 [dependencies]
-"github.com/puffball1567/raylib-km" = "v0.4.0"
+"github.com/puffball1567/raylib-km" = "v0.4.1"
 
 [imports]
 "raylib-km" = "github.com/puffball1567/raylib-km"
@@ -98,7 +98,9 @@ result. A window opens with the text. Close it, or press Escape.
 keika build -o my-game
 ```
 
-On Windows, name the output `my-game.exe`. This writes the program and a
+On Windows, name the output `my-game.exe`. [Linux](platforms/linux.md),
+[macOS](platforms/macos.md), [Windows](platforms/windows.md) and
+[Web](web.md) describe each platform's build and how to share the program. This writes the program and a
 directory `my-game-licenses` with the license notices of everything compiled in,
 including raylib. raylib and raylib-km use the zlib license, which does not
 require shipping the notices, but other dependencies may.

@@ -1,0 +1,164 @@
+// The player's movement in the Platformer example: running, gravity,
+// jumping, and collisions with the level's tiles.
+
+import { Rectangle, Vector2, checkCollisionCircleRec, checkCollisionRecs } from "../../raylib";
+import { Level, TILE_SIZE, loadLevel, tileRectangle } from "./level";
+import go math from "math";
+
+// #region settings
+export const PLAYER_WIDTH: float32 = 22;
+export const PLAYER_HEIGHT: float32 = 30;
+export const COIN_RADIUS: float32 = 8;
+const RUN_SPEED: float32 = 260;
+const GRAVITY: float32 = 1800;
+const JUMP_SPEED: float32 = 700;
+// The upward speed kept when the jump key is released early, for a lower
+// jump.
+const SHORT_JUMP_SPEED: float32 = 250;
+const MAX_FALL_SPEED: float32 = 900;
+// The longest time step. A longer frame, such as the first one after the
+// browser tab was in the background, is simulated as this long, so the player
+// cannot pass through a tile in one step.
+const MAX_STEP: float32 = 1.0 / 30;
+// #endregion settings
+
+// #region state
+export struct Game {
+  public level: Level;
+  public player: Rectangle;
+  public velocity: Vector2;
+  public onGround: boolean;
+  public coins: Vector2[];
+  public collected: int;
+  public time: float32;
+  public won: boolean;
+  // #endregion state
+
+  // #region update
+  // Advances the game by dt seconds. jump is whether the jump key went down
+  // in this frame, and jumpHeld whether it is held.
+  public pointer function update(dt: float32, left: boolean, right: boolean, jump: boolean, jumpHeld: boolean): void {
+    if (this.won) {
+      return;
+    }
+    const step = min(dt, MAX_STEP);
+    this.time += step;
+
+    this.velocity.x = 0;
+    if (left) {
+      this.velocity.x -= RUN_SPEED;
+    }
+    if (right) {
+      this.velocity.x += RUN_SPEED;
+    }
+    if (jump && this.onGround) {
+      this.velocity.y = -JUMP_SPEED;
+    }
+    if (!jumpHeld && this.velocity.y < -SHORT_JUMP_SPEED) {
+      this.velocity.y = -SHORT_JUMP_SPEED;
+    }
+    this.velocity.y = min(this.velocity.y + GRAVITY * step, MAX_FALL_SPEED);
+
+    this.moveHorizontally(this.velocity.x * step);
+    this.moveVertically(this.velocity.y * step);
+    this.collect();
+
+    // Falling into a pit starts again from the beginning.
+    if (this.player.y > this.level.height()) {
+      this.respawn();
+    }
+    if (checkCollisionRecs(this.player, this.level.goal)) {
+      this.won = true;
+    }
+  }
+  // #endregion update
+
+  // #region collisions
+  // Moves the player sideways by dx, stopping at the first tile in the way.
+  pointer function moveHorizontally(dx: float32): void {
+    this.player.x += dx;
+    for (const tile of this.solidTiles()) {
+      if (dx > 0) {
+        this.player.x = tile.x - PLAYER_WIDTH;
+      } else if (dx < 0) {
+        this.player.x = tile.x + TILE_SIZE;
+      }
+    }
+  }
+
+  // Moves the player up or down by dy. Landing on a tile puts the player on
+  // the ground; hitting one from below stops the jump.
+  pointer function moveVertically(dy: float32): void {
+    this.player.y += dy;
+    this.onGround = false;
+    for (const tile of this.solidTiles()) {
+      if (dy > 0) {
+        this.player.y = tile.y - PLAYER_HEIGHT;
+        this.onGround = true;
+      } else if (dy < 0) {
+        this.player.y = tile.y + TILE_SIZE;
+      }
+      this.velocity.y = 0;
+    }
+  }
+
+  // The ground tiles that overlap the player.
+  function solidTiles(): Rectangle[] {
+    const first = tileIndex(this.player.x);
+    const last = tileIndex(this.player.x + PLAYER_WIDTH - 0.01);
+    const top = tileIndex(this.player.y);
+    const bottom = tileIndex(this.player.y + PLAYER_HEIGHT - 0.01);
+    let tiles: Rectangle[] = [];
+    for (let row = top; row <= bottom; row++) {
+      for (let column = first; column <= last; column++) {
+        if (this.level.solidAt(column, row)) {
+          tiles = append(tiles, tileRectangle(column, row));
+        }
+      }
+    }
+    return tiles;
+  }
+  // #endregion collisions
+
+  // #region coins
+  pointer function collect(): void {
+    let remaining: Vector2[] = [];
+    for (const coin of this.coins) {
+      if (checkCollisionCircleRec(coin, COIN_RADIUS, this.player)) {
+        this.collected += 1;
+      } else {
+        remaining = append(remaining, coin);
+      }
+    }
+    this.coins = remaining;
+  }
+  // #endregion coins
+
+  pointer function respawn(): void {
+    this.player.x = this.level.start.x + (TILE_SIZE - PLAYER_WIDTH) / 2;
+    this.player.y = this.level.start.y + TILE_SIZE - PLAYER_HEIGHT;
+    this.velocity = Vector2 { x: 0, y: 0 };
+  }
+}
+
+// The index of the tile that contains coordinate, rounding down, so that
+// coordinates left of or above the level give negative indices.
+function tileIndex(coordinate: float32): int {
+  return int(math.Floor(float64(coordinate / TILE_SIZE)));
+}
+
+export function newGame(): Game {
+  const level = loadLevel();
+  let game = Game {
+    level: level,
+    player: Rectangle { x: 0, y: 0, width: PLAYER_WIDTH, height: PLAYER_HEIGHT },
+    velocity: Vector2 { x: 0, y: 0 },
+    onGround: false,
+    coins: level.coins,
+    collected: 0,
+    time: 0,
+    won: false,
+  };
+  game.respawn();
+  return game;
+}

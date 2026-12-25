@@ -6,16 +6,38 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/docs.yml"
+      # The site's browser games are built from these.
+      - "*.km"
+      - "kinmokusei.*"
+      - "examples/**"
+      - "ffi/**"
+      - "web/**"
+      - "scripts/build_web.sh"
+      - "scripts/web_app.sh"
+      - "scripts/web_demos.sh"
   pull_request:
     paths:
       - "docs/**"
       - ".github/workflows/docs.yml"
+      # The site's browser games are built from these.
+      - "*.km"
+      - "kinmokusei.*"
+      - "examples/**"
+      - "ffi/**"
+      - "web/**"
+      - "scripts/build_web.sh"
+      - "scripts/web_app.sh"
+      - "scripts/web_demos.sh"
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
+
+env:
+  KEIKA_VERSION: "0.4.18"
+  EMSCRIPTEN_VERSION: "4.0.21"
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -25,9 +47,36 @@ jobs:
   build:
     name: Build documentation
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - name: Install keika
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="keika_${KEIKA_VERSION}_linux_amd64"
+          mkdir -p "$RUNNER_TEMP/keika"
+          cd "$RUNNER_TEMP/keika"
+          gh release download "v$KEIKA_VERSION" -R puffball1567/kinmokusei -p "$name.tar.gz" -p SHA256SUMS
+          grep " $name.tar.gz\$" SHA256SUMS > archive.sha256
+          sha256sum -c archive.sha256
+          tar xzf "$name.tar.gz"
+          echo "$RUNNER_TEMP/keika/$name" >> "$GITHUB_PATH"
+      - name: Install Emscripten
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSCRIPTEN_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSCRIPTEN_VERSION"
+      # The site's browser games, written to docs/public/play/.
+      - name: Build the demos
+        run: |
+          keika deps fetch --offline
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          scripts/web_demos.sh docs/public/play
       - uses: actions/setup-node@v5
         with:
           node-version: 22

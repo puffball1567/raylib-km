@@ -1,0 +1,15 @@
+{
+  "title": "Quiz",
+  "files": ["assets/questions.txt"],
+  "saves": ["quiz-best.txt"],
+  "gifFps": 12,
+  "inputs": [
+    ["wait", 900], ["click", 400, 330], ["wait", 300], ["wait", 800], ["move", 210, 302], ["wait", 400],
+    ["click", 210, 302], ["wait", 1900], ["wait", 800], ["tap", "2"], ["wait", 1900], ["wait", 800],
+    ["tap", "ArrowRight"], ["wait", 250], ["tap", "ArrowDown"], ["wait", 250], ["tap", " "], ["wait", 1900],
+    ["wait", 800], ["tap", "3"], ["wait", 1900], ["wait", 800], ["click", 590, 380], ["wait", 1900],
+    ["wait", 800], ["tap", "1"], ["wait", 1900], ["wait", 800], ["tap", "4"], ["wait", 1900],
+    ["wait", 800], ["tap", "2"], ["wait", 1900], ["wait", 800], ["tap", "1"], ["wait", 1900],
+    ["wait", 800], ["tap", "3"], ["wait", 1900], ["wait", 3000]
+  ]
+}

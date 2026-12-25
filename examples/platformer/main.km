@@ -1,0 +1,151 @@
+// Platformer: run with the arrow keys or A and D, and jump with Space, Up or
+// W; hold the key for a higher jump. Collect the coins and reach the flag.
+// Press Enter to play again.
+
+import {
+  BROWN,
+  Camera2D,
+  Color,
+  DARKBROWN,
+  DARKGRAY,
+  GOLD,
+  GREEN,
+  KeyboardKey,
+  MAROON,
+  ORANGE,
+  RED,
+  Rectangle,
+  Vector2,
+  WHITE,
+  beginDrawing,
+  beginMode2D,
+  clearBackground,
+  closeWindow,
+  drawCircleV,
+  drawRectangle,
+  drawRectangleRec,
+  drawText,
+  drawTriangle,
+  endDrawing,
+  endMode2D,
+  getFrameTime,
+  initWindow,
+  isKeyDown,
+  isKeyPressed,
+  measureText,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import { COIN_RADIUS, Game, newGame } from "./game";
+import { Level, TILE_SIZE, tileRectangle } from "./level";
+import go fmt from "fmt";
+import go os from "os";
+
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 448;
+const SKY = Color { r: 214, g: 236, b: 250, a: 255 };
+
+// #region camera
+// The camera follows the player sideways and stops at the ends of the level.
+function followPlayer(game: Game): Camera2D {
+  const half = float32(SCREEN_WIDTH) / 2;
+  const center = game.player.x + game.player.width / 2;
+  return Camera2D {
+    offset: Vector2 { x: half, y: 0 },
+    target: Vector2 { x: min(max(center, half), game.level.width() - half), y: 0 },
+    rotation: 0,
+    zoom: 1,
+  };
+}
+// #endregion camera
+
+// #region draw
+function drawLevel(level: Level): void {
+  for (let row = 0; row < level.rows; row++) {
+    for (let column = 0; column < level.columns; column++) {
+      if (!level.solidAt(column, row)) {
+        continue;
+      }
+      const tile = tileRectangle(column, row);
+      drawRectangleRec(tile, BROWN);
+      // Grass on tiles with open air above them.
+      if (!level.solidAt(column, row - 1)) {
+        drawRectangleRec(Rectangle { x: tile.x, y: tile.y, width: TILE_SIZE, height: 6 }, GREEN);
+      }
+    }
+  }
+  // The flag: a pole and a pennant.
+  const goal = level.goal;
+  drawRectangleRec(Rectangle { x: goal.x + 4, y: goal.y, width: 4, height: goal.height }, DARKBROWN);
+  drawTriangle(
+    Vector2 { x: goal.x + 8, y: goal.y },
+    Vector2 { x: goal.x + 8, y: goal.y + 20 },
+    Vector2 { x: goal.x + 30, y: goal.y + 10 },
+    RED,
+  );
+}
+
+function drawGame(game: Game): void {
+  clearBackground(SKY);
+  beginMode2D(followPlayer(game));
+  drawLevel(game.level);
+  for (const coin of game.coins) {
+    drawCircleV(coin, COIN_RADIUS, ORANGE);
+    drawCircleV(coin, COIN_RADIUS - 3, GOLD);
+  }
+  drawRectangleRec(game.player, MAROON);
+  // Eyes, looking the way the player last moved.
+  let eyeX = int32(game.player.x) + 12;
+  if (game.velocity.x < 0) {
+    eyeX = int32(game.player.x) + 4;
+  }
+  drawRectangle(eyeX, int32(game.player.y) + 7, 6, 6, WHITE);
+  endMode2D();
+
+  // The text is drawn after endMode2D, so it stays in place on the screen.
+  const coins = fmt.Sprintf("Coins: %d / %d", game.collected, game.collected + len(game.coins));
+  drawText(coins, 10, 10, 20, DARKGRAY);
+  const time = fmt.Sprintf("Time: %.1f", game.time);
+  drawText(time, SCREEN_WIDTH - measureText(time, 20) - 10, 10, 20, DARKGRAY);
+  if (game.won) {
+    drawCentered("GOAL!", 150, 40);
+    drawCentered("Press Enter to play again", 200, 20);
+  }
+}
+
+function drawCentered(text: string, y: int32, fontSize: int32): void {
+  drawText(text, (SCREEN_WIDTH - measureText(text, fontSize)) / 2, y, fontSize, DARKGRAY);
+}
+// #endregion draw
+
+// #region loop
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Platformer")?;
+  setTargetFPS(60);
+  let game = newGame();
+  while (!windowShouldClose()) {
+    if (game.won && isKeyPressed(KeyboardKey.Enter)) {
+      game = newGame();
+    }
+    const left = isKeyDown(KeyboardKey.Left) || isKeyDown(KeyboardKey.A);
+    const right = isKeyDown(KeyboardKey.Right) || isKeyDown(KeyboardKey.D);
+    const jump = isKeyPressed(KeyboardKey.Space) || isKeyPressed(KeyboardKey.Up) || isKeyPressed(KeyboardKey.W);
+    const jumpHeld = isKeyDown(KeyboardKey.Space) || isKeyDown(KeyboardKey.Up) || isKeyDown(KeyboardKey.W);
+    game.update(getFrameTime(), left, right, jump, jumpHeld);
+
+    beginDrawing();
+    drawGame(game);
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

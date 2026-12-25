@@ -1,0 +1,401 @@
+// The players, animals and rules of the Farm example: walking, digging,
+// planting, watering, harvesting, selling and buying.
+
+import { Rectangle, Vector2, getRandomValue } from "../../raylib";
+import {
+  CROPS,
+  HOE,
+  HOTBAR_SLOTS,
+  Inventory,
+  NO_ITEM,
+  RIPE_STAGE,
+  SLOTS,
+  Slot,
+  WATERING_CAN,
+  cropOf,
+  harvestOf,
+  isHarvest,
+  isSeeds,
+  itemName,
+  newInventory,
+  seedsOf,
+} from "./items";
+import { Cell, TILE, World, newWorld, solidAt, tileAt, tillableAt } from "./world";
+import go math from "math";
+import go strconv from "strconv";
+import go strings from "strings";
+
+// #region settings
+// Walking speed, in world pixels a second.
+const SPEED: float32 = 64;
+// The part of the player that collides with the map: a box around the feet,
+// smaller than the sprite, so that the player fits between two trees.
+const FEET_WIDTH: float32 = 10;
+const FEET_HEIGHT: float32 = 6;
+// Starting to walk in another direction first turns the player in place
+// for this long, so a short press only turns.
+const TURN_TIME: float32 = 0.1;
+const MESSAGE_TIME: float32 = 2.5;
+const START_COINS: int = 10;
+// #endregion settings
+
+// #region player
+export enum Facing { Up, Down, Left, Right }
+
+export struct Player {
+  // The middle of the player's feet, in world pixels.
+  public position: Vector2;
+  public facing: Facing;
+  public inventory: Inventory;
+  public coins: int;
+  // Seconds since the player started walking, or 0 while standing.
+  public walking: float32;
+  // Whether the player is turning in place at the start of a walk.
+  public turning: boolean;
+  // The inventory screen, and its cursor and the slot picked up in it, or
+  // -1.
+  public inventoryOpen: boolean;
+  public cursor: int;
+  public held: int;
+  public message: bstring;
+  public messageTime: float32;
+  // #endregion player
+
+  public pointer function say(message: bstring): void {
+    this.message = message;
+    this.messageTime = MESSAGE_TIME;
+  }
+
+  // #region target
+  // The tile next to the player's, in the direction the player faces,
+  // which the player works on.
+  public function target(): Cell {
+    let cell = cellAt(this.position.x, this.position.y - FEET_HEIGHT / 2);
+    switch (this.facing) {
+      case Facing.Up:
+        cell.row -= 1;
+        break;
+      case Facing.Down:
+        cell.row += 1;
+        break;
+      case Facing.Left:
+        cell.column -= 1;
+        break;
+      case Facing.Right:
+        cell.column += 1;
+        break;
+    }
+    return cell;
+  }
+  // #endregion target
+}
+
+export function newPlayer(column: int32, row: int32): Player {
+  let inventory = newInventory();
+  inventory.add(HOE, 1);
+  inventory.add(WATERING_CAN, 1);
+  inventory.add(seedsOf(0), 6);
+  return Player {
+    position: Vector2 { x: float32(column * TILE + TILE / 2), y: float32((row + 1) * TILE - 2) },
+    facing: Facing.Down,
+    inventory: inventory,
+    coins: START_COINS,
+    walking: 0,
+    turning: false,
+    inventoryOpen: false,
+    cursor: 0,
+    held: -1,
+    message: "",
+    messageTime: 0,
+  };
+}
+
+function cellAt(x: float32, y: float32): Cell {
+  return Cell { column: int32(x) / TILE, row: int32(y) / TILE };
+}
+
+// #region input
+// What one player does in a frame, read from the keyboard by main.km.
+export struct Input {
+  // Held direction keys: -1, 0 or 1 on each axis.
+  public moveX: float32;
+  public moveY: float32;
+  // Direction keys pressed in this frame, which move the inventory cursor.
+  public stepX: int;
+  public stepY: int;
+  public use: boolean;
+  // Selects the next (1) or previous (-1) hotbar slot, or 0.
+  public cycle: int;
+  // A hotbar slot chosen by its number key, or -1.
+  public slot: int;
+  public inventory: boolean;
+}
+// #endregion input
+
+// Animals wander around the farm. They are not saved.
+export struct Animal {
+  public position: Vector2;
+  public sprite: int;
+  public velocity: Vector2;
+  // Seconds until the animal changes direction.
+  public wait: float32;
+}
+
+export struct Game {
+  public world: World;
+  public players: Player[];
+  public animals: Animal[];
+  // Set when a player uses the barn's door; main.km saves the game.
+  public saveRequested: boolean;
+
+  public pointer function update(dt: float32, inputs: Input[]): void {
+    this.world.update(dt);
+    for (let i = 0; i < len(this.players); i++) {
+      this.updatePlayer(i, dt, inputs[i]);
+    }
+    for (let i = 0; i < len(this.animals); i++) {
+      wander(&this.animals[i], dt);
+    }
+  }
+
+  pointer function updatePlayer(index: int, dt: float32, input: Input): void {
+    const player = &this.players[index];
+    player.messageTime = max(player.messageTime - dt, 0);
+    if (input.inventory) {
+      player.inventoryOpen = !player.inventoryOpen;
+      player.held = -1;
+    }
+    if (player.inventoryOpen) {
+      updateInventoryScreen(player, input);
+      player.walking = 0;
+      return;
+    }
+    if (input.cycle != 0) {
+      player.inventory.cycle(input.cycle);
+    }
+    if (input.slot >= 0) {
+      player.inventory.selected = input.slot;
+    }
+    walk(player, dt, input.moveX, input.moveY);
+    if (input.use) {
+      this.use(player);
+    }
+  }
+
+  // #region use
+  // Uses the selected item on the tile in front of the player, or the
+  // thing on that tile.
+  pointer function use(player: *Player): void {
+    const target = player.target();
+    const tile = tileAt(target.column, target.row);
+    const item = player.inventory.selectedItem();
+    if (tile == "D") {
+      this.saveRequested = true;
+      player.say("Game saved");
+      return;
+    }
+    if (tile == "C") {
+      sell(player);
+      return;
+    }
+    const shelf = strings.Index("123456", tile);
+    if (shelf >= 0) {
+      buy(player, shelf);
+      return;
+    }
+    if (!tillableAt(target.column, target.row)) {
+      return;
+    }
+    let plot = this.world.plotAt(target.column, target.row);
+    if (plot.crop >= 0 && plot.stage == RIPE_STAGE) {
+      if (player.inventory.add(harvestOf(plot.crop), 1) > 0) {
+        player.say("The inventory is full");
+        return;
+      }
+      player.say("Harvested a " + CROPS[plot.crop].name);
+      plot.crop = -1;
+      plot.stage = 0;
+      plot.watered = false;
+    } else if (item == HOE && !plot.tilled) {
+      plot.tilled = true;
+    } else if (item == WATERING_CAN && plot.tilled) {
+      plot.watered = true;
+    } else if (isSeeds(item) && plot.tilled && plot.crop < 0) {
+      plot.crop = cropOf(item);
+      plot.stage = 0;
+      plot.growth = 0;
+      player.inventory.useSelected();
+    } else {
+      return;
+    }
+    this.world.setPlot(target.column, target.row, plot);
+  }
+  // #endregion use
+}
+
+// #region trade
+// The shipping crate buys every crop of the selected slot.
+function sell(player: *Player): void {
+  const slot = player.inventory.slots[player.inventory.selected];
+  if (!isHarvest(slot.item)) {
+    player.say("Select a crop to sell");
+    return;
+  }
+  const earned = CROPS[cropOf(slot.item)].sellPrice * slot.count;
+  player.coins += earned;
+  player.inventory.slots[player.inventory.selected] = Slot { item: NO_ITEM, count: 0 };
+  player.say("Sold for " + strconv.Itoa(earned) + " coins");
+}
+
+// A seed bag sells one bag of its seeds.
+function buy(player: *Player, crop: int): void {
+  const price = CROPS[crop].seedPrice;
+  if (player.coins < price) {
+    player.say("Not enough coins");
+    return;
+  }
+  if (player.inventory.add(seedsOf(crop), 1) > 0) {
+    player.say("The inventory is full");
+    return;
+  }
+  player.coins -= price;
+  player.say("Bought " + itemName(seedsOf(crop)));
+}
+// #endregion trade
+
+// #region walk
+// Moves the player, one axis at a time, so that the player slides along a
+// tree instead of stopping when walking into it at an angle.
+function walk(player: *Player, dt: float32, moveX: float32, moveY: float32): void {
+  if (moveX == 0 && moveY == 0) {
+    player.walking = 0;
+    player.turning = false;
+    return;
+  }
+  let facing = Facing.Down;
+  if (moveX < 0) {
+    facing = Facing.Left;
+  } else if (moveX > 0) {
+    facing = Facing.Right;
+  } else if (moveY < 0) {
+    facing = Facing.Up;
+  }
+  if (player.walking == 0 && facing != player.facing) {
+    player.turning = true;
+  }
+  player.facing = facing;
+  player.walking += dt;
+  if (player.turning) {
+    if (player.walking < TURN_TIME) {
+      return;
+    }
+    player.turning = false;
+  }
+  // Walking diagonally is not faster.
+  let scale = SPEED * dt;
+  if (moveX != 0 && moveY != 0) {
+    scale *= 0.7071;
+  }
+  const x = player.position.x + moveX * scale;
+  if (!blocked(x, player.position.y)) {
+    player.position.x = x;
+  }
+  const y = player.position.y + moveY * scale;
+  if (!blocked(player.position.x, y)) {
+    player.position.y = y;
+  }
+}
+
+// Whether feet at this position would overlap a solid tile.
+export function blocked(x: float32, y: float32): boolean {
+  const feet = Rectangle { x: x - FEET_WIDTH / 2, y: y - FEET_HEIGHT, width: FEET_WIDTH, height: FEET_HEIGHT };
+  const left = int32(feet.x) / TILE;
+  const right = int32(feet.x + feet.width - 0.01) / TILE;
+  const top = int32(feet.y) / TILE;
+  const bottom = int32(feet.y + feet.height - 0.01) / TILE;
+  for (let row = top; row <= bottom; row++) {
+    for (let column = left; column <= right; column++) {
+      if (solidAt(column, row)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+// #endregion walk
+
+// #region inventory-screen
+// On the inventory screen, the direction keys move the cursor over the
+// slots, and the use key picks up the item under it, then puts it down in
+// another slot, swapping the two.
+function updateInventoryScreen(player: *Player, input: Input): void {
+  const column = (player.cursor % HOTBAR_SLOTS + input.stepX + HOTBAR_SLOTS) % HOTBAR_SLOTS;
+  const rows = SLOTS / HOTBAR_SLOTS;
+  const row = (player.cursor / HOTBAR_SLOTS + input.stepY + rows) % rows;
+  player.cursor = row * HOTBAR_SLOTS + column;
+  if (!input.use) {
+    return;
+  }
+  if (player.held < 0) {
+    player.held = player.cursor;
+  } else {
+    player.inventory.swap(player.held, player.cursor);
+    player.held = -1;
+  }
+}
+// #endregion inventory-screen
+
+// #region animals
+function wander(animal: *Animal, dt: float32): void {
+  animal.wait -= dt;
+  if (animal.wait <= 0) {
+    animal.wait = float32(getRandomValue(10, 30)) / 10;
+    // Half the time the animal stands still.
+    const angle = float32(getRandomValue(0, 359));
+    let speed: float32 = 0;
+    if (getRandomValue(0, 1) == 1) {
+      speed = 14;
+    }
+    animal.velocity = Vector2 { x: cos32(angle) * speed, y: sin32(angle) * speed };
+  }
+  const x = animal.position.x + animal.velocity.x * dt;
+  const y = animal.position.y + animal.velocity.y * dt;
+  if (blocked(x, y)) {
+    animal.wait = 0;
+    return;
+  }
+  animal.position = Vector2 { x: x, y: y };
+}
+// #endregion animals
+
+function cos32(degrees: float32): float32 {
+  return float32(math.Cos(float64(degrees) * math.Pi / 180));
+}
+
+function sin32(degrees: float32): float32 {
+  return float32(math.Sin(float64(degrees) * math.Pi / 180));
+}
+
+export function newAnimals(): Animal[] {
+  // Sheep, a cow and chickens, by their sprites, near the troughs.
+  const sprites: int[] = [120, 121, 122, 122, 122];
+  const places: Cell[] = [
+    Cell { column: 26, row: 14 }, Cell { column: 30, row: 14 }, Cell { column: 27, row: 16 },
+    Cell { column: 33, row: 15 }, Cell { column: 29, row: 17 },
+  ];
+  let animals: Animal[] = [];
+  for (const [i, sprite] of sprites) {
+    const position = Vector2 { x: float32(places[i].column * TILE + TILE / 2), y: float32((places[i].row + 1) * TILE - 2) };
+    animals = append(animals, Animal { position: position, sprite: sprite, velocity: Vector2 { x: 0, y: 0 }, wait: 0 });
+  }
+  return animals;
+}
+
+// A new game for one or two players, who start in front of the barn.
+export function newGame(players: int): Game {
+  let list: Player[] = [newPlayer(6, 8)];
+  if (players == 2) {
+    list = append(list, newPlayer(8, 8));
+  }
+  return Game { world: newWorld(), players: list, animals: newAnimals(), saveRequested: false };
+}
