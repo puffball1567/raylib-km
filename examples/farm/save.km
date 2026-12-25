@@ -1,0 +1,131 @@
+// Saving and loading the Farm example's game as text, one line for each
+// player and for each tilled plot:
+//
+//   farm 1
+//   player <x> <y> <coins> <selected slot> <item>:<count> ... (one per slot)
+//   plot <column> <row> <watered 0 or 1> <crop or -1> <stage> <growth>
+//
+// The file is written with raylib's saveFileText and read with loadFileText,
+// which in a browser use the page's files; see docs/web.md.
+
+import { fileExists, loadFileText, saveFileText } from "../../raylib";
+import { SLOTS, Slot } from "./items";
+import { Game, newAnimals, newPlayer } from "./game";
+import { COLUMNS, Plot, newWorld } from "./world";
+import go errors from "errors";
+import go fmt from "fmt";
+import go strconv from "strconv";
+import go strings from "strings";
+
+export const SAVE_FILE: bstring = "farm-save.txt";
+const HEADER: bstring = "farm 1";
+
+// #region save
+export function saveGame(game: Game): boolean {
+  let lines: bstring[] = [HEADER];
+  for (const player of game.players) {
+    let line = fmt.Sprintf("player %.1f %.1f %d %d", player.position.x, player.position.y, player.coins, player.inventory.selected);
+    for (const slot of player.inventory.slots) {
+      line += fmt.Sprintf(" %d:%d", slot.item, slot.count);
+    }
+    lines = append(lines, line);
+  }
+  for (const [i, plot] of game.world.plots) {
+    if (plot.tilled) {
+      lines = append(lines, fmt.Sprintf("plot %d %d %d %d %d %.2f", i % int(COLUMNS), i / int(COLUMNS), boolNumber(plot.watered), plot.crop, plot.stage, plot.growth));
+    }
+  }
+  return saveFileText(SAVE_FILE, strings.Join(lines, "\n") + "\n");
+}
+
+function boolNumber(value: boolean): int {
+  if (value) {
+    return 1;
+  }
+  return 0;
+}
+// #endregion save
+
+export function hasSave(): boolean {
+  return fileExists(SAVE_FILE);
+}
+
+// #region load
+// Reads the saved game. A file that is not a saved game is an error, rather
+// than a game with missing parts.
+export function loadGame(): Result<Game> {
+  const text = loadFileText(SAVE_FILE)?;
+  const lines = strings.Split(strings.TrimSpace(text), "\n");
+  if (len(lines) == 0 || strings.TrimSpace(lines[0]) != HEADER) {
+    return fail(errors.New("not a saved farm: " + SAVE_FILE));
+  }
+  let game = Game { world: newWorld(), players: [], animals: newAnimals(), saveRequested: false };
+  for (const line of lines[1:]) {
+    const fields = strings.Fields(line);
+    if (len(fields) == 0) {
+      continue;
+    }
+    const numbers = parseNumbers(fields[1:])?;
+    if (fields[0] == "player" && len(numbers) == 4 && len(fields) == 5 + SLOTS) {
+      let player = newPlayer(0, 0);
+      player.position.x = float32(numbers[0]);
+      player.position.y = float32(numbers[1]);
+      player.coins = int(numbers[2]);
+      player.inventory.selected = int(numbers[3]);
+      for (let i = 0; i < SLOTS; i++) {
+        const slot = parseSlot(fields[5 + i])?;
+        player.inventory.slots[i] = slot;
+      }
+      game.players = append(game.players, player);
+    } else if (fields[0] == "plot" && len(numbers) == 6) {
+      const plot = Plot {
+        tilled: true,
+        watered: numbers[2] == 1,
+        crop: int(numbers[3]),
+        stage: int(numbers[4]),
+        growth: float32(numbers[5]),
+      };
+      game.world.setPlot(int32(numbers[0]), int32(numbers[1]), plot);
+    } else if (fields[0] != "player") {
+      return fail(errors.New("unexpected line in " + SAVE_FILE + ": " + line));
+    }
+  }
+  if (len(game.players) == 0) {
+    return fail(errors.New("no player in " + SAVE_FILE));
+  }
+  return ok(game);
+}
+
+// The numbers at the start of the fields, up to the first field that is not
+// a number, such as an inventory slot.
+function parseNumbers(fields: bstring[]): Result<float64[]> {
+  let numbers: float64[] = [];
+  for (const field of fields) {
+    if (strings.Contains(field, ":")) {
+      break;
+    }
+    const [value, err] = strconv.ParseFloat(field, 64);
+    if (err != nil) {
+      return fail(err);
+    }
+    numbers = append(numbers, value);
+  }
+  return ok(numbers);
+}
+
+function parseSlot(field: bstring): Result<Slot> {
+  const parts = strings.Split(field, ":");
+  if (len(parts) != 2) {
+    return fail(errors.New("not an inventory slot: " + field));
+  }
+  const [item, itemErr] = strconv.Atoi(parts[0]);
+  if (itemErr != nil) {
+    return fail(itemErr);
+  }
+  const [count, countErr] = strconv.Atoi(parts[1]);
+  if (countErr != nil) {
+    return fail(countErr);
+  }
+  return ok(Slot { item: item, count: count });
+}
+// #endregion load

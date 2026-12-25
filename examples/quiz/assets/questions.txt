@@ -1,0 +1,112 @@
+# Questions of the Quiz example. Each question is a line of its text and
+# four lines of answers, the right answer first; the game shuffles the
+# answers. A blank line ends a question, and lines starting with # are
+# comments.
+
+Which planet is closest to the Sun?
+Mercury
+Venus
+Mars
+Earth
+
+How many sides does a hexagon have?
+6
+5
+7
+8
+
+What is the chemical symbol for gold?
+Au
+Ag
+Gd
+Go
+
+Which is the largest ocean on Earth?
+Pacific
+Atlantic
+Indian
+Arctic
+
+What is 7 times 8?
+56
+54
+63
+48
+
+Which gas do plants take in to make their food from sunlight?
+Carbon dioxide
+Oxygen
+Nitrogen
+Helium
+
+How many bits are in a byte?
+8
+4
+16
+10
+
+In which year did people first walk on the Moon?
+1969
+1959
+1972
+1965
+
+At sea level, at what temperature in degrees Celsius does water boil?
+100
+90
+110
+120
+
+In which programming language is raylib written?
+C
+Rust
+Java
+Python
+
+What color do you get by mixing blue and yellow paint?
+Green
+Purple
+Orange
+Brown
+
+Which is the largest planet in the Solar System?
+Jupiter
+Saturn
+Neptune
+Earth
+
+What is the decimal number 255 in hexadecimal?
+FF
+FE
+F0
+100
+
+Which is the largest animal living today?
+Blue whale
+African elephant
+Giraffe
+Hippopotamus
+
+How many degrees are in a right angle?
+90
+45
+180
+60
+
+What does CPU stand for?
+Central Processing Unit
+Computer Power Unit
+Core Program Utility
+Central Program Unit
+
+At what temperature in degrees Fahrenheit does water freeze?
+32
+0
+12
+100
+
+How many legs does a spider have?
+8
+6
+10
+12

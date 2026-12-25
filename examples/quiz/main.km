@@ -1,0 +1,317 @@
+// Quiz: answer ten questions, each within ten seconds. Click an answer, or
+// press 1 to 4, or choose with the arrow keys and press Space. Fast answers
+// and answers in a row score more.
+//
+// The questions are in assets/questions.txt.
+
+import {
+  Color,
+  KeyboardKey,
+  MouseButton,
+  Rectangle,
+  Vector2,
+  WHITE,
+  beginDrawing,
+  changeDirectory,
+  checkCollisionPointRec,
+  clearBackground,
+  closeWindow,
+  drawCircleV,
+  drawRectangleGradientV,
+  drawRectangleRec,
+  drawRectangleRounded,
+  drawRectangleRoundedLinesEx,
+  drawText,
+  endDrawing,
+  fade,
+  fileExists,
+  getApplicationDirectory,
+  getFrameTime,
+  getMousePosition,
+  getTime,
+  initWindow,
+  isKeyPressed,
+  isMouseButtonPressed,
+  measureText,
+  setTargetFPS,
+  windowShouldClose,
+} from "../../raylib";
+import { Quiz, REVEAL_TIME, ROUND_LENGTH, STATE_ASKING, STATE_RESULTS, STATE_REVEAL, STATE_TITLE, TIME_LIMIT, loadQuestions, newQuiz } from "./quiz";
+import go fmt from "fmt";
+import go math from "math";
+import go os from "os";
+import go strings from "strings";
+
+// #region settings
+const SCREEN_WIDTH: int32 = 800;
+const SCREEN_HEIGHT: int32 = 450;
+const INK = Color { r: 40, g: 44, b: 70, a: 255 };
+const PAPER = Color { r: 250, g: 248, b: 240, a: 255 };
+const SKY_TOP = Color { r: 120, g: 170, b: 240, a: 255 };
+const SKY_BOTTOM = Color { r: 190, g: 140, b: 230, a: 255 };
+const BUTTON = Color { r: 255, g: 255, b: 255, a: 255 };
+const HOVER = Color { r: 255, g: 236, b: 170, a: 255 };
+const RIGHT = Color { r: 90, g: 200, b: 110, a: 255 };
+const WRONG = Color { r: 235, g: 90, b: 90, a: 255 };
+const NUMBER_COLORS: [4]Color = [
+  Color { r: 230, g: 80, b: 80, a: 255 },
+  Color { r: 60, g: 140, b: 230, a: 255 },
+  Color { r: 240, g: 170, b: 40, a: 255 },
+  Color { r: 70, g: 180, b: 100, a: 255 },
+];
+// #endregion settings
+
+// #region wrap
+// Breaks text into lines no wider than width at the font size, between
+// words.
+function wrapText(text: bstring, size: int32, width: int32): bstring[] {
+  let lines: bstring[] = [];
+  let line: bstring = "";
+  for (const word of strings.Fields(text)) {
+    let candidate = word;
+    if (line != "") {
+      candidate = line + " " + word;
+    }
+    if (line != "" && measureText(candidate, size) > width) {
+      lines = append(lines, line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line != "") {
+    lines = append(lines, line);
+  }
+  return lines;
+}
+// #endregion wrap
+
+// #region layout
+// The four answers, two by two. The same rectangles draw the buttons and
+// test the mouse against them.
+function answerBox(index: int): Rectangle {
+  const width: float32 = 360;
+  const height: float32 = 64;
+  const x = 30 + float32(index % 2) * (width + 20);
+  const y = 270 + float32(index / 2) * (height + 14);
+  return Rectangle { x: x, y: y, width: width, height: height };
+}
+// #endregion layout
+
+// #region input
+// The answer chosen in this frame: by a click, a number key, or Space on
+// the answer the arrow keys or the mouse point at. -1 for none.
+function readChoice(cursor: int): int {
+  const keys: KeyboardKey[] = [KeyboardKey.One, KeyboardKey.Two, KeyboardKey.Three, KeyboardKey.Four];
+  for (const [i, key] of keys) {
+    if (isKeyPressed(key)) {
+      return i;
+    }
+  }
+  if (isMouseButtonPressed(MouseButton.Left)) {
+    for (let i = 0; i < 4; i++) {
+      if (checkCollisionPointRec(getMousePosition(), answerBox(i))) {
+        return i;
+      }
+    }
+  }
+  if (cursor >= 0 && (isKeyPressed(KeyboardKey.Space) || isKeyPressed(KeyboardKey.Enter))) {
+    return cursor;
+  }
+  return -1;
+}
+
+// Moves the cursor over the answers with the arrow keys, two by two, or
+// puts it where the mouse points.
+function moveCursor(cursor: int, mouse: Vector2, lastMouse: Vector2): int {
+  if (mouse.x != lastMouse.x || mouse.y != lastMouse.y) {
+    for (let i = 0; i < 4; i++) {
+      if (checkCollisionPointRec(mouse, answerBox(i))) {
+        return i;
+      }
+    }
+  }
+  let next = max(cursor, 0);
+  if (isKeyPressed(KeyboardKey.Left) || isKeyPressed(KeyboardKey.Right)) {
+    next = next ^ 1;
+  } else if (isKeyPressed(KeyboardKey.Up) || isKeyPressed(KeyboardKey.Down)) {
+    next = next ^ 2;
+  } else {
+    return cursor;
+  }
+  return next;
+}
+// #endregion input
+
+// #region draw
+function drawCentered(text: bstring, y: int32, size: int32, color: Color): void {
+  drawText(text, (SCREEN_WIDTH - measureText(text, size)) / 2, y, size, color);
+}
+
+function drawPanel(box: Rectangle, fill: Color): void {
+  drawRectangleRounded(Rectangle { x: box.x + 4, y: box.y + 5, width: box.width, height: box.height }, 0.25, 8, fade(INK, 0.25));
+  drawRectangleRounded(box, 0.25, 8, fill);
+}
+
+// The time bar shrinks, and turns from green to red as time runs out.
+function drawTimeBar(quiz: Quiz): void {
+  const share = max(quiz.timeLeft, 0) / TIME_LIMIT;
+  let color = RIGHT;
+  if (share < 0.3) {
+    color = WRONG;
+  } else if (share < 0.6) {
+    color = Color { r: 240, g: 190, b: 60, a: 255 };
+  }
+  const back = Rectangle { x: 30, y: 58, width: 740, height: 12 };
+  drawRectangleRounded(back, 1, 8, fade(INK, 0.25));
+  if (quiz.state == STATE_ASKING) {
+    drawRectangleRounded(Rectangle { x: back.x, y: back.y, width: back.width * share, height: back.height }, 1, 8, color);
+  }
+}
+
+function drawQuestion(quiz: Quiz, cursor: int): void {
+  const question = quiz.question();
+  drawText(fmt.Sprintf("Question %d / %d", quiz.number + 1, ROUND_LENGTH), 30, 22, 20, WHITE);
+  const score = fmt.Sprintf("Score %d", quiz.score);
+  drawText(score, SCREEN_WIDTH - 30 - measureText(score, 20), 22, 20, WHITE);
+  drawTimeBar(quiz);
+  const card = Rectangle { x: 30, y: 86, width: 740, height: 160 };
+  drawPanel(card, PAPER);
+  const lines = wrapText(question.text, 30, int32(card.width) - 60);
+  const top = int32(card.y + card.height / 2) - int32(len(lines)) * 19;
+  for (const [i, line] of lines) {
+    drawCentered(line, top + int32(i) * 38, 30, INK);
+  }
+  for (const [i, answer] of question.answers) {
+    const box = answerBox(i);
+    let fill = BUTTON;
+    if (quiz.state == STATE_REVEAL) {
+      // The right answer turns green, a wrong choice red, and the others
+      // fade.
+      if (i == question.answer) {
+        fill = RIGHT;
+      } else if (i == quiz.chosen) {
+        fill = WRONG;
+      } else {
+        fill = fade(BUTTON, 0.5);
+      }
+    } else if (i == cursor) {
+      fill = HOVER;
+    }
+    drawPanel(box, fill);
+    const badge = Vector2 { x: box.x + 32, y: box.y + box.height / 2 };
+    drawCircleV(badge, 18, NUMBER_COLORS[i]);
+    const label = fmt.Sprint(i + 1);
+    drawText(label, int32(badge.x) - measureText(label, 20) / 2, int32(badge.y) - 10, 20, WHITE);
+    drawText(answer, int32(box.x) + 64, int32(box.y + box.height / 2) - 12, 24, INK);
+  }
+  if (quiz.state == STATE_REVEAL) {
+    drawVerdict(quiz);
+  }
+}
+
+// After an answer: a large word over the question, which pops in.
+function drawVerdict(quiz: Quiz): void {
+  let text: bstring = "Correct!";
+  let color = RIGHT;
+  if (quiz.chosen < 0) {
+    text = "Time's up!";
+    color = WRONG;
+  } else if (quiz.chosen != quiz.question().answer) {
+    text = "Wrong!";
+    color = WRONG;
+  }
+  // The question fades behind the verdict.
+  drawRectangleRec(Rectangle { x: 30, y: 86, width: 740, height: 160 }, fade(PAPER, 0.85));
+  const age = float64(REVEAL_TIME - quiz.timeLeft);
+  const size = int32(60 * math.Min(1, 0.6 + age * 3));
+  const width = measureText(text, size);
+  const x = (SCREEN_WIDTH - width) / 2;
+  const box = Rectangle { x: float32(x - 24), y: 110, width: float32(width + 48), height: float32(size) + 30 };
+  drawRectangleRounded(box, 0.4, 8, WHITE);
+  drawRectangleRoundedLinesEx(box, 0.4, 8, 4, color);
+  drawText(text, x, 125, size, color);
+  if (quiz.points > 0) {
+    drawCentered(fmt.Sprintf("+%d points", quiz.points), 208, 24, INK);
+  }
+}
+
+function drawTitle(quiz: Quiz): void {
+  // The title bobs up and down.
+  const bob = int32(math.Sin(getTime() * 2) * 6);
+  drawCentered("Quiz", 90 + bob, 80, WHITE);
+  drawCentered(fmt.Sprintf("%d questions, %d seconds each", ROUND_LENGTH, int(TIME_LIMIT)), 200, 24, WHITE);
+  drawCentered("Answer fast, and in a row, for more points", 234, 20, WHITE);
+  drawCentered(fmt.Sprintf("Best score: %d", quiz.best), 290, 24, WHITE);
+  if (math.Mod(getTime(), 1) < 0.7) {
+    drawCentered("Click or press Space to start", 360, 24, INK);
+  }
+}
+
+function drawResults(quiz: Quiz): void {
+  const panel = Rectangle { x: 150, y: 40, width: 500, height: 370 };
+  drawPanel(panel, PAPER);
+  drawCentered("Results", 62, 36, INK);
+  drawCentered(quiz.rank(), 108, 90, NUMBER_COLORS[2]);
+  drawCentered(fmt.Sprintf("Score %d", quiz.score), 210, 30, INK);
+  drawCentered(fmt.Sprintf("%d of %d right, best run of %d", quiz.correct, ROUND_LENGTH, quiz.bestStreak), 254, 20, INK);
+  if (quiz.newBest) {
+    drawCentered("New best score!", 290, 24, NUMBER_COLORS[0]);
+  } else {
+    drawCentered(fmt.Sprintf("Best score: %d", quiz.best), 290, 20, INK);
+  }
+  drawCentered("Click or press Space to play again", 360, 20, INK);
+}
+// #endregion draw
+
+// #region loop
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Quiz")?;
+  setTargetFPS(60);
+  // Started from elsewhere, look for the assets next to the program.
+  if (!fileExists("assets/questions.txt")) {
+    changeDirectory(getApplicationDirectory());
+  }
+  const questions = loadQuestions("assets/questions.txt")?;
+  let quiz = newQuiz(questions);
+  let cursor = -1;
+  let lastMouse = getMousePosition();
+  while (!windowShouldClose()) {
+    const mouse = getMousePosition();
+    let choice = -1;
+    if (quiz.state == STATE_ASKING) {
+      cursor = moveCursor(cursor, mouse, lastMouse);
+      choice = readChoice(cursor);
+    }
+    lastMouse = mouse;
+    const next = isKeyPressed(KeyboardKey.Space) || isKeyPressed(KeyboardKey.Enter) || isMouseButtonPressed(MouseButton.Left);
+    const before = quiz.state;
+    quiz.update(getFrameTime(), choice, next && choice < 0);
+    if (quiz.state == STATE_ASKING && before != STATE_ASKING) {
+      cursor = -1;
+    }
+
+    beginDrawing();
+    clearBackground(SKY_TOP);
+    drawRectangleGradientV(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SKY_TOP, SKY_BOTTOM);
+    if (quiz.state == STATE_TITLE) {
+      drawTitle(quiz);
+    } else if (quiz.state == STATE_RESULTS) {
+      drawResults(quiz);
+    } else {
+      drawQuestion(quiz, cursor);
+    }
+    endDrawing();
+  }
+  closeWindow();
+  return ok();
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

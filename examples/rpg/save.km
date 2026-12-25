@@ -1,0 +1,113 @@
+// Saving and loading the RPG example's party in three slots, each a text
+// file:
+//
+//   rpg 1
+//   party <gold> <wins> <count of each item>...
+//   hero <name> <level> <exp> <hp> <max hp> <mp> <max mp> <attack> <defense> <speed> <magic> <spells>
+//
+// <spells> are the spells' indexes separated by commas, or "-" for none.
+
+import { fileExists, loadFileText, saveFileText } from "../../raylib";
+import { Hero, ITEMS, Party } from "./party";
+import go errors from "errors";
+import go fmt from "fmt";
+import go strconv from "strconv";
+import go strings from "strings";
+
+export const SLOTS: int = 3;
+const HEADER: bstring = "rpg 1";
+
+// #region save
+export function slotFile(slot: int): bstring {
+  return fmt.Sprintf("rpg-save-%d.txt", slot + 1);
+}
+
+export function saveParty(party: Party, slot: int): boolean {
+  let lines: bstring[] = [HEADER];
+  let partyLine = fmt.Sprintf("party %d %d", party.gold, party.wins);
+  for (const count of party.items) {
+    partyLine += fmt.Sprintf(" %d", count);
+  }
+  lines = append(lines, partyLine);
+  for (const hero of party.heroes) {
+    let spells: bstring[] = [];
+    for (const spell of hero.spells) {
+      spells = append(spells, strconv.Itoa(spell));
+    }
+    let list = strings.Join(spells, ",");
+    if (list == "") {
+      list = "-";
+    }
+    lines = append(lines, fmt.Sprintf("hero %s %d %d %d %d %d %d %d %d %d %d %s",
+      hero.name, hero.level, hero.exp, hero.hp, hero.maxHp, hero.mp, hero.maxMp,
+      hero.attack, hero.defense, hero.speed, hero.magic, list));
+  }
+  return saveFileText(slotFile(slot), strings.Join(lines, "\n") + "\n");
+}
+// #endregion save
+
+// #region load
+export function loadParty(slot: int): Result<Party> {
+  const text = loadFileText(slotFile(slot))?;
+  const lines = strings.Split(strings.TrimSpace(text), "\n");
+  if (len(lines) < 2 || strings.TrimSpace(lines[0]) != HEADER) {
+    return fail(errors.New("not a saved game: " + slotFile(slot)));
+  }
+  let party = Party { heroes: [], items: [], gold: 0, wins: 0 };
+  for (const line of lines[1:]) {
+    const fields = strings.Fields(line);
+    if (len(fields) == 3 + len(ITEMS) && fields[0] == "party") {
+      const numbers = parseInts(fields[1:])?;
+      party.gold = numbers[0];
+      party.wins = numbers[1];
+      party.items = numbers[2:];
+    } else if (len(fields) == 13 && fields[0] == "hero") {
+      const numbers = parseInts(fields[2:12])?;
+      let spells: int[] = [];
+      if (fields[12] != "-") {
+        const indexes = parseInts(strings.Split(fields[12], ","))?;
+        spells = indexes;
+      }
+      party.heroes = append(party.heroes, Hero {
+        name: fields[1], level: numbers[0], exp: numbers[1], hp: numbers[2], maxHp: numbers[3],
+        mp: numbers[4], maxMp: numbers[5], attack: numbers[6], defense: numbers[7],
+        speed: numbers[8], magic: numbers[9], spells: spells,
+      });
+    } else {
+      return fail(errors.New("unexpected line in " + slotFile(slot) + ": " + line));
+    }
+  }
+  if (len(party.heroes) != 3 || len(party.items) != len(ITEMS)) {
+    return fail(errors.New("incomplete saved game: " + slotFile(slot)));
+  }
+  return ok(party);
+}
+
+function parseInts(fields: bstring[]): Result<int[]> {
+  let numbers: int[] = [];
+  for (const field of fields) {
+    const [value, err] = strconv.Atoi(field);
+    if (err != nil) {
+      return fail(err);
+    }
+    numbers = append(numbers, value);
+  }
+  return ok(numbers);
+}
+// #endregion load
+
+// A line about a slot for the save and load screens.
+export function slotSummary(slot: int): bstring {
+  if (!fileExists(slotFile(slot))) {
+    return fmt.Sprintf("%d: Empty", slot + 1);
+  }
+  const [party, err] = loadParty(slot);
+  if (err != nil) {
+    return fmt.Sprintf("%d: Unreadable", slot + 1);
+  }
+  return fmt.Sprintf("%d: %s Lv %d  Wins %d  Gold %d", slot + 1, party.heroes[0].name, party.heroes[0].level, party.wins, party.gold);
+}
+
+export function slotUsed(slot: int): boolean {
+  return fileExists(slotFile(slot));
+}

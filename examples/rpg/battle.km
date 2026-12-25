@@ -1,0 +1,782 @@
+// The turn-based battles of the RPG example: choosing commands, the order
+// of the turn, the effects of attacks, spells and items, and the messages
+// that tell what happens.
+
+import { getRandomValue } from "../../raylib";
+import { BOSS, MONSTERS } from "./monsters";
+import {
+  ALL_ALLIES,
+  ALL_ENEMIES,
+  ITEMS,
+  ONE_ALLY,
+  ONE_ENEMY,
+  Party,
+  SPELLS,
+  healing,
+} from "./party";
+import go fmt from "fmt";
+
+// #region types
+export const PHASE_COMMAND: int = 0;
+export const PHASE_ACTING: int = 1;
+export const PHASE_WON: int = 2;
+export const PHASE_LOST: int = 3;
+export const PHASE_ESCAPED: int = 4;
+
+export const ATTACK: int = 0;
+export const MAGIC: int = 1;
+export const ITEM: int = 2;
+export const DEFEND: int = 3;
+export const RUN: int = 4;
+export const COMMANDS: string[] = ["Attack", "Magic", "Item", "Defend", "Run"];
+
+// A hero or an enemy, by index.
+export struct Who {
+  public enemy: boolean;
+  public index: int;
+}
+
+export struct Action {
+  public who: Who;
+  public command: int;
+  // The spell or item, for MAGIC and ITEM.
+  public choice: int;
+  public target: Who;
+}
+
+// What happens when a message appears: the change it makes, and the
+// animation it starts.
+export const EFFECT_NONE: int = 0;
+export const EFFECT_DAMAGE: int = 1;
+export const EFFECT_HEAL: int = 2;
+export const EFFECT_MP: int = 3;
+export const EFFECT_DEFEAT: int = 4;
+export const ANIMATION_NONE: int = 0;
+export const ANIMATION_FLAME: int = 1;
+export const ANIMATION_THUNDER: int = 2;
+export const ANIMATION_MEND: int = 3;
+export const ANIMATION_LUNGE: int = 4;
+
+export struct Message {
+  public text: bstring;
+  public effect: int;
+  // Whom the effect changes, and by how much.
+  public who: Who;
+  public amount: int;
+  // The animation, and whom it shows on.
+  public animation: int;
+  public shown: Who;
+}
+
+export struct Enemy {
+  public monster: int;
+  public name: bstring;
+  public hp: int;
+  // Whether a message has told that it was defeated; it fades out.
+  public defeated: boolean;
+  // Seconds left of blinking after a hit, of stepping forward to attack,
+  // and of fading out.
+  public hit: float32;
+  public lunge: float32;
+  public fade: float32;
+}
+
+// A number that rises from a hero's window or an enemy after a hit or
+// healing.
+export struct Popup {
+  public who: Who;
+  public text: bstring;
+  public healing: boolean;
+  public time: float32;
+}
+
+// The command menu: whose command is chosen, and the cursor of each step.
+export struct Menu {
+  public hero: int;
+  // 0: the command, 1: the spell or item, 2: the target.
+  public step: int;
+  public command: int;
+  public list: int;
+  public target: int;
+}
+// #endregion types
+
+// Typing speed of the messages, in characters a second, and the pause
+// after a message before the next.
+const TYPING_SPEED: float32 = 60;
+const MESSAGE_PAUSE: float32 = 0.6;
+const LOG_LINES: int = 3;
+
+export struct Battle {
+  public party: Party;
+  // The backdrop's colors, chosen when the battle starts.
+  public palette: int;
+  public enemies: Enemy[];
+  public phase: int;
+  public menu: Menu;
+  // The heroes' actions chosen in this turn.
+  public chosen: Action[];
+  // The actions of the turn still to come, in order.
+  queue: Action[];
+  defending: boolean[];
+  // The heroes' HP and MP on the screen. An action changes the heroes and
+  // enemies at once, and adds messages to tell what happened; these numbers
+  // change as each message appears.
+  public shownHp: int[];
+  public shownMp: int[];
+  // Messages still to show, and the last lines shown.
+  messages: Message[];
+  public log: bstring[];
+  // Characters of the last line typed so far, and seconds since it was
+  // typed.
+  public typed: float32;
+  showing: boolean;
+  pause: float32;
+  // Animations: the screen shaking, heroes' windows flashing, numbers, and
+  // the spell being cast.
+  public shake: float32;
+  public heroHit: float32[];
+  public popups: Popup[];
+  public animation: int;
+  public animationTime: float32;
+  public animationTarget: Who;
+
+  // #region update
+  // Advances the messages: types the current one, then pauses and shows
+  // the next. Each message's effect happens when it appears, so the
+  // numbers on the screen change as the text tells it. When no message is
+  // left, the next action of the turn runs. confirm, the confirm key
+  // pressed, finishes typing or ends the pause.
+  public pointer function update(dt: float32, confirm: boolean): void {
+    this.updateAnimations(dt);
+    if (this.phase == PHASE_COMMAND) {
+      return;
+    }
+    if (this.showing) {
+      const length = float32(len(this.log[len(this.log) - 1]));
+      if (this.typed < length) {
+        this.typed += dt * TYPING_SPEED;
+        if (confirm) {
+          this.typed = length;
+        }
+        return;
+      }
+      this.pause += dt;
+      if (this.pause < MESSAGE_PAUSE && !confirm) {
+        return;
+      }
+      this.showing = false;
+    }
+    if (len(this.messages) > 0) {
+      const message = this.messages[0];
+      this.messages = this.messages[1:];
+      this.show(message);
+      return;
+    }
+    if (this.phase != PHASE_ACTING) {
+      return;
+    }
+    if (len(this.queue) > 0 && this.enemiesLeft() && this.party.alive()) {
+      const action = this.queue[0];
+      this.queue = this.queue[1:];
+      this.run(action);
+      return;
+    }
+    this.endTurn();
+  }
+  // #endregion update
+
+  // Whether the battle has ended and its last message has been read.
+  public function over(): boolean {
+    return this.phase >= PHASE_WON && len(this.messages) == 0 && !this.showing;
+  }
+
+  pointer function say(text: bstring): void {
+    const nobody = Who { enemy: false, index: 0 };
+    this.messages = append(this.messages, Message { text: text, effect: EFFECT_NONE, who: nobody, amount: 0, animation: ANIMATION_NONE, shown: nobody });
+  }
+
+  pointer function sayEffect(text: bstring, effect: int, who: Who, amount: int, animation: int): void {
+    this.messages = append(this.messages, Message { text: text, effect: effect, who: who, amount: amount, animation: animation, shown: who });
+  }
+
+  // #region effects
+  pointer function show(message: Message): void {
+    this.log = append(this.log, message.text);
+    if (len(this.log) > LOG_LINES) {
+      this.log = this.log[len(this.log) - LOG_LINES:];
+    }
+    this.typed = 0;
+    this.pause = 0;
+    this.showing = true;
+    if (message.animation != ANIMATION_NONE) {
+      this.animation = message.animation;
+      this.animationTime = 0.6;
+      this.animationTarget = message.shown;
+      if (message.animation == ANIMATION_LUNGE) {
+        this.enemies[message.shown.index].lunge = 0.3;
+      }
+    }
+    const who = message.who;
+    switch (message.effect) {
+      case EFFECT_DAMAGE:
+        this.popups = append(this.popups, Popup { who: who, text: fmt.Sprint(message.amount), healing: false, time: 0.8 });
+        if (who.enemy) {
+          this.enemies[who.index].hit = 0.4;
+        } else {
+          this.shownHp[who.index] -= message.amount;
+          this.heroHit[who.index] = 0.4;
+          this.shake = 0.3;
+        }
+        break;
+      case EFFECT_HEAL:
+        this.shownHp[who.index] += message.amount;
+        this.popups = append(this.popups, Popup { who: who, text: fmt.Sprint(message.amount), healing: true, time: 0.8 });
+        break;
+      case EFFECT_MP:
+        this.shownMp[who.index] += message.amount;
+        break;
+      case EFFECT_DEFEAT:
+        this.enemies[who.index].defeated = true;
+        this.enemies[who.index].fade = 0.6;
+        break;
+    }
+  }
+
+  pointer function updateAnimations(dt: float32): void {
+    this.shake = max(this.shake - dt, 0);
+    this.animationTime = max(this.animationTime - dt, 0);
+    for (let i = 0; i < len(this.heroHit); i++) {
+      this.heroHit[i] = max(this.heroHit[i] - dt, 0);
+    }
+    for (let i = 0; i < len(this.enemies); i++) {
+      this.enemies[i].hit = max(this.enemies[i].hit - dt, 0);
+      this.enemies[i].lunge = max(this.enemies[i].lunge - dt, 0);
+      this.enemies[i].fade = max(this.enemies[i].fade - dt, 0);
+    }
+    let popups: Popup[] = [];
+    for (const popup of this.popups) {
+      if (popup.time > dt) {
+        popups = append(popups, Popup { who: popup.who, text: popup.text, healing: popup.healing, time: popup.time - dt });
+      }
+    }
+    this.popups = popups;
+  }
+  // #endregion effects
+
+  // #region menu
+  // The command menu, moved by the direction keys: confirm goes to the
+  // next step or chooses the action, and cancel goes back a step, or to the
+  // previous hero's command.
+  public pointer function choose(up: boolean, down: boolean, confirm: boolean, cancel: boolean): void {
+    let step = 0;
+    if (down) {
+      step = 1;
+    } else if (up) {
+      step = -1;
+    }
+    const menu = &this.menu;
+    if (menu.step == 0) {
+      menu.command = wrap(menu.command + step, len(COMMANDS));
+    } else if (menu.step == 1) {
+      menu.list = wrap(menu.list + step, len(this.listChoices()));
+    } else {
+      menu.target = wrap(menu.target + step, len(this.targetChoices()));
+    }
+    if (cancel) {
+      this.back();
+      return;
+    }
+    if (!confirm) {
+      return;
+    }
+    const hero = this.party.heroes[menu.hero];
+    const who = Who { enemy: false, index: menu.hero };
+    if (menu.step == 0) {
+      switch (menu.command) {
+        case ATTACK:
+          menu.step = 2;
+          menu.target = 0;
+          break;
+        case MAGIC:
+        case ITEM:
+          if (len(this.listChoices()) > 0) {
+            menu.step = 1;
+            menu.list = 0;
+          }
+          break;
+        case DEFEND:
+          this.commit(Action { who: who, command: DEFEND, choice: 0, target: who });
+          break;
+        case RUN:
+          this.chosen = [Action { who: who, command: RUN, choice: 0, target: who }];
+          this.startTurn();
+          break;
+      }
+      return;
+    }
+    const choice = this.listChoices()[menu.list];
+    if (menu.step == 1) {
+      if (menu.command == MAGIC && hero.mp < SPELLS[choice].mp) {
+        return;
+      }
+      const area = this.targetArea();
+      if (area == ALL_ENEMIES || area == ALL_ALLIES) {
+        this.commit(Action { who: who, command: menu.command, choice: choice, target: who });
+      } else {
+        menu.step = 2;
+        menu.target = 0;
+      }
+      return;
+    }
+    const target = this.targetChoices()[menu.target];
+    this.commit(Action { who: who, command: menu.command, choice: choice, target: target });
+  }
+
+  // The spells or items to choose from: indexes in SPELLS or ITEMS.
+  public function listChoices(): int[] {
+    if (this.menu.command == MAGIC) {
+      return this.party.heroes[this.menu.hero].spells;
+    }
+    let items: int[] = [];
+    for (const [i, count] of this.party.items) {
+      if (count > 0) {
+        items = append(items, i);
+      }
+    }
+    return items;
+  }
+
+  // Whom the chosen command works on.
+  public function targetArea(): int {
+    if (this.menu.command == MAGIC) {
+      return SPELLS[this.listChoices()[this.menu.list]].target;
+    }
+    if (this.menu.command == ITEM) {
+      return ONE_ALLY;
+    }
+    return ONE_ENEMY;
+  }
+
+  // The enemies or heroes the target cursor moves over.
+  public function targetChoices(): Who[] {
+    let choices: Who[] = [];
+    if (this.targetArea() == ONE_ALLY) {
+      for (let i = 0; i < len(this.party.heroes); i++) {
+        choices = append(choices, Who { enemy: false, index: i });
+      }
+      return choices;
+    }
+    for (const [i, enemy] of this.enemies) {
+      if (!enemy.defeated) {
+        choices = append(choices, Who { enemy: true, index: i });
+      }
+    }
+    return choices;
+  }
+
+  pointer function back(): void {
+    if (this.menu.step == 2 && this.menu.command != ATTACK) {
+      this.menu.step = 1;
+      return;
+    }
+    if (this.menu.step > 0) {
+      this.menu.step = 0;
+      return;
+    }
+    if (len(this.chosen) > 0) {
+      const last = this.chosen[len(this.chosen) - 1];
+      this.chosen = this.chosen[:len(this.chosen) - 1];
+      this.menu = Menu { hero: last.who.index, step: 0, command: last.command, list: 0, target: 0 };
+    }
+  }
+
+  // Keeps a hero's action, and moves to the next living hero, or starts
+  // the turn after the last.
+  pointer function commit(action: Action): void {
+    this.chosen = append(this.chosen, action);
+    for (let i = this.menu.hero + 1; i < len(this.party.heroes); i++) {
+      if (this.party.heroes[i].alive()) {
+        this.menu = Menu { hero: i, step: 0, command: 0, list: 0, target: 0 };
+        return;
+      }
+    }
+    this.startTurn();
+  }
+  // #endregion menu
+
+  // #region turn
+  // Orders the turn's actions: guarding first, then everyone by speed,
+  // with some luck, so the order changes from turn to turn.
+  pointer function startTurn(): void {
+    let actions: Action[] = [];
+    let keys: int[] = [];
+    for (const action of this.chosen) {
+      let key = this.party.heroes[action.who.index].speed + int(getRandomValue(0, 6));
+      if (action.command == DEFEND) {
+        this.defending[action.who.index] = true;
+        key = 1000;
+      }
+      if (action.command == RUN) {
+        key = 1001;
+      }
+      actions = append(actions, action);
+      keys = append(keys, key);
+    }
+    for (const [i, enemy] of this.enemies) {
+      if (!enemy.defeated) {
+        const action = Action { who: Who { enemy: true, index: i }, command: ATTACK, choice: 0, target: Who { enemy: false, index: 0 } };
+        actions = append(actions, action);
+        keys = append(keys, MONSTERS[enemy.monster].speed + int(getRandomValue(0, 6)));
+      }
+    }
+    // Insertion sort, fastest first.
+    for (let i = 1; i < len(actions); i++) {
+      for (let j = i; j > 0 && keys[j] > keys[j - 1]; j--) {
+        const key = keys[j];
+        keys[j] = keys[j - 1];
+        keys[j - 1] = key;
+        const action = actions[j];
+        actions[j] = actions[j - 1];
+        actions[j - 1] = action;
+      }
+    }
+    this.queue = actions;
+    this.chosen = [];
+    this.phase = PHASE_ACTING;
+  }
+
+  // After the turn, the battle ends when one side has fallen; otherwise
+  // the next turn's commands are chosen.
+  pointer function endTurn(): void {
+    for (let i = 0; i < len(this.defending); i++) {
+      this.defending[i] = false;
+    }
+    this.queue = [];
+    if (!this.enemiesLeft()) {
+      this.win();
+      return;
+    }
+    if (!this.party.alive()) {
+      this.say("The party has fallen...");
+      this.phase = PHASE_LOST;
+      return;
+    }
+    this.phase = PHASE_COMMAND;
+    for (let i = 0; i < len(this.party.heroes); i++) {
+      if (this.party.heroes[i].alive()) {
+        this.menu = Menu { hero: i, step: 0, command: 0, list: 0, target: 0 };
+        return;
+      }
+    }
+  }
+
+  pointer function win(): void {
+    let exp = 0;
+    let gold = 0;
+    for (const enemy of this.enemies) {
+      exp += MONSTERS[enemy.monster].exp;
+      gold += MONSTERS[enemy.monster].gold;
+    }
+    this.party.gold += gold;
+    this.party.wins += 1;
+    this.say("The monsters were defeated!");
+    this.say(fmt.Sprintf("The party gains %d EXP and %d gold.", exp, gold));
+    for (const message of this.party.gainExp(exp)) {
+      this.say(message);
+    }
+    this.phase = PHASE_WON;
+  }
+
+  public function enemiesLeft(): boolean {
+    for (const enemy of this.enemies) {
+      if (enemy.hp > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+  // #endregion turn
+
+  // #region actions
+  // Runs an action: works out what happens and adds the messages that
+  // tell it. The messages make the changes when they appear.
+  pointer function run(action: Action): void {
+    if (action.who.enemy) {
+      if (this.enemies[action.who.index].hp > 0) {
+        this.enemyTurn(action.who.index);
+      }
+      return;
+    }
+    const hero = this.party.heroes[action.who.index];
+    if (!hero.alive()) {
+      return;
+    }
+    const who = action.who;
+    switch (action.command) {
+      case ATTACK:
+        const target = this.livingTarget(action.target);
+        this.say(fmt.Sprintf("%s attacks!", hero.name));
+        let damage = hit(hero.attack, MONSTERS[this.enemies[target.index].monster].defense);
+        if (getRandomValue(1, 16) == 1) {
+          damage *= 2;
+          this.say("A critical hit!");
+        }
+        this.damageEnemy(target.index, damage);
+        break;
+      case MAGIC:
+        this.cast(who, action.choice, action.target);
+        break;
+      case ITEM:
+        this.useItem(who, action.choice, action.target);
+        break;
+      case DEFEND:
+        this.say(fmt.Sprintf("%s is on guard.", hero.name));
+        break;
+      case RUN:
+        this.say("The party tries to run...");
+        let boss = false;
+        for (const enemy of this.enemies) {
+          boss = boss || MONSTERS[enemy.monster].boss;
+        }
+        if (boss) {
+          this.say("There is no escape!");
+        } else if (getRandomValue(1, 10) <= 6) {
+          this.say("The party got away!");
+          this.queue = [];
+          this.phase = PHASE_ESCAPED;
+        } else {
+          this.say("But the monsters block the way!");
+        }
+        break;
+    }
+  }
+
+  pointer function cast(who: Who, spell: int, target: Who): void {
+    const hero = this.party.heroes[who.index];
+    const info = SPELLS[spell];
+    if (hero.mp < info.mp) {
+      this.say(fmt.Sprintf("%s tries %s, but has too little MP.", hero.name, info.name));
+      return;
+    }
+    let animation = ANIMATION_FLAME;
+    if (info.target == ONE_ENEMY) {
+      animation = ANIMATION_THUNDER;
+    } else if (healing(spell)) {
+      animation = ANIMATION_MEND;
+    }
+    // The animation shows on the target, or on all heroes for index -1.
+    let shown = target;
+    if (info.target == ONE_ENEMY) {
+      shown = this.livingTarget(target);
+    } else if (info.target == ALL_ALLIES) {
+      shown = Who { enemy: false, index: -1 };
+    }
+    // The caster pays the MP; the animation shows on the target.
+    this.sayEffect(fmt.Sprintf("%s casts %s!", hero.name, info.name), EFFECT_MP, who, -info.mp, animation);
+    this.messages[len(this.messages) - 1].shown = shown;
+    this.party.heroes[who.index].mp -= info.mp;
+    if (info.target == ONE_ENEMY) {
+      this.damageEnemy(shown.index, info.power + hero.magic + int(getRandomValue(0, 4)) - MONSTERS[this.enemies[shown.index].monster].defense / 4);
+    } else if (info.target == ALL_ENEMIES) {
+      for (const [i, enemy] of this.enemies) {
+        if (enemy.hp > 0) {
+          this.damageEnemy(i, info.power + hero.magic + int(getRandomValue(0, 4)) - MONSTERS[enemy.monster].defense / 4);
+        }
+      }
+    } else if (info.target == ONE_ALLY) {
+      this.healHero(target.index, info.power + hero.magic);
+    } else {
+      for (let i = 0; i < len(this.party.heroes); i++) {
+        this.healHero(i, info.power + hero.magic);
+      }
+    }
+  }
+
+  pointer function useItem(who: Who, item: int, target: Who): void {
+    const hero = this.party.heroes[who.index];
+    if (this.party.items[item] <= 0) {
+      this.say(fmt.Sprintf("%s looks for a %s, but none are left.", hero.name, ITEMS[item].name));
+      return;
+    }
+    this.party.items[item] -= 1;
+    this.say(fmt.Sprintf("%s uses a %s.", hero.name, ITEMS[item].name));
+    if (ITEMS[item].mp > 0) {
+      const friend = this.party.heroes[target.index];
+      const mp = min(ITEMS[item].mp, friend.maxMp - friend.mp);
+      this.party.heroes[target.index].mp += mp;
+      this.sayEffect(fmt.Sprintf("%s regains %d MP.", friend.name, mp), EFFECT_MP, target, mp, ANIMATION_MEND);
+      return;
+    }
+    this.healHero(target.index, ITEMS[item].hp);
+  }
+
+  pointer function healHero(index: int, amount: int): void {
+    const hero = this.party.heroes[index];
+    if (!hero.alive()) {
+      this.say(fmt.Sprintf("%s does not respond.", hero.name));
+      return;
+    }
+    const healed = min(amount, hero.maxHp - hero.hp);
+    this.party.heroes[index].hp += healed;
+    this.sayEffect(fmt.Sprintf("%s recovers %d HP.", hero.name, healed), EFFECT_HEAL, Who { enemy: false, index: index }, healed, ANIMATION_NONE);
+  }
+
+  pointer function damageEnemy(index: int, amount: int): void {
+    const enemy = this.enemies[index];
+    const damage = max(amount, 1);
+    const who = Who { enemy: true, index: index };
+    this.sayEffect(fmt.Sprintf("%s takes %d damage.", enemy.name, damage), EFFECT_DAMAGE, who, damage, ANIMATION_NONE);
+    this.enemies[index].hp -= damage;
+    if (this.enemies[index].hp <= 0) {
+      this.sayEffect(fmt.Sprintf("%s is defeated.", enemy.name), EFFECT_DEFEAT, who, 0, ANIMATION_NONE);
+    }
+  }
+
+  // The target, or another living enemy if it has been defeated.
+  function livingTarget(target: Who): Who {
+    if (this.enemies[target.index].hp > 0) {
+      return target;
+    }
+    for (const [i, enemy] of this.enemies) {
+      if (enemy.hp > 0) {
+        return Who { enemy: true, index: i };
+      }
+    }
+    return target;
+  }
+
+  pointer function enemyTurn(index: int): void {
+    const enemy = this.enemies[index];
+    const monster = MONSTERS[enemy.monster];
+    const who = Who { enemy: true, index: index };
+    let living: int[] = [];
+    for (const [i, hero] of this.party.heroes) {
+      if (hero.alive()) {
+        living = append(living, i);
+      }
+    }
+    // The boss sometimes strikes the whole party.
+    if (monster.boss && getRandomValue(1, 10) <= 3) {
+      this.sayEffect(fmt.Sprintf("%s swings its arms wide!", enemy.name), EFFECT_NONE, who, 0, ANIMATION_LUNGE);
+      for (const i of living) {
+        this.damageHero(i, hit(monster.attack, this.party.heroes[i].defense) * 2 / 3);
+      }
+      return;
+    }
+    this.sayEffect(fmt.Sprintf("%s attacks!", enemy.name), EFFECT_NONE, who, 0, ANIMATION_LUNGE);
+    const target = living[int(getRandomValue(0, int32(len(living) - 1)))];
+    this.damageHero(target, hit(monster.attack, this.party.heroes[target].defense));
+  }
+
+  pointer function damageHero(index: int, amount: int): void {
+    const hero = this.party.heroes[index];
+    let damage = max(amount, 1);
+    if (this.defending[index]) {
+      damage = max(damage / 2, 1);
+    }
+    damage = min(damage, hero.hp);
+    const who = Who { enemy: false, index: index };
+    this.sayEffect(fmt.Sprintf("%s takes %d damage.", hero.name, damage), EFFECT_DAMAGE, who, damage, ANIMATION_NONE);
+    this.party.heroes[index].hp -= damage;
+    if (this.party.heroes[index].hp <= 0) {
+      this.say(fmt.Sprintf("%s falls!", hero.name));
+    }
+  }
+  // #endregion actions
+}
+
+// #region damage
+// The damage of a blow: the attack against half the defense, with a little
+// luck, and at least 1.
+function hit(attack: int, defense: int): int {
+  return max(attack - defense / 2 + int(getRandomValue(-2, 2)), 1);
+}
+// #endregion damage
+
+function wrap(value: int, count: int): int {
+  if (count == 0) {
+    return 0;
+  }
+  return (value + count) % count;
+}
+
+// #region encounter
+// A new battle: two slimes first, the boss after every third win, and
+// otherwise one to three monsters, more of the stronger ones as the party
+// grows.
+export function newBattle(party: Party): Battle {
+  let monsters: int[] = [];
+  if (party.wins == 0) {
+    monsters = [0, 0];
+  } else if ((party.wins + 1) % 3 == 0) {
+    monsters = [BOSS];
+  } else {
+    const count = int(getRandomValue(1, 3));
+    for (let i = 0; i < count; i++) {
+      monsters = append(monsters, int(getRandomValue(0, int32(min(1 + party.wins / 2, 2)))));
+    }
+  }
+  let enemies: Enemy[] = [];
+  for (const [i, monster] of monsters) {
+    let name: bstring = MONSTERS[monster].name;
+    // Monsters of the same kind are told apart by a letter.
+    let same = 0;
+    for (const other of monsters) {
+      if (other == monster) {
+        same += 1;
+      }
+    }
+    if (same > 1) {
+      let before = 0;
+      for (const other of monsters[:i]) {
+        if (other == monster) {
+          before += 1;
+        }
+      }
+      name += " " + "ABC"[before:before + 1];
+    }
+    enemies = append(enemies, Enemy { monster: monster, name: name, hp: MONSTERS[monster].hp, defeated: false, hit: 0, lunge: 0, fade: 0 });
+  }
+  let shownHp: int[] = [];
+  let shownMp: int[] = [];
+  for (const hero of party.heroes) {
+    shownHp = append(shownHp, hero.hp);
+    shownMp = append(shownMp, hero.mp);
+  }
+  // A red backdrop for the boss, and two others by turns.
+  let palette = party.wins % 2;
+  if (MONSTERS[monsters[0]].boss) {
+    palette = 2;
+  }
+  let battle = Battle {
+    party: party,
+    palette: palette,
+    shownHp: shownHp,
+    shownMp: shownMp,
+    enemies: enemies,
+    phase: PHASE_ACTING,
+    menu: Menu { hero: 0, step: 0, command: 0, list: 0, target: 0 },
+    chosen: [],
+    queue: [],
+    defending: [false, false, false],
+    messages: [],
+    log: [],
+    typed: 0,
+    showing: false,
+    pause: 0,
+    shake: 0,
+    heroHit: [0, 0, 0],
+    popups: [],
+    animation: ANIMATION_NONE,
+    animationTime: 0,
+    animationTarget: Who { enemy: true, index: 0 },
+  };
+  if (len(enemies) == 1) {
+    battle.say(fmt.Sprintf("A %s appears!", enemies[0].name));
+  } else {
+    battle.say("Monsters appear!");
+  }
+  return battle;
+}
+// #endregion encounter

@@ -294,7 +294,8 @@ this for the binding's own tests.
 
 ## Platforms
 
-raylib-km builds raylib for Linux (X11), macOS and Windows, and for web
-browsers; see [Web](web.md) for the browser build and the functions it
-provides. raylib also runs on Android, which raylib-km does not build for.
+raylib-km builds raylib for [Linux](platforms/linux.md) (X11),
+[macOS](platforms/macos.md) and [Windows](platforms/windows.md), and for
+[web browsers](web.md). Each page describes the build, sharing the program and
+how that platform is tested. raylib also runs on Android, which raylib-km does not build for.
 raylib 6.2 lists no iOS platform.

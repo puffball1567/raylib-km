@@ -21,6 +21,7 @@ export const PLAYER_COLOR = DARKBLUE;
 export const CPU_COLOR = MAROON;
 export const BALL_COLOR = DARKGRAY;
 
+// #region draw
 export function drawGame(game: Game): void {
   clearBackground(BACKGROUND);
   drawLine(SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT, LIGHTGRAY);
@@ -42,3 +43,4 @@ export function drawGame(game: Game): void {
 function drawCentered(text: bstring, centerX: int32, y: int32, fontSize: int32): void {
   drawText(text, centerX - measureText(text, fontSize) / 2, y, fontSize, DARKGRAY);
 }
+// #endregion draw

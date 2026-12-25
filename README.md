@@ -6,7 +6,8 @@
 ![The Pong example played by two computer players](docs/public/images/pong.gif)
 
 The Pong example (`examples/pong`), rendered by raylib-km with raylib's
-software renderer.
+software renderer. It and the tutorial's game can also be
+[played in the browser](https://puffball1567.github.io/raylib-km/demos/).
 
 ```ts
 import { RAYWHITE, LIGHTGRAY, beginDrawing, clearBackground, closeWindow,
@@ -66,8 +67,13 @@ functions of `raylib.h` and `rlgl.h`, and all of raymath and rcamera; see
 - [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
 - [Tutorial: Coin catcher](docs/tutorial.md)
+- [Demos](docs/demos/index.md): Pong, Snake, Brick breaker, a platformer,
+  Space rocks, Mine finder, a 3D maze, a farming game, a turn-based RPG and a
+  quiz, each playable in the browser with an explanation of its code
 - [Guide](docs/guide.md)
-- [Web](docs/web.md)
+- Platforms: [Linux](docs/platforms/linux.md), [macOS](docs/platforms/macos.md),
+  [Windows](docs/platforms/windows.md), [Web](docs/web.md)
+- [Publishing a game](docs/publishing.md)
 - [API reference](docs/api/index.md)
 - [Known raylib 6.2 issues](docs/known-issues.md)
 - [Coverage](docs/coverage.md)
@@ -101,8 +107,14 @@ later.
 `scripts/pong_gif.sh` regenerates the Pong animation above
 (`docs/public/images/pong.gif`), and `scripts/coin_catcher_gif.sh` the
 tutorial's animation (`docs/public/images/coin-catcher.gif`); both need
-ffmpeg. `scripts/test.sh` also checks the programs in `docs/snippets/`,
-which the documentation includes.
+ffmpeg. `scripts/web_demos.sh docs/public/play` builds the browser games of
+the documentation's demos, as the documentation workflow does before it
+builds the site, and `scripts/web_pong_gif.sh` records the Web page's
+animation of the Pong demo (`docs/public/images/web-pong.gif`).
+`scripts/demo_gifs.sh` records the other demos' animations
+(`docs/public/images/<demo>.gif`) in headless Chrome, playing the inputs in
+each example's `demo.json`. `scripts/test.sh` also checks the programs in
+`docs/snippets/` and `examples/`, which the documentation includes.
 
 Examples are in `examples/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
 branch and release workflow.

@@ -17,11 +17,18 @@
 //     canvas: document.querySelector("canvas"),
 //     createRaylib,
 //     files: ["assets/player.png"],
+//     saves: ["save.txt"],
 //   });
 //
 // files lists the files the program reads. Each is downloaded from its path
 // relative to the page before the program starts, and has the same path in the
 // program. An object maps paths in the program to URLs instead.
+//
+// saves lists files the program writes and reads again when it is next
+// opened, such as a saved game. They are kept in the browser's local storage
+// for the page: each is restored before the program starts, and stored again
+// after each call to a raylib function that writes files, such as
+// saveFileText.
 
 import { RESULT_BUFFER, signatures } from "./signatures.js";
 
@@ -44,13 +51,68 @@ async function loadFiles(raylib, files) {
   }));
 }
 
-export async function run({ program, canvas, createRaylib, files = [] }) {
+// The raylib functions that write files.
+const WRITERS = new Set([
+  "SaveFileData", "SaveFileText", "FileRename", "ExportDataAsCode", "ExportAutomationEventList",
+  "ExportImage", "ExportImageAsCode", "ExportFontAsCode", "ExportMesh", "ExportMeshAsCode",
+  "ExportWave", "ExportWaveAsCode",
+]);
+
+// The local storage key of a saved file, separate for each page.
+function storageKey(path) {
+  return "raylib-km:" + location.pathname + ":" + path;
+}
+
+// Writes the stored files into raylib's in-memory file system.
+function restoreSaves(raylib, saves) {
+  for (const path of saves) {
+    let text = null;
+    try {
+      text = localStorage.getItem(storageKey(path));
+    } catch (error) {
+      console.warn("raylib-km: local storage is not available", error);
+      return;
+    }
+    if (text === null) {
+      continue;
+    }
+    const data = Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+    const slash = path.lastIndexOf("/");
+    if (slash > 0) {
+      raylib.FS.mkdirTree(path.slice(0, slash));
+    }
+    raylib.FS.writeFile(path, data);
+  }
+}
+
+// Stores the files that exist, and forgets those that do not.
+function storeSaves(raylib, saves) {
+  for (const path of saves) {
+    try {
+      if (!raylib.FS.analyzePath(path).exists) {
+        localStorage.removeItem(storageKey(path));
+        continue;
+      }
+      const data = raylib.FS.readFile(path);
+      let text = "";
+      for (let i = 0; i < data.length; i += 0x8000) {
+        text += String.fromCharCode(...data.subarray(i, i + 0x8000));
+      }
+      localStorage.setItem(storageKey(path), btoa(text));
+    } catch (error) {
+      console.warn("raylib-km: " + path + " could not be stored", error);
+    }
+  }
+}
+
+export async function run({ program, canvas, createRaylib, files = [], saves = [] }) {
   // raylib finds the canvas by its id.
   if (canvas.id === "") {
     canvas.id = "raylib-km-canvas";
   }
   const raylib = await createRaylib({ canvas });
   await loadFiles(raylib, files);
+  restoreSaves(raylib, saves);
   // The shim accepts calls only from the thread it is bound to. A browser
   // program has one thread.
   raylib._rkm_thread_bind();
@@ -70,6 +132,18 @@ export async function run({ program, canvas, createRaylib, files = [] }) {
     if (typeof call !== "function") {
       throw new Error("raylib-km: raylib-km.wasm does not export " + name);
     }
+    if (WRITERS.has(name) && saves.length > 0) {
+      const write = bindCall(name, signature, call);
+      return (...args) => {
+        const status = write(...args);
+        storeSaves(raylib, saves);
+        return status;
+      };
+    }
+    return bindCall(name, signature, call);
+  };
+
+  const bindCall = (name, signature, call) => {
     if (!/[^n]/.test(signature)) {
       return call;
     }

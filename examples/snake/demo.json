@@ -1,0 +1,8 @@
+{
+  "title": "Snake",
+  "inputs": [
+    ["wait", 1500], ["tap", "ArrowUp"], ["wait", 500], ["tap", "ArrowLeft"],
+    ["wait", 900], ["tap", "ArrowDown"], ["wait", 800], ["tap", "ArrowRight"],
+    ["wait", 700], ["tap", "ArrowUp"], ["wait", 1200]
+  ]
+}

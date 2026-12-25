@@ -1,0 +1,806 @@
+// Farm: dig the soil, plant seeds, water them, harvest the crops and sell
+// them at the shipping crate to buy more seeds. Save the game at the barn's
+// door. One player walks with the arrow keys or WASD and uses the selected
+// item with Space; two players share the keyboard on a split screen.
+//
+// The sprites are Kenney's Tiny Farm, in assets/; see assets/License.txt.
+
+import {
+  BLACK,
+  Camera2D,
+  Color,
+  GOLD,
+  KeyboardKey,
+  RAYWHITE,
+  Rectangle,
+  RenderTexture,
+  Texture,
+  Vector2,
+  WHITE,
+  beginDrawing,
+  beginMode2D,
+  beginScissorMode,
+  beginTextureMode,
+  changeDirectory,
+  clearBackground,
+  closeWindow,
+  drawRectangle,
+  drawRectangleLinesEx,
+  drawRectangleRec,
+  drawText,
+  drawTexturePro,
+  endDrawing,
+  endMode2D,
+  endScissorMode,
+  endTextureMode,
+  fade,
+  fileExists,
+  getApplicationDirectory,
+  getFrameTime,
+  getTime,
+  initWindow,
+  isKeyDown,
+  isKeyPressed,
+  loadRenderTexture,
+  loadTexture,
+  measureText,
+  setTargetFPS,
+  unloadRenderTexture,
+  unloadTexture,
+  windowShouldClose,
+} from "../../raylib";
+import { Facing, Game, Input, Player, newGame } from "./game";
+import { CROPS, HOTBAR_SLOTS, RIPE_STAGE, SLOTS, Slot, cropSprite, itemName, itemSprite, seedsOf } from "./items";
+import { hasSave, loadGame, saveGame } from "./save";
+import { COLUMNS, ROWS, TILE, World, barnOrigin, tileAt, tillableAt } from "./world";
+import go fmt from "fmt";
+import go math from "math";
+import go os from "os";
+import go strconv from "strconv";
+import go strings from "strings";
+
+// #region settings
+const SCREEN_WIDTH: int32 = 960;
+const SCREEN_HEIGHT: int32 = 540;
+// The world is drawn three times its size, so a 16-pixel tile covers 48
+// pixels of the screen.
+const ZOOM: float32 = 3;
+const SHEET_COLUMNS: int32 = 12;
+// Colors of the tile sheet, for the ground drawn without sprites.
+const GRASS = Color { r: 132, g: 198, b: 105, a: 255 };
+const MEADOW = Color { r: 112, g: 182, b: 92, a: 255 };
+const BLADES = Color { r: 78, g: 151, b: 76, a: 255 };
+const DIRT = Color { r: 234, g: 165, b: 108, a: 255 };
+const DIRT_EDGE = Color { r: 207, g: 130, b: 84, a: 255 };
+const WATER = Color { r: 79, g: 164, b: 219, a: 255 };
+const RIPPLE = Color { r: 160, g: 214, b: 240, a: 255 };
+const OUTLINE = Color { r: 63, g: 38, b: 49, a: 255 };
+const SHADOW = Color { r: 30, g: 30, b: 30, a: 200 };
+// Each tile is 3 by 3 pixels on the minimap.
+const MINIMAP_SCALE: int32 = 3;
+// The players' sprites and minimap colors.
+const PLAYER_SPRITES: int[] = [108, 109];
+const PLAYER_COLORS: [2]Color = [Color { r: 230, g: 41, b: 55, a: 255 }, Color { r: 0, g: 121, b: 241, a: 255 }];
+// #endregion settings
+
+// #region sprites
+// Draws one 16-pixel sprite of the tile sheet at a place in the world.
+// Sprites are numbered row by row, from 0 at the top left of the sheet.
+function drawSprite(sheet: Texture, sprite: int, x: float32, y: float32, flip: boolean, tint: Color): void {
+  const index = int32(sprite);
+  let width = float32(TILE);
+  if (flip) {
+    // A negative width draws the sprite mirrored.
+    width = -width;
+  }
+  const source = Rectangle {
+    x: float32(index % SHEET_COLUMNS * TILE),
+    y: float32(index / SHEET_COLUMNS * TILE),
+    width: width,
+    height: float32(TILE),
+  };
+  const destination = Rectangle { x: x, y: y, width: float32(TILE), height: float32(TILE) };
+  drawTexturePro(sheet, source, destination, Vector2 { x: 0, y: 0 }, 0, tint);
+}
+
+// The sprite of a tile's object, or -1 for grass and the barn.
+function objectSprite(tile: string): int {
+  switch (tile) {
+    case "T":
+      return 15;
+    case "t":
+      return 27;
+    case "o":
+      return 39;
+    case "r":
+      return 89;
+    case "d":
+      return 14;
+    case "f":
+      return 83;
+    case "h":
+      return 96;
+    case "H":
+      return 97;
+    case "k":
+      return 85;
+    case "b":
+      return 73;
+    case "q":
+      return 110;
+    case "Q":
+      return 111;
+    case "g":
+      return 112;
+    case "G":
+      return 113;
+    case "C":
+      return 76;
+  }
+  const shelf = strings.Index("123456", tile);
+  if (shelf >= 0) {
+    return CROPS[shelf].sheetRow * int(SHEET_COLUMNS) + 10;
+  }
+  return -1;
+}
+// #endregion sprites
+
+// #region barn
+// The barn is 3 tiles wide and 6 high: a roof of 5 rows over the front's top
+// row, and the front's bottom row with the door.
+function drawBarnTile(sheet: Texture, column: int32, row: int32, x: float32, y: float32): void {
+  const origin = barnOrigin();
+  const dx = int(column - origin.column);
+  const dy = int(row - origin.row);
+  if (dy == 0) {
+    if (dx == 1) {
+      drawSprite(sheet, 82, x, y, false, WHITE);
+    }
+  } else if (dy <= 3) {
+    drawSprite(sheet, 81 + dy * 12 + dx, x, y, false, WHITE);
+  } else if (dy == 4) {
+    // The front's top row shows through the bottom of the roof.
+    drawSprite(sheet, 90 + dx, x, y, false, WHITE);
+    drawSprite(sheet, 129 + dx, x, y, false, WHITE);
+  } else {
+    drawSprite(sheet, 126 + dx, x, y, false, WHITE);
+  }
+}
+// #endregion barn
+
+// #region world
+// Draws the tiles that the camera shows, then the animals and players.
+function drawWorld(sheet: Texture, game: Game, camera: Camera2D, view: Rectangle): void {
+  const halfWidth = view.width / 2 / camera.zoom;
+  const halfHeight = view.height / 2 / camera.zoom;
+  const left = max(int32(camera.target.x - halfWidth) / TILE, 0);
+  const right = min(int32(camera.target.x + halfWidth) / TILE, COLUMNS - 1);
+  const top = max(int32(camera.target.y - halfHeight) / TILE, 0);
+  const bottom = min(int32(camera.target.y + halfHeight) / TILE, ROWS - 1);
+  for (let row = top; row <= bottom; row++) {
+    for (let column = left; column <= right; column++) {
+      const x = float32(column * TILE);
+      const y = float32(row * TILE);
+      const tile = tileAt(column, row);
+      if (tile == "B" || tile == "D") {
+        drawBarnTile(sheet, column, row, x, y);
+      } else if (tile == "." || tile == ",") {
+        drawPlot(sheet, game.world, column, row, x, y);
+      } else if (tile == "p") {
+        drawArea(column, row, DIRT, DIRT_EDGE);
+        drawDetail(column, row, x, y, Color { r: 254, g: 201, b: 156, a: 255 }, 5);
+      } else if (tile == "w") {
+        drawArea(column, row, WATER, OUTLINE);
+        drawDetail(column, row, x, y, RIPPLE, 3);
+      } else {
+        drawSprite(sheet, objectSprite(tile), x, y, false, WHITE);
+      }
+    }
+  }
+  for (const animal of game.animals) {
+    drawSprite(sheet, animal.sprite, animal.position.x - 8, animal.position.y - 16, animal.velocity.x < 0, WHITE);
+  }
+  for (const [i, player] of game.players) {
+    // Walking players bob up and down.
+    let bob: float32 = 0;
+    if (player.walking > 0 && math.Mod(float64(player.walking), 0.3) < 0.15) {
+      bob = -1;
+    }
+    drawSprite(sheet, PLAYER_SPRITES[i], player.position.x - 8, player.position.y - 16 + bob, player.facing == Facing.Left, WHITE);
+    if (!player.inventoryOpen) {
+      const target = player.target();
+      const outline = Rectangle { x: float32(target.column * TILE), y: float32(target.row * TILE), width: float32(TILE), height: float32(TILE) };
+      drawRectangleLinesEx(outline, 0.7, fade(WHITE, 0.7));
+    }
+  }
+}
+
+function drawPlot(sheet: Texture, world: World, column: int32, row: int32, x: float32, y: float32): void {
+  const plot = world.plotAt(column, row);
+  if (!plot.tilled) {
+    if (tileAt(column, row) == ",") {
+      drawMeadow(column, row, x, y);
+      drawDetail(column, row, x, y, BLADES, 2);
+    } else {
+      drawDetail(column, row, x, y, BLADES, 7);
+    }
+    return;
+  }
+  drawSprite(sheet, soilSprite(world, column, row), x, y, false, WHITE);
+  if (plot.crop >= 0) {
+    drawSprite(sheet, cropSprite(plot.crop, plot.stage), x, y, false, WHITE);
+  }
+}
+// #endregion world
+
+// #region ground
+// Tilled tiles next to each other join into a bed, with the sheet's pieces
+// for the ends and the middle of a bed, in a row or a column. Dry soil is
+// light, and watered soil dark.
+function soilSprite(world: World, column: int32, row: int32): int {
+  const tilled = (c: int32, r: int32): boolean => tillableAt(c, r) && world.plotAt(c, r).tilled;
+  const left = tilled(column - 1, row);
+  const right = tilled(column + 1, row);
+  const up = tilled(column, row - 1);
+  const down = tilled(column, row + 1);
+  let wet = 0;
+  if (world.plotAt(column, row).watered) {
+    wet = 1;
+  }
+  if (left || right) {
+    // In a row: 60, 61 and 62 dry, 48, 49 and 50 watered.
+    let piece = 1;
+    if (!left) {
+      piece = 0;
+    } else if (!right) {
+      piece = 2;
+    }
+    return 60 - wet * 12 + piece;
+  }
+  if (up || down) {
+    // In a column: 12, 24 and 36 dry, the next column watered.
+    let piece = 1;
+    if (!up) {
+      piece = 0;
+    } else if (!down) {
+      piece = 2;
+    }
+    return 12 + piece * 12 + wet;
+  }
+  return wet;
+}
+
+// Paths and water have no sprites in the sheet: they are drawn from
+// rectangles, one pixel of the world at a time, with an edge where they
+// meet other tiles and rounded outer corners.
+function drawArea(column: int32, row: int32, fill: Color, edge: Color): void {
+  const tile = tileAt(column, row);
+  const x = float32(column * TILE);
+  const y = float32(row * TILE);
+  const size = float32(TILE);
+  const up = tileAt(column, row - 1) == tile;
+  const down = tileAt(column, row + 1) == tile;
+  const left = tileAt(column - 1, row) == tile;
+  const right = tileAt(column + 1, row) == tile;
+  drawRectangleRec(Rectangle { x: x, y: y, width: size, height: size }, fill);
+  if (!up) {
+    drawRectangleRec(Rectangle { x: x, y: y, width: size, height: 1 }, edge);
+  }
+  if (!down) {
+    drawRectangleRec(Rectangle { x: x, y: y + size - 1, width: size, height: 1 }, edge);
+  }
+  if (!left) {
+    drawRectangleRec(Rectangle { x: x, y: y, width: 1, height: size }, edge);
+  }
+  if (!right) {
+    drawRectangleRec(Rectangle { x: x + size - 1, y: y, width: 1, height: size }, edge);
+  }
+  // A corner where two edges meet is cut off and drawn one pixel inside.
+  const corners: [4]Corner = [
+    Corner { open: !up && !left, x: 0, y: 0, dx: 1, dy: 1 },
+    Corner { open: !up && !right, x: size - 1, y: 0, dx: -1, dy: 1 },
+    Corner { open: !down && !left, x: 0, y: size - 1, dx: 1, dy: -1 },
+    Corner { open: !down && !right, x: size - 1, y: size - 1, dx: -1, dy: -1 },
+  ];
+  for (const corner of corners) {
+    if (corner.open) {
+      drawRectangleRec(Rectangle { x: x + corner.x, y: y + corner.y, width: 1, height: 1 }, GRASS);
+      drawRectangleRec(Rectangle { x: x + corner.x + corner.dx, y: y + corner.y + corner.dy, width: 1, height: 1 }, edge);
+    }
+  }
+}
+
+// Meadow is darker grass with a ragged edge where it meets grass: the edge
+// pixels are left as grass, one or two deep, as if blades stood out of it.
+function drawMeadow(column: int32, row: int32, x: float32, y: float32): void {
+  const size = float32(TILE);
+  drawRectangleRec(Rectangle { x: x, y: y, width: size, height: size }, MEADOW);
+  const up = tileAt(column, row - 1) != ",";
+  const down = tileAt(column, row + 1) != ",";
+  const left = tileAt(column - 1, row) != ",";
+  const right = tileAt(column + 1, row) != ",";
+  for (let i: int32 = 0; i < TILE; i++) {
+    // The depth of the edge at each pixel, from 1 to 3, the same in every
+    // frame.
+    const along = float32(i);
+    const across = float32(1 + (i * 5 + column * 3 + row * 7) % 7 / 3);
+    if (up) {
+      drawRectangleRec(Rectangle { x: x + along, y: y, width: 1, height: across }, GRASS);
+    }
+    if (down) {
+      drawRectangleRec(Rectangle { x: x + along, y: y + size - across, width: 1, height: across }, GRASS);
+    }
+    if (left) {
+      drawRectangleRec(Rectangle { x: x, y: y + along, width: across, height: 1 }, GRASS);
+    }
+    if (right) {
+      drawRectangleRec(Rectangle { x: x + size - across, y: y + along, width: across, height: 1 }, GRASS);
+    }
+  }
+}
+
+struct Corner {
+  open: boolean;
+  x: float32;
+  y: float32;
+  dx: float32;
+  dy: float32;
+}
+
+// Small marks, such as blades of grass or ripples, on about one tile in
+// `every`, at the same places in every frame: the tile's position chooses
+// them.
+function drawDetail(column: int32, row: int32, x: float32, y: float32, color: Color, every: int32): void {
+  const hash = (column * 73 + row * 151) % 97;
+  if (hash % every != 0) {
+    return;
+  }
+  const dx = float32(3 + hash % 8);
+  const dy = float32(4 + hash / 8 % 8);
+  drawRectangleRec(Rectangle { x: x + dx, y: y + dy, width: 1, height: 2 }, color);
+  drawRectangleRec(Rectangle { x: x + dx + 2, y: y + dy - 1, width: 1, height: 3 }, color);
+  drawRectangleRec(Rectangle { x: x + dx + 4, y: y + dy, width: 1, height: 2 }, color);
+}
+// #endregion ground
+// #endregion world
+
+// #region camera
+// A camera that follows the player in a view, a part of the screen, and
+// stops at the edges of the map.
+function followPlayer(player: Player, view: Rectangle): Camera2D {
+  const halfWidth = view.width / 2 / ZOOM;
+  const halfHeight = view.height / 2 / ZOOM;
+  const mapWidth = float32(COLUMNS * TILE);
+  const mapHeight = float32(ROWS * TILE);
+  let x = min(max(player.position.x, halfWidth), mapWidth - halfWidth);
+  let y = min(max(player.position.y - 8, halfHeight), mapHeight - halfHeight);
+  // Whole screen pixels keep the edges of the sprites sharp.
+  x = float32(math.Round(float64(x * ZOOM))) / ZOOM;
+  y = float32(math.Round(float64(y * ZOOM))) / ZOOM;
+  return Camera2D {
+    offset: Vector2 { x: view.x + view.width / 2, y: view.y + view.height / 2 },
+    target: Vector2 { x: x, y: y },
+    rotation: 0,
+    zoom: ZOOM,
+  };
+}
+// #endregion camera
+
+// #region split
+// One view for each player: the whole screen for one, the left and right
+// halves for two. Each view is drawn clipped to its rectangle by scissor
+// mode, with its own camera, so the players can walk apart.
+function views(players: int): Rectangle[] {
+  const height = float32(SCREEN_HEIGHT);
+  if (players == 1) {
+    return [Rectangle { x: 0, y: 0, width: float32(SCREEN_WIDTH), height: height }];
+  }
+  const half = float32(SCREEN_WIDTH / 2);
+  return [
+    Rectangle { x: 0, y: 0, width: half, height: height },
+    Rectangle { x: half, y: 0, width: half, height: height },
+  ];
+}
+
+function drawGame(sheet: Texture, minimap: RenderTexture, game: Game, useKeys: string[]): void {
+  clearBackground(GRASS);
+  const list = views(len(game.players));
+  for (const [i, view] of list) {
+    const player = game.players[i];
+    beginScissorMode(int32(view.x), int32(view.y), int32(view.width), int32(view.height));
+    beginMode2D(followPlayer(player, view));
+    drawWorld(sheet, game, followPlayer(player, view), view);
+    endMode2D();
+    drawHud(sheet, game, i, view, useKeys[i]);
+    drawMinimap(minimap, game, view);
+    if (player.inventoryOpen) {
+      drawInventoryScreen(sheet, player, view, useKeys[i]);
+    }
+    endScissorMode();
+  }
+  if (len(list) == 2) {
+    drawRectangle(SCREEN_WIDTH / 2 - 2, 0, 4, SCREEN_HEIGHT, SHADOW);
+  }
+}
+// #endregion split
+
+// #region minimap
+// The minimap is drawn into a render texture, a texture that raylib draws
+// into like the screen, only when the soil changes. Each frame draws the
+// texture and the players' dots over it.
+function tileColor(world: World, column: int32, row: int32): Color {
+  const tile = tileAt(column, row);
+  if (tile == "T" || tile == "t" || tile == "o") {
+    return Color { r: 56, g: 120, b: 70, a: 255 };
+  }
+  if (tile == "B" || tile == "D") {
+    return Color { r: 190, g: 70, b: 50, a: 255 };
+  }
+  if (tile == "p") {
+    return DIRT;
+  }
+  if (tile == "w") {
+    return WATER;
+  }
+  if (tile != "." && tile != "," && tile != "f") {
+    return Color { r: 150, g: 140, b: 130, a: 255 };
+  }
+  const plot = world.plotAt(column, row);
+  if (plot.crop >= 0 && plot.stage == RIPE_STAGE) {
+    return GOLD;
+  }
+  if (plot.crop >= 0) {
+    return Color { r: 70, g: 160, b: 60, a: 255 };
+  }
+  if (plot.tilled) {
+    return DIRT_EDGE;
+  }
+  if (tile == ",") {
+    return MEADOW;
+  }
+  return GRASS;
+}
+
+function renderMinimap(minimap: RenderTexture, world: World): void {
+  beginTextureMode(minimap);
+  clearBackground(GRASS);
+  for (let row: int32 = 0; row < ROWS; row++) {
+    for (let column: int32 = 0; column < COLUMNS; column++) {
+      drawRectangle(column * MINIMAP_SCALE, row * MINIMAP_SCALE, MINIMAP_SCALE, MINIMAP_SCALE, tileColor(world, column, row));
+    }
+  }
+  endTextureMode();
+}
+
+function drawMinimap(minimap: RenderTexture, game: Game, view: Rectangle): void {
+  const width = float32(COLUMNS * MINIMAP_SCALE);
+  const height = float32(ROWS * MINIMAP_SCALE);
+  const x = view.x + view.width - width - 10;
+  const y = view.y + 10;
+  drawRectangleRec(Rectangle { x: x - 2, y: y - 2, width: width + 4, height: height + 4 }, SHADOW);
+  // A render texture is stored upside down, so it is drawn with a negative
+  // source height.
+  const source = Rectangle { x: 0, y: 0, width: width, height: -height };
+  drawTexturePro(minimap.texture, source, Rectangle { x: x, y: y, width: width, height: height }, Vector2 { x: 0, y: 0 }, 0, WHITE);
+  const scale = float32(MINIMAP_SCALE) / float32(TILE);
+  for (const [i, player] of game.players) {
+    const dotX = int32(x + player.position.x * scale);
+    const dotY = int32(y + player.position.y * scale);
+    drawRectangle(dotX - 2, dotY - 3, 5, 5, WHITE);
+    drawRectangle(dotX - 1, dotY - 2, 3, 3, PLAYER_COLORS[i]);
+  }
+}
+// #endregion minimap
+
+// #region hud
+function drawShadowed(text: bstring, x: int32, y: int32, size: int32, color: Color): void {
+  drawText(text, x + 2, y + 2, size, SHADOW);
+  drawText(text, x, y, size, color);
+}
+
+// Draws one inventory slot: its item's sprite, twice its size, and the
+// count.
+function drawSlot(sheet: Texture, slot: Slot, x: float32, y: float32, size: float32, border: Color): void {
+  const box = Rectangle { x: x, y: y, width: size, height: size };
+  drawRectangleRec(box, fade(BLACK, 0.6));
+  drawRectangleLinesEx(box, 2, border);
+  if (slot.item == 0) {
+    return;
+  }
+  const sprite = itemSprite(slot.item);
+  const index = int32(sprite);
+  const source = Rectangle { x: float32(index % SHEET_COLUMNS * TILE), y: float32(index / SHEET_COLUMNS * TILE), width: 16, height: 16 };
+  const inset = (size - 32) / 2;
+  drawTexturePro(sheet, source, Rectangle { x: x + inset, y: y + inset, width: 32, height: 32 }, Vector2 { x: 0, y: 0 }, 0, WHITE);
+  if (slot.count > 1) {
+    const count = strconv.Itoa(slot.count);
+    drawShadowed(count, int32(x + size) - measureText(count, 10) - 4, int32(y + size) - 12, 10, WHITE);
+  }
+}
+
+function drawHud(sheet: Texture, game: Game, index: int, view: Rectangle, useKey: string): void {
+  const player = game.players[index];
+  const left = int32(view.x) + 12;
+  drawShadowed("Coins: " + strconv.Itoa(player.coins), left, 12, 20, GOLD);
+  // The hotbar.
+  const size: float32 = 44;
+  const barWidth = size * float32(HOTBAR_SLOTS) + 4 * float32(HOTBAR_SLOTS - 1);
+  const barX = view.x + (view.width - barWidth) / 2;
+  const barY = view.y + view.height - size - 10;
+  for (let i = 0; i < HOTBAR_SLOTS; i++) {
+    let border = fade(WHITE, 0.4);
+    if (i == player.inventory.selected) {
+      border = GOLD;
+    }
+    drawSlot(sheet, player.inventory.slots[i], barX + float32(i) * (size + 4), barY, size, border);
+  }
+  // Above the hotbar: the last message, or what the use key does.
+  let text: bstring = itemName(player.inventory.selectedItem());
+  if (player.messageTime > 0) {
+    text = player.message;
+  } else if (!player.inventoryOpen) {
+    const hint = hintFor(player);
+    if (hint != "") {
+      text = useKey + ": " + hint;
+    }
+  }
+  const width = measureText(text, 20);
+  drawShadowed(text, int32(view.x + view.width / 2) - width / 2, int32(barY) - 28, 20, RAYWHITE);
+}
+
+// What the use key does on the tile in front of the player, if anything
+// other than using the selected item.
+function hintFor(player: Player): bstring {
+  const target = player.target();
+  const tile = tileAt(target.column, target.row);
+  if (tile == "D") {
+    return "save the game";
+  }
+  if (tile == "C") {
+    return "sell the selected crop";
+  }
+  const shelf = strings.Index("123456", tile);
+  if (shelf >= 0) {
+    return fmt.Sprintf("buy %s for %d coins", itemName(seedsOf(shelf)), CROPS[shelf].seedPrice);
+  }
+  return "";
+}
+// #endregion hud
+
+// #region inventory-screen
+function drawInventoryScreen(sheet: Texture, player: Player, view: Rectangle, useKey: string): void {
+  const size: float32 = 48;
+  const gap: float32 = 6;
+  const rows = SLOTS / HOTBAR_SLOTS;
+  const width = float32(HOTBAR_SLOTS) * (size + gap) - gap;
+  const height = float32(rows) * (size + gap) - gap;
+  const x = view.x + (view.width - width) / 2;
+  const y = view.y + (view.height - height) / 2 - 20;
+  drawRectangleRec(Rectangle { x: x - 16, y: y - 44, width: width + 32, height: height + 100 }, fade(BLACK, 0.75));
+  drawShadowed("Inventory", int32(x), int32(y) - 34, 20, RAYWHITE);
+  for (let i = 0; i < SLOTS; i++) {
+    let border = fade(WHITE, 0.4);
+    if (i == player.held) {
+      border = Color { r: 0, g: 228, b: 48, a: 255 };
+    } else if (i == player.cursor) {
+      border = GOLD;
+    }
+    const slotX = x + float32(i % HOTBAR_SLOTS) * (size + gap);
+    const slotY = y + float32(i / HOTBAR_SLOTS) * (size + gap);
+    drawSlot(sheet, player.inventory.slots[i], slotX, slotY, size, border);
+  }
+  const name = itemName(player.inventory.slots[player.cursor].item);
+  drawShadowed(name, int32(x), int32(y + height) + 12, 20, RAYWHITE);
+  drawShadowed(useKey + ": pick up and put down. The top row is the hotbar.", int32(x), int32(y + height) + 38, 10, RAYWHITE);
+}
+// #endregion inventory-screen
+
+// #region input
+// The keys of one player.
+struct Keys {
+  up: KeyboardKey;
+  down: KeyboardKey;
+  left: KeyboardKey;
+  right: KeyboardKey;
+  use: KeyboardKey;
+  previous: KeyboardKey;
+  next: KeyboardKey;
+  inventory: KeyboardKey;
+}
+
+const FIRST_KEYS = Keys {
+  up: KeyboardKey.W, down: KeyboardKey.S, left: KeyboardKey.A, right: KeyboardKey.D,
+  use: KeyboardKey.Space, previous: KeyboardKey.Q, next: KeyboardKey.E, inventory: KeyboardKey.Tab,
+};
+const SECOND_KEYS = Keys {
+  up: KeyboardKey.Up, down: KeyboardKey.Down, left: KeyboardKey.Left, right: KeyboardKey.Right,
+  use: KeyboardKey.Enter, previous: KeyboardKey.Comma, next: KeyboardKey.Period, inventory: KeyboardKey.RightShift,
+};
+
+function axis(negative: KeyboardKey, positive: KeyboardKey, pressed: boolean): int {
+  let value = 0;
+  if ((pressed && isKeyPressed(negative)) || (!pressed && isKeyDown(negative))) {
+    value -= 1;
+  }
+  if ((pressed && isKeyPressed(positive)) || (!pressed && isKeyDown(positive))) {
+    value += 1;
+  }
+  return value;
+}
+
+function readKeys(keys: Keys): Input {
+  let cycle = 0;
+  if (isKeyPressed(keys.previous)) {
+    cycle = -1;
+  }
+  if (isKeyPressed(keys.next)) {
+    cycle = 1;
+  }
+  return Input {
+    moveX: float32(axis(keys.left, keys.right, false)),
+    moveY: float32(axis(keys.up, keys.down, false)),
+    stepX: axis(keys.left, keys.right, true),
+    stepY: axis(keys.up, keys.down, true),
+    use: isKeyPressed(keys.use),
+    cycle: cycle,
+    slot: -1,
+    inventory: isKeyPressed(keys.inventory),
+  };
+}
+
+// The number keys 1 to 8 select a hotbar slot.
+function numberKey(): int {
+  const keys: KeyboardKey[] = [
+    KeyboardKey.One, KeyboardKey.Two, KeyboardKey.Three, KeyboardKey.Four,
+    KeyboardKey.Five, KeyboardKey.Six, KeyboardKey.Seven, KeyboardKey.Eight,
+  ];
+  for (const [i, key] of keys) {
+    if (isKeyPressed(key)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+// One player uses both sets of keys, and I also opens the inventory. With
+// two, each has a set.
+function readInputs(players: int): Input[] {
+  const first = readKeys(FIRST_KEYS);
+  const second = readKeys(SECOND_KEYS);
+  if (players == 2) {
+    let withNumbers = first;
+    withNumbers.slot = numberKey();
+    return [withNumbers, second];
+  }
+  return [Input {
+    moveX: max(min(first.moveX + second.moveX, 1), -1),
+    moveY: max(min(first.moveY + second.moveY, 1), -1),
+    stepX: max(min(first.stepX + second.stepX, 1), -1),
+    stepY: max(min(first.stepY + second.stepY, 1), -1),
+    use: first.use || second.use,
+    cycle: first.cycle + second.cycle,
+    slot: numberKey(),
+    inventory: first.inventory || second.inventory || isKeyPressed(KeyboardKey.I),
+  }];
+}
+// #endregion input
+
+// #region title
+function drawTitle(sheet: Texture, game: Game, options: string[], choice: int, notice: bstring): void {
+  clearBackground(GRASS);
+  // The farm drifts slowly behind the title.
+  const view = Rectangle { x: 0, y: 0, width: float32(SCREEN_WIDTH), height: float32(SCREEN_HEIGHT) };
+  const drift = float32(math.Sin(getTime() * 0.2)) * 120;
+  let camera = followPlayer(game.players[0], view);
+  camera.target.x += drift;
+  beginMode2D(camera);
+  drawWorld(sheet, game, camera, view);
+  endMode2D();
+  drawRectangleRec(view, fade(BLACK, 0.35));
+  drawCentered("Farm", 110, 60, RAYWHITE);
+  for (const [i, option] of options) {
+    let color = fade(RAYWHITE, 0.7);
+    let text: bstring = option;
+    if (i == choice) {
+      color = GOLD;
+      text = "> " + option + " <";
+    }
+    drawCentered(text, 230 + int32(i) * 40, 30, color);
+  }
+  drawCentered("Up and Down to choose, Space or Enter to start", 400, 20, RAYWHITE);
+  drawCentered("One player: arrows or WASD, Space to use, Q and E or 1 to 8 to select, Tab or I for the inventory", 440, 10, RAYWHITE);
+  drawCentered("Two players: WASD, Space, Q, E, Tab | arrows, Enter, comma, period, right Shift", 460, 10, RAYWHITE);
+  drawCentered(notice, 490, 20, GOLD);
+}
+
+function drawCentered(text: bstring, y: int32, size: int32, color: Color): void {
+  drawShadowed(text, (SCREEN_WIDTH - measureText(text, size)) / 2, y, size, color);
+}
+
+function titleOptions(): string[] {
+  if (hasSave()) {
+    return ["Continue", "1 player", "2 players"];
+  }
+  return ["1 player", "2 players"];
+}
+// #endregion title
+
+// #region loop
+function run(): Result<void> {
+  initWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "raylib-km: Farm")?;
+  setTargetFPS(60);
+  // Started from elsewhere, look for the assets next to the program.
+  if (!fileExists("assets/tiles.png")) {
+    changeDirectory(getApplicationDirectory());
+  }
+  const sheet = loadTexture("assets/tiles.png")?;
+  const minimap = loadRenderTexture(COLUMNS * MINIMAP_SCALE, ROWS * MINIMAP_SCALE)?;
+
+  let playing = false;
+  let game = newGame(1);
+  let options = titleOptions();
+  let choice = 0;
+  let notice: bstring = "";
+  let minimapVersion = -1;
+  while (!windowShouldClose()) {
+    if (!playing) {
+      choice = (choice + axis(KeyboardKey.Up, KeyboardKey.Down, true) + axis(KeyboardKey.W, KeyboardKey.S, true) + len(options)) % len(options);
+      if (isKeyPressed(KeyboardKey.Space) || isKeyPressed(KeyboardKey.Enter)) {
+        const option = options[choice];
+        if (option == "Continue") {
+          const [loaded, err] = loadGame();
+          if (err != nil) {
+            notice = "The saved game could not be loaded: " + err.Error();
+          } else {
+            game = loaded;
+            playing = true;
+          }
+        } else if (option == "1 player") {
+          game = newGame(1);
+          playing = true;
+        } else {
+          game = newGame(2);
+          playing = true;
+        }
+        minimapVersion = -1;
+      }
+    } else {
+      game.update(getFrameTime(), readInputs(len(game.players)));
+      if (game.saveRequested) {
+        game.saveRequested = false;
+        if (!saveGame(game)) {
+          game.players[0].say("The game could not be saved");
+        }
+      }
+    }
+    if (game.world.version != minimapVersion) {
+      renderMinimap(minimap, game.world);
+      minimapVersion = game.world.version;
+    }
+
+    beginDrawing();
+    if (playing) {
+      if (len(game.players) == 2) {
+        drawGame(sheet, minimap, game, ["Space", "Enter"]);
+      } else {
+        drawGame(sheet, minimap, game, ["Space"]);
+      }
+    } else {
+      drawTitle(sheet, game, options, choice, notice);
+    }
+    endDrawing();
+  }
+  unloadRenderTexture(minimap);
+  unloadTexture(sheet);
+  closeWindow();
+  return ok();
+}
+// #endregion loop
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}

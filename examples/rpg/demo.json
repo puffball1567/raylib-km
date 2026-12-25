@@ -1,0 +1,14 @@
+{
+  "title": "RPG",
+  "saves": ["rpg-save-1.txt", "rpg-save-2.txt", "rpg-save-3.txt"],
+  "gifFps": 10,
+  "inputs": [
+    ["wait", 800], ["tap", " "], ["wait", 900], ["tap", "ArrowDown"], ["wait", 150], ["tap", "ArrowDown"],
+    ["wait", 150], ["tap", "ArrowDown"], ["wait", 150], ["tap", " "], ["wait", 1200], ["tap", "ArrowRight"],
+    ["wait", 1200], ["tap", "x"], ["wait", 300], ["tap", "ArrowUp"], ["wait", 150], ["tap", "ArrowUp"],
+    ["wait", 150], ["tap", "ArrowUp"], ["wait", 400], ["tap", " "], ["wait", 2000], ["tap", " "],
+    ["wait", 300], ["tap", " "], ["wait", 400], ["tap", "ArrowDown"], ["wait", 200], ["tap", " "],
+    ["wait", 400], ["tap", " "], ["wait", 400], ["tap", "ArrowDown"], ["wait", 150], ["tap", "ArrowDown"],
+    ["wait", 150], ["tap", "ArrowDown"], ["wait", 300], ["tap", " "], ["wait", 14500]
+  ]
+}

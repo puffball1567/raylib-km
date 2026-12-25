@@ -1,0 +1,41 @@
+import {
+  RAYWHITE,
+  beginDrawing,
+  changeDirectory,
+  clearBackground,
+  closeWindow,
+  drawTexture,
+  endDrawing,
+  getApplicationDirectory,
+  initWindow,
+  loadTexture,
+  unloadTexture,
+  windowShouldClose,
+} from "raylib-km";
+import go fmt from "fmt";
+import go os from "os";
+
+function run(): Result<void> {
+  initWindow(800, 450, "My game")?;
+  // Relative paths now start at the executable's directory, wherever the
+  // program was started from.
+  changeDirectory(getApplicationDirectory());
+  const player = loadTexture("assets/player.png")?;
+  while (!windowShouldClose()) {
+    beginDrawing();
+    clearBackground(RAYWHITE);
+    drawTexture(player, 100, 100, RAYWHITE);
+    endDrawing();
+  }
+  unloadTexture(player);
+  closeWindow();
+  return ok();
+}
+
+function main(): void {
+  const [err] = run();
+  if (err != nil) {
+    fmt.Fprintln(os.Stderr, err);
+    os.Exit(1);
+  }
+}
